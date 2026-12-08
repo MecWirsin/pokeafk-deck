@@ -1,0 +1,108 @@
+# Como baixar e instalar o pokeAFK Deck
+
+O pokeAFK Deck abre até **4 contas do [pokeAFK](https://pokeafk.io/) numa janela só**, no Windows ou no Mac.
+É de graça. Cada conta tem o próprio login, como se fossem 4 navegadores diferentes.
+
+> Projeto de fã, não oficial, sem ligação com o pokeAFK. Pelas regras do jogo, cada pessoa pode ter **até 4 contas**,
+> e no máximo 4 podem ficar online na mesma internet.
+
+**Página de download:** https://github.com/MecWirsin/pokeafk-deck/releases/latest
+
+Lá embaixo, em **Assets**, ficam os arquivos:
+
+| Seu computador | Arquivo |
+|---|---|
+| Windows 10 ou 11 | `pokeAFK-Deck-x.y.z.exe` |
+| Mac (Intel ou chip Apple M1/M2/M3/M4), macOS 11 ou mais novo | `pokeAFK-Deck-x.y.z.dmg` |
+
+---
+
+## Windows
+
+1. **Baixe** o `pokeAFK-Deck-x.y.z.exe` na página de download.
+2. **Guarde o arquivo** numa pasta sua, por exemplo **Documentos** ou na **Área de Trabalho**. Não precisa instalar:
+   o próprio `.exe` é o programa.
+3. **Abra** o arquivo com dois cliques.
+4. Na primeira vez, o Windows pode mostrar **"O Windows protegeu o computador"** (o aviso azul do SmartScreen). Isso
+   aparece porque o programa é novo e não tem assinatura paga da Microsoft. Clique em **Mais informações** e depois
+   em **Executar assim mesmo**.
+5. Se o antivírus perguntar, permita o **pokeAFK Deck**.
+
+O deck abre com as 4 contas na tela de login do pokeAFK. Veja [Primeiros passos](#primeiros-passos).
+
+**Dica:** para abrir mais rápido nas próximas vezes, clique com o botão direito no `.exe` → **Mostrar mais opções** →
+**Enviar para** → **Área de trabalho (criar atalho)**.
+
+---
+
+## Mac
+
+1. **Baixe** o `pokeAFK-Deck-x.y.z.dmg` na página de download.
+2. **Abra** o `.dmg` (dois cliques na pasta Downloads). Abre uma janela com o ícone do pokeAFK Deck.
+3. **Arraste** o ícone do **pokeAFK Deck** para a pasta **Aplicativos** (Applications), na mesma janela.
+4. **Ejete** o disco "pokeAFK Deck", na barra lateral do Finder.
+5. **Abra o app** em **Aplicativos**. Como ele não tem assinatura paga da Apple, o Mac mostra um aviso de que não pode
+   verificar o desenvolvedor. Clique em **OK** (ou **Concluído**). **Não** clique em "Mover para o Lixo".
+6. Abra **Ajustes do Sistema** (no menu  → Ajustes do Sistema) → **Privacidade e Segurança**. Role até o fim: vai
+   aparecer *"O pokeAFK Deck foi bloqueado…"*. Clique em **Abrir Mesmo Assim**.
+7. Digite a **senha do Mac** e clique em **Abrir**.
+
+Isso só precisa ser feito **na primeira vez**. Depois o app abre normalmente pelo Launchpad ou por Aplicativos.
+
+**Se aparecer "O pokeAFK Deck está danificado e não pode ser aberto":** abra o **Terminal** (aperte ⌘ + Espaço,
+digite "Terminal" e aperte Enter), cole o comando abaixo e aperte Enter:
+
+```
+xattr -cr "/Applications/pokeAFK Deck.app"
+```
+
+Depois abra o app de novo.
+
+---
+
+## Primeiros passos
+
+1. **Entre no jogo em cada conta.** Cada quadro é uma conta, com o próprio login. Entre com **nome e senha** (o login
+   pelo Google pode não funcionar dentro do deck).
+2. **Dê nome às contas.** Dois cliques no nome ("Conta 1"…), no cabeçalho de cada uma, e digite o nick.
+3. **Desligue as contas que não usa.** O botão ⏻ no cabeçalho desliga a conta, e ela não gasta nada até ligar de novo.
+4. **Escolha o layout** na barra de cima: **Grade** (2×2), **Colunas** (as 4 lado a lado) ou **Foco** (uma conta
+   grande; as outras continuam caçando escondidas). Clicar no nome da conta na barra de cima amplia ela.
+5. **Zoom:** os botões **− 100% +** na barra de cima mudam o tamanho do jogo em todas as contas (50% costuma caber
+   bem na grade).
+
+### Botões da barra de cima
+
+| Botão | O que faz |
+|---|---|
+| **⚡ ULTRA** | Liga o modo **Ultra economia** do jogo em todas as contas: o jogo sai da tela, fica só a caixa com XP, ₽, drops e shinies, e a caça continua. Gasta bem menos do computador. Clique de novo para voltar. |
+| **⇄ Eco** | Um clique numa conta se repete nas outras que estão à vista, no mesmo botão. O que você digita nunca é repetido. |
+| **Menos animações** | Corta as animações que ficam rodando sem parar. Deixe ligado em computador mais fraco. |
+| **Tela cheia** | F11 no Windows, ⌃⌘F no Mac. |
+
+O botão **⋯** no cabeçalho da conta (ou o botão direito nela) abre o resto: renomear, recarregar, recarregar
+limpo, apagar os dados da conta, som e ligar/desligar.
+
+---
+
+## Atualizar para uma versão nova
+
+Os logins e as configurações **não ficam no arquivo do programa**, então trocar de versão não desloga ninguém.
+
+- **Windows:** feche o deck, baixe o `.exe` novo e use ele no lugar do antigo (pode apagar o antigo).
+- **Mac:** feche o deck, baixe o `.dmg` novo e arraste o app para Aplicativos de novo, escolhendo **Substituir**. Se o
+  aviso de segurança voltar, repita os passos 5 a 7.
+
+## Problemas comuns
+
+- **A conta fica na tela de "Continuar como \<nick\>":** clique em **Continuar**. É a sessão salva da conta.
+- **"Conta aberta em outro lugar":** a mesma conta não pode ficar aberta no deck e no navegador ao mesmo tempo.
+  Feche uma das duas.
+- **O jogo não carrega:** clique com o botão direito no ⟳ do cabeçalho da conta (**recarregar limpo**).
+- **Computador lento:** ligue o **⚡ ULTRA** e o **Menos animações**, e desligue as contas que não está usando.
+
+## Segurança
+
+- Os logins ficam numa pasta do seu computador (botão **Pasta dos dados**, na barra de baixo). **Não mande essa
+  pasta para ninguém:** quem tiver ela entra nas suas contas.
+- Baixe o deck **só** pela página oficial: https://github.com/MecWirsin/pokeafk-deck/releases/latest

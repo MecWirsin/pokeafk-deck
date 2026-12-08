@@ -6,21 +6,23 @@ Cada conta roda num perfil próprio do navegador embutido (Chromium, pelo Electr
 separados, como se fossem 4 navegadores diferentes.
 
 > Projeto de fã, não oficial, sem ligação com o pokeAFK. Respeite os Termos do jogo: **até 4 contas por pessoa**
-> e até 4 online na mesma rede. O deck não automatiza nada dentro do jogo; o único repetidor é o ⇄ Eco, que só
-> repete os cliques que você faz.
+> e até 4 online na mesma rede. O deck não joga por você: o ⇄ Eco só repete os cliques que você faz, e o ⚡ ULTRA
+> só liga a opção de desempenho do próprio jogo.
 
-## Baixar e abrir
+## Baixar e instalar
 
-- **Windows:** baixe o `pokeAFK-Deck-x.y.z.exe` em Releases e abra (não precisa instalar). O exe não é assinado:
-  na primeira vez o SmartScreen pode avisar; clique em **Mais informações → Executar assim mesmo**.
-- **macOS** (Intel ou Apple Silicon, macOS 11 ou mais novo):
-  1. Baixe o `pokeAFK-Deck-x.y.z.dmg` em Releases, abra e arraste o **pokeAFK Deck** para **Aplicativos**.
-  2. Abra o app em Aplicativos. Como ele não é assinado pela Apple, o macOS avisa que não pode verificar o
-     desenvolvedor: clique em **OK** (ou **Concluído**).
-  3. Vá em **Ajustes do Sistema → Privacidade e Segurança**, role até o fim e clique em **Abrir Mesmo Assim** ao
-     lado do aviso do pokeAFK Deck. Confirme com a senha do Mac e em **Abrir**. Só precisa disso na primeira vez.
-  4. Se aparecer "o app está danificado", abra o **Terminal** e rode
-     `xattr -cr "/Applications/pokeAFK Deck.app"`, depois abra o app de novo.
+**[⬇ Baixar a versão mais nova](https://github.com/MecWirsin/pokeafk-deck/releases/latest)**: o `.exe` é para
+Windows e o `.dmg` é para Mac.
+
+**Passo a passo completo (Windows e Mac), primeiros passos e problemas comuns: [INSTALAR.md](INSTALAR.md).**
+
+Em resumo:
+
+- **Windows:** baixe o `pokeAFK-Deck-x.y.z.exe` e abra (não precisa instalar). No aviso azul do SmartScreen, clique
+  em **Mais informações → Executar assim mesmo**.
+- **Mac:** abra o `.dmg`, arraste o app para **Aplicativos** e abra. No aviso de segurança, clique em **OK**, depois
+  vá em **Ajustes do Sistema → Privacidade e Segurança → Abrir Mesmo Assim** (só na primeira vez). Se aparecer "o app
+  está danificado", rode `xattr -cr "/Applications/pokeAFK Deck.app"` no Terminal.
 
 ## Primeiros passos
 
