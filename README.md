@@ -13,9 +13,14 @@ separados, como se fossem 4 navegadores diferentes.
 
 - **Windows:** baixe o `pokeAFK-Deck-x.y.z.exe` em Releases e abra (não precisa instalar). O exe não é assinado:
   na primeira vez o SmartScreen pode avisar; clique em **Mais informações → Executar assim mesmo**.
-- **macOS:** baixe o `pokeAFK-Deck-x.y.z.dmg`, abra e arraste o app para Aplicativos. Como o app não é assinado
-  pela Apple, na primeira vez clique com o **botão direito → Abrir** (ou em Ajustes do Sistema → Privacidade e
-  Segurança → **Abrir Mesmo Assim**).
+- **macOS** (Intel ou Apple Silicon, macOS 11 ou mais novo):
+  1. Baixe o `pokeAFK-Deck-x.y.z.dmg` em Releases, abra e arraste o **pokeAFK Deck** para **Aplicativos**.
+  2. Abra o app em Aplicativos. Como ele não é assinado pela Apple, o macOS avisa que não pode verificar o
+     desenvolvedor: clique em **OK** (ou **Concluído**).
+  3. Vá em **Ajustes do Sistema → Privacidade e Segurança**, role até o fim e clique em **Abrir Mesmo Assim** ao
+     lado do aviso do pokeAFK Deck. Confirme com a senha do Mac e em **Abrir**. Só precisa disso na primeira vez.
+  4. Se aparecer "o app está danificado", abra o **Terminal** e rode
+     `xattr -cr "/Applications/pokeAFK Deck.app"`, depois abra o app de novo.
 
 ## Primeiros passos
 
