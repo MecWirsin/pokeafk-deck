@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'">
+  <title>pokeAFK Deck</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="top">
+    <div class="brand"><span class="ball"></span>pokeAFK <b>Deck</b></div>
+    <div id="chips" class="group"></div>
+    <div class="sep"></div>
+    <div class="group seg" id="layouts">
+      <button data-layout="grid" title="Grade 2×2">Grade</button>
+      <button data-layout="columns" title="As 4 contas lado a lado">Colunas</button>
+      <button data-layout="focus" title="Uma conta ampliada (as outras seguem rodando escondidas)">Foco</button>
+    </div>
+    <div class="group zoom">
+      <button id="zoomOut" title="Diminuir o zoom de todas as contas">−</button>
+      <button id="zoomVal" title="Zoom de todas as contas">100%</button>
+      <button id="zoomIn" title="Aumentar o zoom de todas as contas">+</button>
+    </div>
+    <button id="echo" class="toggle" title="Eco: um clique numa conta se repete nas outras, no mesmo botão. Digitação não se repete.">⇄ Eco</button>
+    <button id="motion" class="toggle" title="Menos animações: o jogo vê o &quot;reduzir movimento&quot; do sistema. Gasta menos CPU e placa de vídeo.">Menos animações</button>
+    <div class="spacer"></div>
+    <button id="fullscreen" class="icon-btn" title="Tela cheia (F11)"></button>
+  </header>
+
+  <main id="stage" class="grid"></main>
+
+  <footer id="bottom">
+    <span id="metrics">Medindo memória…</span>
+    <div class="spacer"></div>
+    <span class="hint">O pokeAFK aceita até 4 contas por pessoa e 4 online na mesma rede.</span>
+    <button id="openData" class="link" title="A pasta com o deck.json e os logins das contas. Não compartilhe.">Pasta dos dados</button>
+    <span id="version"></span>
+  </footer>
+
+  <template id="slotTpl">
+    <section class="slot">
+      <div class="head">
+        <button class="icon-btn power" title="Desligar a conta (não gasta nada até ligar de novo)"></button>
+        <span class="dot"></span>
+        <span class="name" title="Duplo clique para renomear"></span>
+        <input class="rename" maxlength="24" spellcheck="false">
+        <span class="uptime"></span>
+        <span class="status"></span>
+        <div class="spacer"></div>
+        <button class="icon-btn focus" title="Ampliar / voltar"></button>
+        <button class="icon-btn reload" title="Recarregar (botão direito: recarregar limpo)"></button>
+        <button class="icon-btn mute" title="Som"></button>
+        <button class="icon-btn more" title="Mais opções">⋯</button>
+      </div>
+      <div class="body">
+        <div class="off-msg">
+          <p>Conta desligada</p>
+          <button class="primary turn-on">Ligar</button>
+        </div>
+      </div>
+    </section>
+  </template>
+
+  <script src="ui.js"></script>
+</body>
+</html>

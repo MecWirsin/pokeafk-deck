@@ -1,0 +1,51 @@
+{
+  "name": "pokeafk-deck",
+  "productName": "pokeAFK Deck",
+  "version": "0.1.0",
+  "description": "4 contas do pokeAFK numa janela só (Windows e macOS)",
+  "main": "src/main.js",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "io.pokeafk.deck.fan",
+    "productName": "pokeAFK Deck",
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "pokeAFK-Deck-${version}.exe"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "category": "public.app-category.games",
+      "artifactName": "pokeAFK-Deck-${version}.dmg"
+    }
+  },
+  "allowScripts": {
+    "electron@33.4.11": true
+  }
+}
