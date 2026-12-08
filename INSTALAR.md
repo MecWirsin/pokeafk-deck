@@ -8,6 +8,29 @@ O pokeAFK Deck abre até **4 contas do [pokeAFK](https://pokeafk.io/) numa janel
 
 **Página de download:** https://github.com/MecWirsin/pokeafk-deck/releases/latest
 
+## Como as 4 contas ficam separadas
+
+Quem joga com 4 contas no navegador costuma criar **4 perfis do navegador** (um por conta), porque abas do mesmo
+perfil dividem o login e uma conta derruba a outra. O deck faz a mesma coisa por dentro: **cada quadro é um perfil
+separado.**
+
+- **Cada conta tem os próprios dados:** login, cookies, salvamento do jogo e cache ficam numa pasta só dela
+  (`conta1` a `conta4`, dentro da pasta dos dados do deck). Uma conta não vê o login das outras.
+- **As 4 seguem rodando juntas:** no navegador, a aba escondida fica mais lenta. No deck não: mesmo no layout
+  **Foco**, as contas escondidas continuam no ritmo normal.
+- **Mesma internet e mesmo computador:** como nos perfis do navegador, as 4 contas saem pela mesma rede. Por isso
+  vale o limite do jogo: **no máximo 4 contas online na mesma internet**.
+
+O que muda em relação aos perfis do navegador:
+
+| | Perfis do navegador | pokeAFK Deck |
+|---|---|---|
+| Login com e-mail e senha | ✅ | ✅ |
+| Login com Google | ✅ | ❌ (o Google não aceita login dentro de apps assim; use e-mail e senha) |
+| As 4 contas numa janela só, em grade | ❌ | ✅ |
+| Zoom, ⚡ ULTRA e ⇄ Eco para todas as contas | ❌ | ✅ |
+| Conta escondida continua no ritmo normal | ❌ | ✅ |
+
 Lá embaixo, em **Assets**, ficam os arquivos:
 
 | Seu computador | Arquivo |
