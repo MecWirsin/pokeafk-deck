@@ -1,7 +1,7 @@
 {
   "name": "pokeafk-deck",
   "productName": "pokeAFK Deck",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "4 contas do pokeAFK numa janela só (Windows e macOS)",
   "main": "src/main.js",
   "license": "MIT",
@@ -17,6 +17,7 @@
   "build": {
     "appId": "io.pokeafk.deck.fan",
     "productName": "pokeAFK Deck",
+    "afterPack": "build/adhoc-sign.js",
     "files": [
       "src/**/*",
       "package.json"
@@ -42,7 +43,7 @@
         }
       ],
       "category": "public.app-category.games",
-      "identity": "-",
+      "identity": null,
       "artifactName": "pokeAFK-Deck-${version}.dmg"
     }
   },
