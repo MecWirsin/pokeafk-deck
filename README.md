@@ -42,7 +42,8 @@ Em resumo:
   ao voltar para a grade, volta o zoom de antes.
 - **⇄ Eco:** ligado, um clique numa conta se repete nas outras à vista (grade e colunas), no mesmo botão (pelo
   caminho e pelo texto dele, não pela posição na tela). Se a outra conta está numa tela sem esse botão, nada é
-  clicado nela e o cabeçalho avisa. O que você digita nunca é repetido.
+  clicado nela e o cabeçalho avisa. O que você digita nunca é repetido. Só vale dentro do jogo (pokeafk.io):
+  nunca em telas de login do Google ou do Discord.
 - **⚡ ULTRA:** liga o **Modo ULTRA Economia** do próprio jogo em todas as contas logadas: o jogo sai da tela e fica
   só a caixa com XP, ₽, drops e shinies da sessão, e a caça continua no servidor. O deck faz o caminho do jogo
   (⚙ Configurações → Desempenho → Ultra economia) em cada conta; uma conta escondida no foco aparece por um
@@ -55,8 +56,9 @@ Em resumo:
   caiu é recarregada.
 - **Barra de baixo:** RAM e CPU do deck e a RAM de cada conta.
 - **Tela cheia:** F11 no Windows, ⌃⌘F no Mac.
-- **Links de fora** (Discord, TikTok, Instagram…) abrem no seu navegador. O login pelo Google ou Discord abre
-  numa janelinha da própria conta.
+- **Links de fora** (Discord, TikTok, Instagram…) abrem no seu navegador. O login pelo Discord abre dentro da
+  própria conta. **O login com Google não abre no deck** (o Google proíbe login de conta Google em navegador
+  embutido e pode desativar as contas): no deck, entre com e-mail e senha.
 
 ## Onde ficam os dados
 

@@ -62,8 +62,11 @@ Depois abra o app de novo.
 
 ## Primeiros passos
 
-1. **Entre no jogo em cada conta.** Cada quadro é uma conta, com o próprio login. Entre com **nome e senha** (o login
-   pelo Google pode não funcionar dentro do deck).
+1. **Entre no jogo em cada conta.** Cada quadro é uma conta, com o próprio login. Entre com **e-mail e senha** (ou
+   crie o treinador com e-mail e senha).
+   **O login com Google não abre no deck:** o Google não aceita login de conta Google dentro de apps assim, e
+   várias contas Google entrando pelo mesmo app podem ser **desativadas pelo Google**. Para jogar com a conta do
+   Google, use o navegador.
 2. **Dê nome às contas.** Dois cliques no nome ("Conta 1"…), no cabeçalho de cada uma, e digite o nick.
 3. **Desligue as contas que não usa.** O botão ⏻ no cabeçalho desliga a conta, e ela não gasta nada até ligar de novo.
 4. **Escolha o layout** na barra de cima: **Grade** (2×2), **Colunas** (as 4 lado a lado) ou **Foco** (uma conta
@@ -76,7 +79,7 @@ Depois abra o app de novo.
 | Botão | O que faz |
 |---|---|
 | **⚡ ULTRA** | Liga o modo **Ultra economia** do jogo em todas as contas: o jogo sai da tela, fica só a caixa com XP, ₽, drops e shinies, e a caça continua. Gasta bem menos do computador. Clique de novo para voltar. |
-| **⇄ Eco** | Um clique numa conta se repete nas outras que estão à vista, no mesmo botão. O que você digita nunca é repetido. |
+| **⇄ Eco** | Um clique numa conta se repete nas outras que estão à vista, no mesmo botão. O que você digita nunca é repetido. Só funciona dentro do jogo: nunca em telas de login. |
 | **Menos animações** | Corta as animações que ficam rodando sem parar. Deixe ligado em computador mais fraco. |
 | **Tela cheia** | F11 no Windows, ⌃⌘F no Mac. |
 

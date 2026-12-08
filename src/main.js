@@ -29,15 +29,26 @@ const ULTRA = {
 };
 const IS_MAC = process.platform === 'darwin';
 
-// Sites que podem abrir dentro da conta (o jogo, a checagem do Cloudflare e o login pelo Google/Discord).
+// Sites que podem abrir dentro da conta (o jogo, a checagem do Cloudflare e o login pelo Discord).
 // O resto (TikTok, Instagram, convite do Discord…) abre no navegador do sistema.
 const INSIDE_HOSTS = [
-  'pokeafk.io', 'challenges.cloudflare.com',
-  'accounts.google.com', 'accounts.youtube.com', 'discord.com',
+  'pokeafk.io', 'challenges.cloudflare.com', 'discord.com',
 ];
 
-// O jogo vê um Chrome comum, sem "Electron" nem o nome do app no user agent
-// (o login pelo Google recusa navegadores embutidos que se anunciam).
+// O login com Google não abre no deck. O Google não aceita login de conta Google dentro de app com navegador
+// embutido, e várias contas Google entrando ao mesmo tempo pelo mesmo app parecem robô: o Google pode desativar as
+// contas. No deck, entra-se no jogo com e-mail e senha.
+function isGoogleLogin(url) {
+  try {
+    const u = new URL(url);
+    if (u.origin === GAME_ORIGIN) return u.pathname.startsWith('/api/auth/google/');
+    return /(^|\.)google\.[a-z.]+$/i.test(u.hostname) || u.hostname === 'accounts.youtube.com';
+  } catch {
+    return false;
+  }
+}
+
+// O jogo vê um user agent sem "Electron" nem o nome do app.
 app.userAgentFallback = app.userAgentFallback
   .replace(/\sElectron\/\S+/, '')
   .replace(/\spokeafk-deck\/\S+/i, '')
@@ -266,6 +277,31 @@ function setStatus(i, status) {
   sendState();
 }
 
+let googleNoticeOpen = false;
+
+/** A conta tentou entrar com Google: o deck não abre, e diz o porquê (uma janela por vez). */
+async function googleBlocked(i) {
+  const wc = accounts[i].view && accounts[i].view.webContents;
+  // O clique no botão já pode ter saído da página do jogo: volta para ele.
+  if (wc && !wc.isDestroyed() && !wc.getURL().startsWith(GAME_ORIGIN)) wc.loadURL(GAME_URL).catch(() => {});
+  if (googleNoticeOpen || !win) return;
+  googleNoticeOpen = true;
+  try {
+    await dialog.showMessageBox(win, {
+      type: 'info',
+      title: 'Login com Google desligado',
+      message: 'O deck não abre o login com Google.',
+      detail: 'O Google não aceita login de conta Google dentro de apps como o deck, e várias contas Google '
+        + 'entrando pelo mesmo app podem ser desativadas pelo Google.\n\n'
+        + 'No deck, entre no pokeAFK com e-mail e senha (ou crie o treinador com e-mail e senha). '
+        + 'Para jogar com a conta do Google, use o navegador.',
+      buttons: ['Entendi'],
+    });
+  } finally {
+    googleNoticeOpen = false;
+  }
+}
+
 function flash(i, text) {
   const a = accounts[i];
   a.flash = text;
@@ -311,6 +347,7 @@ function startAccount(i) {
   wc.setAudioMuted(!!cfg.muted[i]);
 
   wc.setWindowOpenHandler(({ url }) => {
+    if (isGoogleLogin(url)) { googleBlocked(i); return { action: 'deny' }; }
     if (isInsideHost(url)) {
       return {
         action: 'allow',
@@ -324,7 +361,15 @@ function startAccount(i) {
     return { action: 'deny' };
   });
 
+  const stopGoogle = (e, url) => {
+    if (!isGoogleLogin(url)) return false;
+    e.preventDefault();
+    googleBlocked(i);
+    return true;
+  };
+  wc.on('will-redirect', (e, url) => { stopGoogle(e, url); });
   wc.on('will-navigate', (e, url) => {
+    if (stopGoogle(e, url)) return;
     if (!isInsideHost(url)) {
       e.preventDefault();
       openExternal(url);
@@ -428,6 +473,9 @@ ipcMain.on('deck:echo', (event, raw) => {
   const from = accounts.findIndex((a) => a.view && a.view.webContents === event.sender);
   // Os cliques que o próprio deck dá (eco e ULTRA) também são "de verdade": não voltam em eco.
   if (from < 0 || accounts[from].ultraBusy || Date.now() < accounts[from].echoMuteUntil) return;
+  // Só de jogo para jogo: nada de eco no login do Google/Discord (nem vindo dele, nem indo para ele).
+  const inGame = (wc) => { try { return new URL(wc.getURL()).origin === GAME_ORIGIN; } catch { return false; } };
+  if (!inGame(event.sender)) return;
   const click = echo.sanitize(raw);
   if (!click) return;
   const script = echo.locateScript(click);
@@ -436,6 +484,7 @@ ipcMain.on('deck:echo', (event, raw) => {
     // Só as contas à vista: uma conta coberta (atrás da ampliada, no foco) não recebe cliques.
     if (!(a.slot && a.slot.visible)) return;
     const wc = a.view.webContents;
+    if (!inGame(wc)) return;
     try {
       const pos = await wc.executeJavaScript(script, false);
       if (!pos) { flash(i, 'eco: botão não está nesta tela'); return; }

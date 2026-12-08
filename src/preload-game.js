@@ -17,7 +17,9 @@ const pathOf = (el) => {
   return parts.length ? 'body > ' + parts.join(' > ') : 'body';
 };
 
-if (window.top === window) {
+// Só no jogo. Nunca no login do Google/Discord nem em outro site: lá o eco repetiria os cliques de um login nos
+// logins das outras contas, ao mesmo tempo, que é o jeito de um robô.
+if (window.top === window && location.origin === 'https://pokeafk.io') {
   window.addEventListener('click', (e) => {
     if (!e.isTrusted || !(e.target instanceof Element)) return;
     const el = e.target.closest(clickable) || e.target;
