@@ -38,10 +38,17 @@ separados, como se fossem 4 navegadores diferentes.
   apagar os dados da conta (entrar de novo), som, ligada, ferramentas do desenvolvedor.
 - **Zoom:** − 100% + na barra de cima muda todas as contas juntas (50% a 150%). A conta ampliada fica em 100%;
   ao voltar para a grade, volta o zoom de antes.
-- **⇄ Eco:** ligado, um clique numa conta se repete nas outras, no mesmo botão (pelo caminho e pelo texto dele,
-  não pela posição na tela). Se a outra conta está numa tela sem esse botão, nada é clicado nela e o cabeçalho
-  avisa. O que você digita nunca é repetido.
+- **⇄ Eco:** ligado, um clique numa conta se repete nas outras à vista (grade e colunas), no mesmo botão (pelo
+  caminho e pelo texto dele, não pela posição na tela). Se a outra conta está numa tela sem esse botão, nada é
+  clicado nela e o cabeçalho avisa. O que você digita nunca é repetido.
+- **⚡ ULTRA:** liga o **Modo ULTRA Economia** do próprio jogo em todas as contas logadas: o jogo sai da tela e fica
+  só a caixa com XP, ₽, drops e shinies da sessão, e a caça continua no servidor. O deck faz o caminho do jogo
+  (⚙ Configurações → Desempenho → Ultra economia) em cada conta; uma conta escondida no foco aparece por um
+  instante enquanto isso. Ligado, a conta que recarrega, é ligada ou entra no jogo volta ao ULTRA sozinha.
+  Desligar volta todas ao modo de antes.
 - **Menos animações** (ligado de fábrica): o jogo vê o "reduzir movimento" do sistema. Gasta menos CPU e GPU.
+- **Mapa em janela baixa:** o painel da direita do mapa (busca e filtros das hunts) rola, para a lista de hunts
+  não ficar fora da tela em notebooks.
 - **Sem conexão:** página que não carregou é tentada de novo sozinha (15 s, 30 s, 1 min… até 5 min). Página que
   caiu é recarregada.
 - **Barra de baixo:** RAM e CPU do deck e a RAM de cada conta.

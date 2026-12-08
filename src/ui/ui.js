@@ -75,6 +75,7 @@
   $('#zoomVal').addEventListener('click', () => deck.send('zoom-menu'));
   $('#echo').addEventListener('click', () => deck.send('echo'));
   $('#motion').addEventListener('click', () => deck.send('reduce-motion'));
+  $('#ultra').addEventListener('click', () => deck.send('ultra'));
   $('#fullscreen').addEventListener('click', () => deck.send('fullscreen'));
   $('#openData').addEventListener('click', () => deck.send('open-data'));
 
@@ -170,6 +171,7 @@
       : 'Zoom de todas as contas';
     $('#echo').classList.toggle('on', state.echo);
     $('#motion').classList.toggle('on', state.reduceMotion);
+    $('#ultra').classList.toggle('on', state.ultra);
     $('#fullscreen').innerHTML = state.fullscreen ? ICONS.unfull : ICONS.full;
     $('#version').textContent = `v${state.version}`;
     $('#fullscreen').title = state.platform === 'darwin' ? 'Tela cheia (⌃⌘F)' : 'Tela cheia (F11)';

@@ -19,6 +19,7 @@ function defaults() {
     muted: Array(ACCOUNTS).fill(false),
     off: Array(ACCOUNTS).fill(false),
     echo: false,
+    ultra: false,
     reduceMotion: true,
     windowBounds: null,
     maximized: true,
@@ -48,6 +49,7 @@ function load(file) {
   cfg.focused = Number.isInteger(cfg.focused) ? Math.min(ACCOUNTS - 1, Math.max(0, cfg.focused)) : 0;
   cfg.zoom = clampZoom(cfg.zoom);
   cfg.echo = !!cfg.echo;
+  cfg.ultra = !!cfg.ultra;
   cfg.reduceMotion = cfg.reduceMotion !== false;
   cfg.maximized = cfg.maximized !== false;
   const b = cfg.windowBounds;

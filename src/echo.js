@@ -17,8 +17,11 @@ function sanitize(raw) {
   return { path: str(raw.path, 2000), tag, text: str(raw.text, 80), fx: num(raw.fx), fy: num(raw.fy) };
 }
 
-/** Script que repete o clique noutra conta; devolve true se achou o mesmo botão e clicou. */
-function replayScript(click) {
+/**
+ * Script que acha, noutra conta, o mesmo botão; devolve onde clicar (pixels CSS da página) ou null. Quem clica é o
+ * deck, com um clique de verdade: o jogo ignora os cliques de script (el.click()).
+ */
+function locateScript(click) {
   return `((m) => {${TEXT_OF}
     let el = null;
     try { el = document.querySelector(m.path); } catch (e) { }
@@ -28,18 +31,15 @@ function replayScript(click) {
       try { same = [...document.querySelectorAll(m.tag)].filter(c => textOf(c) === m.text); } catch (e) { }
       if (same.length === 1) el = same[0];
     }
-    if (!el) return false;
-    const r = el.getBoundingClientRect();
-    const base = { bubbles: true, cancelable: true, composed: true, view: window, button: 0,
-                   clientX: r.left + r.width * m.fx, clientY: r.top + r.height * m.fy };
-    const pointer = { ...base, pointerId: 1, pointerType: 'mouse', isPrimary: true };
-    el.dispatchEvent(new PointerEvent('pointerdown', { ...pointer, buttons: 1 }));
-    el.dispatchEvent(new MouseEvent('mousedown', { ...base, buttons: 1 }));
-    el.dispatchEvent(new PointerEvent('pointerup', pointer));
-    el.dispatchEvent(new MouseEvent('mouseup', base));
-    el.click();
-    return true;
+    if (!el) return null;
+    let r = el.getBoundingClientRect();
+    if (!r.width || !r.height) return null;
+    if (r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) {
+      el.scrollIntoView({ block: 'center', behavior: 'instant' });
+      r = el.getBoundingClientRect();
+    }
+    return { x: r.left + r.width * m.fx, y: r.top + r.height * m.fy };
   })(${JSON.stringify(click)})`;
 }
 
-module.exports = { sanitize, replayScript, TEXT_OF };
+module.exports = { sanitize, locateScript, TEXT_OF };

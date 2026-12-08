@@ -13,6 +13,20 @@ const echo = require('./echo');
 const GAME_URL = 'https://pokeafk.io/#jogar';
 const GAME_ORIGIN = 'https://pokeafk.io';
 const N = config.ACCOUNTS;
+
+// CSS que o deck põe no jogo. O painel da direita do mapa (busca e filtros das hunts) tem a rolagem desligada pelo
+// jogo: numa janela baixa, os filtros empurram a lista de hunts para fora e não dá para chegar nela.
+const GAME_CSS = '.mx-side { overflow-y: auto !important; overscroll-behavior: contain; }';
+
+// O Modo ULTRA Economia do próprio jogo. O deck faz o caminho que a pessoa faria, com cliques de verdade (o jogo
+// ignora os cliques de script): ⚙ Configurações → Desempenho → Ultra economia. Desligar é o "voltar" da tela ULTRA.
+const ULTRA = {
+  screen: '[data-sv="back"]',               // a tela ULTRA (ou a de bateria) está à vista
+  gear: 'button[data-act="settings"]',
+  tab: '#hs-tab-performance',
+  option: '[data-hs-perf="ultra"]',
+  back: '[data-sv="back"]',
+};
 const IS_MAC = process.platform === 'darwin';
 
 // Sites que podem abrir dentro da conta (o jogo, a checagem do Cloudflare e o login pelo Google/Discord).
@@ -50,6 +64,10 @@ const accounts = Array.from({ length: N }, () => ({
   flash: '',         // aviso passageiro (eco)
   flashTimer: null,
   slot: null,        // {x, y, w, h, visible} vindo da interface
+  ultraDone: false,  // o ULTRA já foi posto (ou tirado) desde que a página carregou
+  ultraBusy: false,  // o deck está clicando no menu do jogo (esses cliques não vão para o eco)
+  ultraQueued: false,
+  echoMuteUntil: 0,  // até quando os cliques desta conta são do eco (não repetem de novo)
 }));
 
 function isInsideHost(url) {
@@ -77,6 +95,7 @@ function sendState() {
     muted: cfg.muted,
     off: cfg.off,
     echo: cfg.echo,
+    ultra: cfg.ultra,
     reduceMotion: cfg.reduceMotion,
     fullscreen: win ? win.isFullScreen() : false,
     version: app.getVersion(),
@@ -94,17 +113,25 @@ function save() {
 }
 
 function layoutViews() {
+  const shown = (s) => s && s.visible && s.w >= 10 && s.h >= 10;
+  const rect = (s) => ({ x: Math.round(s.x), y: Math.round(s.y), width: Math.round(s.w), height: Math.round(s.h) });
+  // No layout de foco, as outras contas ficam empilhadas atrás da ampliada, do mesmo tamanho. Escondidas (setVisible
+  // false) o Chromium as deixa em 0×0: a página não tem onde desenhar e o ⚡ ULTRA não acha os botões dela.
+  const ref = accounts.map((a) => a.slot).find(shown);
+  const front = [];
   for (let i = 0; i < N; i++) {
     const a = accounts[i];
     if (!a.view) continue;
-    const s = a.slot;
-    if (!s || !s.visible || s.w < 10 || s.h < 10) {
-      a.view.setVisible(false);
-      continue;
+    if (shown(a.slot)) {
+      a.view.setBounds(rect(a.slot));
+      front.push(a.view);
+    } else if (ref) {
+      a.view.setBounds(rect(ref));
     }
-    a.view.setBounds({ x: Math.round(s.x), y: Math.round(s.y), width: Math.round(s.w), height: Math.round(s.h) });
-    a.view.setVisible(true);
+    a.view.setVisible(shown(a.slot) || !!ref);
   }
+  // A(s) conta(s) à vista por cima: addChildView de uma view que já está na janela só a traz para a frente.
+  if (front.length < N && win) for (const v of front) win.contentView.addChildView(v);
 }
 
 function resizeUi() {
@@ -135,6 +162,101 @@ function applyReduceMotion(i) {
     }).catch(() => {});
   } catch {
     // DevTools aberto na conta: o "menos animações" volta quando fechar e recarregar.
+  }
+}
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function ensureDebugger(wc) {
+  if (!wc.debugger.isAttached()) wc.debugger.attach('1.3');
+}
+
+/** Se o elemento (o primeiro à vista) existe na página da conta. */
+function hasVisible(wc, selector) {
+  return wc.executeJavaScript(`[...document.querySelectorAll(${JSON.stringify(selector)})]
+    .some((e) => e.getBoundingClientRect().width > 0)`, false);
+}
+
+/** Clique de verdade (como o do mouse) no primeiro elemento à vista; false se não achou. */
+async function realClick(wc, selector) {
+  const pos = await wc.executeJavaScript(`(() => {
+    const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find((e) => e.getBoundingClientRect().width > 0);
+    if (!el) return null;
+    el.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  })()`, false);
+  if (!pos) return false;
+  await clickAt(wc, pos);
+  return true;
+}
+
+/** Clique de verdade num ponto da página, em pixels CSS (como o getBoundingClientRect; o zoom da conta não entra). */
+async function clickAt(wc, pos) {
+  ensureDebugger(wc);
+  const at = { x: pos.x, y: pos.y, button: 'left' };
+  await wc.debugger.sendCommand('Input.dispatchMouseEvent', { type: 'mouseMoved', ...at, clickCount: 0 });
+  await wc.debugger.sendCommand('Input.dispatchMouseEvent', { type: 'mousePressed', ...at, clickCount: 1 });
+  await wc.debugger.sendCommand('Input.dispatchMouseEvent', { type: 'mouseReleased', ...at, clickCount: 1 });
+}
+
+/**
+ * Põe a conta no modo que o botão ⚡ ULTRA pede, pelo menu do próprio jogo. Só com a conta logada e à vista: uma
+ * conta na tela de login fica para quando entrar (o vigia de 10 em 10 s tenta de novo).
+ */
+let ultraChain = Promise.resolve();
+function applyUltra(i) {
+  // Uma conta por vez: cada uma pode precisar vir para a frente enquanto o deck clica nela.
+  const a = accounts[i];
+  if (a.ultraQueued || a.ultraDone) return;
+  a.ultraQueued = true;
+  ultraChain = ultraChain.then(() => doUltra(i)).finally(() => { a.ultraQueued = false; });
+}
+
+async function doUltra(i) {
+  const a = accounts[i];
+  const v = a.view;
+  if (!v || v.webContents.isDestroyed() || a.ultraBusy || a.ultraDone) return;
+  const wc = v.webContents;
+  a.ultraBusy = true;
+  const want = cfg.ultra;
+  let raised = false;
+  try {
+    const inGame = await hasVisible(wc, ULTRA.gear) || await hasVisible(wc, ULTRA.screen);
+    if (!inGame) return;
+    const onUltra = await hasVisible(wc, ULTRA.screen);
+    if (onUltra === want) { a.ultraDone = true; return; }
+    // Uma conta coberta (atrás da ampliada, no foco) não recebe cliques: vem para a frente enquanto o deck clica.
+    if (!(a.slot && a.slot.visible) && win) {
+      win.contentView.addChildView(v);
+      raised = true;
+      await wait(300);
+    }
+    if (!want) {
+      await realClick(wc, ULTRA.back);
+      await wait(800);
+      a.ultraDone = !(await hasVisible(wc, ULTRA.screen));
+      return;
+    }
+    if (!(await hasVisible(wc, ULTRA.tab))) {
+      await realClick(wc, ULTRA.gear);
+      await wait(800);
+    }
+    if (!(await hasVisible(wc, ULTRA.option))) {
+      await realClick(wc, ULTRA.tab);
+      await wait(600);
+    }
+    await realClick(wc, ULTRA.option);
+    await wait(1200);
+    a.ultraDone = await hasVisible(wc, ULTRA.screen);
+    if (!a.ultraDone) flash(i, 'não consegui pôr o ULTRA (tento de novo em 10 s)');
+  } catch {
+    // Página trocando: a próxima carga (ou o vigia) tenta de novo.
+  } finally {
+    a.ultraBusy = false;
+    // O botão mudou enquanto o deck clicava: o vigia (10 s) põe a conta no modo novo.
+    if (want !== cfg.ultra) a.ultraDone = false;
+    if (raised) layoutViews();
   }
 }
 
@@ -211,11 +333,16 @@ function startAccount(i) {
 
   wc.on('did-start-loading', () => { a.loading = true; sendState(); });
   wc.on('did-stop-loading', () => { a.loading = false; sendState(); });
+  wc.on('dom-ready', () => {
+    if (wc.getURL().startsWith(GAME_ORIGIN)) wc.insertCSS(GAME_CSS).catch(() => {});
+  });
   wc.on('did-finish-load', () => {
     a.retryDelay = 0;
     if (a.status.startsWith('sem conexão')) setStatus(i, '');
     applyZoom(i);
     applyReduceMotion(i);
+    // Com o ULTRA ligado, a conta que recarrega ou é ligada volta a ele sozinha (o vigia aplica quando o jogo abrir).
+    a.ultraDone = !cfg.ultra;
   });
   wc.on('did-fail-load', (_e, code, _desc, url, isMainFrame) => {
     // -3 é a navegação cancelada (outra começou), não uma falha.
@@ -278,16 +405,18 @@ async function clearAccountData(i) {
   if (accounts[i].view) accounts[i].view.webContents.loadURL(GAME_URL).catch(() => {});
 }
 
-// Confere de 10 em 10 s se a conta está parada na tela de login (o campo de senha à vista).
+// Confere de 10 em 10 s se a conta está parada na tela de login: o campo de senha, ou o "Continuar como <nick>" da
+// sessão salva. Também é ele que põe o ⚡ ULTRA na conta que acabou de entrar no jogo.
 async function watchLogin() {
   for (let i = 0; i < N; i++) {
     const v = accounts[i].view;
-    if (!v || v.webContents.isDestroyed() || v.webContents.isLoading()) continue;
+    if (!v || v.webContents.isDestroyed()) continue;
     if (accounts[i].status.startsWith('sem conexão') || accounts[i].status.startsWith('a página caiu')) continue;
     try {
       const atLogin = await v.webContents.executeJavaScript(
-        "!!document.querySelector('input[type=password]')", false);
+        "!!document.querySelector('input[type=password], button[data-cont]')", false);
       setStatus(i, atLogin ? 'na tela de login' : '');
+      if (!atLogin && !accounts[i].ultraDone) applyUltra(i);
     } catch { /* página trocando */ }
   }
 }
@@ -297,15 +426,22 @@ async function watchLogin() {
 ipcMain.on('deck:echo', (event, raw) => {
   if (!cfg.echo) return;
   const from = accounts.findIndex((a) => a.view && a.view.webContents === event.sender);
-  if (from < 0) return;
+  // Os cliques que o próprio deck dá (eco e ULTRA) também são "de verdade": não voltam em eco.
+  if (from < 0 || accounts[from].ultraBusy || Date.now() < accounts[from].echoMuteUntil) return;
   const click = echo.sanitize(raw);
   if (!click) return;
-  const script = echo.replayScript(click);
-  accounts.forEach((a, i) => {
+  const script = echo.locateScript(click);
+  accounts.forEach(async (a, i) => {
     if (i === from || !a.view || a.view.webContents.isDestroyed()) return;
-    a.view.webContents.executeJavaScript(script, true)
-      .then((ok) => { if (!ok) flash(i, 'eco: botão não está nesta tela'); })
-      .catch(() => {});
+    // Só as contas à vista: uma conta coberta (atrás da ampliada, no foco) não recebe cliques.
+    if (!(a.slot && a.slot.visible)) return;
+    const wc = a.view.webContents;
+    try {
+      const pos = await wc.executeJavaScript(script, false);
+      if (!pos) { flash(i, 'eco: botão não está nesta tela'); return; }
+      a.echoMuteUntil = Date.now() + 1000;
+      await clickAt(wc, pos);
+    } catch { /* página trocando */ }
   });
 });
 
@@ -447,6 +583,15 @@ ipcMain.on('deck:action', (event, msg) => {
       }
       break;
     case 'echo': cfg.echo = !cfg.echo; save(); sendState(); break;
+    case 'ultra':
+      cfg.ultra = !cfg.ultra;
+      for (let k = 0; k < N; k++) {
+        accounts[k].ultraDone = false;
+        applyUltra(k);
+      }
+      save();
+      sendState();
+      break;
     case 'reduce-motion':
       cfg.reduceMotion = !cfg.reduceMotion;
       for (let k = 0; k < N; k++) applyReduceMotion(k);
