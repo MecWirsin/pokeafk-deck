@@ -18,6 +18,7 @@
     "appId": "io.pokeafk.deck.fan",
     "productName": "pokeAFK Deck",
     "afterPack": "build/adhoc-sign.js",
+    "afterSign": "build/adhoc-sign.js",
     "files": [
       "src/**/*",
       "package.json"
