@@ -8,6 +8,13 @@ O pokeAFK Deck abre até **4 contas do [pokeAFK](https://pokeafk.io/) numa janel
 
 **Página de download:** https://github.com/MecWirsin/pokeafk-deck/releases/latest
 
+Lá embaixo, em **Assets**, ficam os arquivos:
+
+| Seu computador | Arquivo |
+|---|---|
+| Windows 10 ou 11 | `pokeAFK-Deck-x.y.z.exe` |
+| Mac (Intel ou chip Apple M1/M2/M3/M4), macOS 11 ou mais novo | `pokeAFK-Deck-x.y.z.dmg` |
+
 ## Como as 4 contas ficam separadas
 
 Quem joga com 4 contas no navegador costuma criar **4 perfis do navegador** (um por conta), porque abas do mesmo
@@ -31,13 +38,6 @@ O que muda em relação aos perfis do navegador:
 | Zoom, ⚡ ULTRA e ⇄ Eco para todas as contas | ❌ | ✅ |
 | Lista dos parceiros ao vivo (📺 Lives) e live de cada conta numa janela própria | ❌ | ✅ |
 | Conta escondida continua no ritmo normal | ❌ | ✅ |
-
-Lá embaixo, em **Assets**, ficam os arquivos:
-
-| Seu computador | Arquivo |
-|---|---|
-| Windows 10 ou 11 | `pokeAFK-Deck-x.y.z.exe` |
-| Mac (Intel ou chip Apple M1/M2/M3/M4), macOS 11 ou mais novo | `pokeAFK-Deck-x.y.z.dmg` |
 
 ---
 
@@ -69,7 +69,8 @@ O deck abre com as 4 contas na tela de login do pokeAFK. Veja [Primeiros passos]
    verificar o desenvolvedor. Clique em **OK** (ou **Concluído**). **Não** clique em "Mover para o Lixo".
 6. Abra **Ajustes do Sistema** (no menu  → Ajustes do Sistema) → **Privacidade e Segurança**. Role até o fim: vai
    aparecer *"O pokeAFK Deck foi bloqueado…"*. Clique em **Abrir Mesmo Assim**.
-7. Digite a **senha do Mac** e clique em **Abrir**.
+   (No macOS 12 ou mais antigo: **Preferências do Sistema → Segurança e Privacidade → Geral → Abrir Mesmo Assim**.)
+7. Digite a **senha do Mac** (ou use o Touch ID) e clique em **Abrir**.
 
 Isso só precisa ser feito **na primeira vez**. Depois o app abre normalmente pelo Launchpad ou por Aplicativos.
 
@@ -81,6 +82,20 @@ xattr -cr "/Applications/pokeAFK Deck.app"
 ```
 
 Depois abra o app de novo.
+
+### Diferenças no Mac
+
+- **Botão direito:** clique com dois dedos no trackpad, ou segure **Control** e clique. É assim que abre o menu da
+  conta e o **recarregar limpo** (botão direito no ⟳).
+- **Atalhos:** tela cheia **⌃⌘F** · zoom **⌘=** / **⌘−** / **⌘0** · sair **⌘Q**. Fechar a janela do deck também
+  fecha o app.
+- **Avisos das lives:** quando o streamer sai do ar, o Mac pode perguntar se o pokeAFK Deck pode mostrar
+  notificações. Clique em **Permitir**. Se negou sem querer: **Ajustes do Sistema → Notificações → pokeAFK Deck**.
+- **Live minimizada:** minimize a janela da live com o botão amarelo (ela vai para o Dock) e ela continua tocando.
+- **Pasta dos dados:** fica em `~/Library/Application Support/pokeAFK Deck` (o botão **Pasta dos dados** abre no
+  Finder).
+
+**Vai testar no Mac?** Siga o passo a passo em [TESTE-MAC.md](TESTE-MAC.md) e avise se algo der errado.
 
 ---
 
