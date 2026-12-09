@@ -19,7 +19,7 @@ function partnerRow(p) {
   if (p.live) {
     row.append(el('span', 'viewers', `👁 ${fmt(p.viewers)}`));
     const b = el('button', 'watch', 'Assistir');
-    b.title = `Abrir a live de ${p.login} na ${NAMES[p.platform]}, no navegador`;
+    b.title = `Assistir ${p.login} na ${NAMES[p.platform]}: no navegador ou numa janela do deck, com a conta que você escolher`;
     b.addEventListener('click', () => lives.watch(p.platform, p.login));
     row.append(b);
   } else {
@@ -77,6 +77,26 @@ function renderAccounts() {
   }
 }
 
+function renderWatching() {
+  const box = $('#watching');
+  box.replaceChildren();
+  const list = data && data.watching ? data.watching : [];
+  if (!list.length) return;
+  box.append(el('h2', 'first', 'Assistindo no deck'));
+  for (const w of list) {
+    const row = el('div', `row platform-${w.platform} ${w.live ? 'live' : 'offline'}`);
+    row.append(el('span', 'dot'), el('span', 'name', `${w.login} · ${w.account}`));
+    row.append(el('span', 'viewers', w.live ? NAMES[w.platform] : 'saiu do ar'));
+    const show = el('button', '', 'Mostrar');
+    show.addEventListener('click', () => lives.show(w.key));
+    const close = el('button', '', 'Fechar');
+    close.addEventListener('click', () => lives.close(w.key));
+    row.append(show, close);
+    box.append(row);
+  }
+  box.append(el('h2', '', 'Parceiros'));
+}
+
 function render() {
   for (const p of ['twitch', 'kick']) {
     const n = data && data.partners ? data.partners.filter((x) => x.platform === p && x.live).length : 0;
@@ -86,6 +106,7 @@ function render() {
   $('#updated').textContent = data && data.at
     ? `Atualizado às ${new Date(data.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
     : (data && data.loading ? 'Atualizando…' : '');
+  renderWatching();
   renderList();
   renderAccounts();
 }

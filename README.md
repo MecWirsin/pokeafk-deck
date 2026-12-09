@@ -57,7 +57,9 @@ Em resumo:
 - **Barra de baixo:** RAM e CPU do deck e a RAM de cada conta.
 - **📺 Lives:** a lista dos streamers parceiros do pokeAFK na Twitch e na Kick (quem está ao vivo e quantos assistem)
   e o vínculo da Twitch/Kick de cada conta, como no painel de lives do jogo, atualizada a cada 2 min. **Assistir** abre
-  a live no navegador; o deck não assiste nem resgata nada sozinho.
+  a live no navegador ou numa janela do deck com a conta escolhida (segue tocando minimizada; anúncios da página não
+  abrem janelas nem o navegador). O deck avisa quando o streamer sai do ar. Ele não abre live, não pega baú e não
+  resgata nada sozinho.
 - **Tela cheia:** F11 no Windows, ⌃⌘F no Mac.
 - **Links de fora** (Discord, TikTok, Instagram…) abrem no seu navegador. O login pelo Discord abre dentro da
   própria conta. **O login com Google não abre no deck** (o Google proíbe login de conta Google em navegador

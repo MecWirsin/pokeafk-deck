@@ -29,6 +29,7 @@ O que muda em relação aos perfis do navegador:
 | Login com Google | ✅ | ❌ (o Google não aceita login dentro de apps assim; use e-mail e senha) |
 | As 4 contas numa janela só, em grade | ❌ | ✅ |
 | Zoom, ⚡ ULTRA e ⇄ Eco para todas as contas | ❌ | ✅ |
+| Lista dos parceiros ao vivo (📺 Lives) e live de cada conta numa janela própria | ❌ | ✅ |
 | Conta escondida continua no ritmo normal | ❌ | ✅ |
 
 Lá embaixo, em **Assets**, ficam os arquivos:
@@ -104,7 +105,7 @@ Depois abra o app de novo.
 | **⚡ ULTRA** | Liga o modo **Ultra economia** do jogo em todas as contas: o jogo sai da tela, fica só a caixa com XP, ₽, drops e shinies, e a caça continua. Gasta bem menos do computador. Clique de novo para voltar. |
 | **⇄ Eco** | Um clique numa conta se repete nas outras que estão à vista, no mesmo botão. O que você digita nunca é repetido. Só funciona dentro do jogo: nunca em telas de login. |
 | **Menos animações** | Corta as animações que ficam rodando sem parar. Deixe ligado em computador mais fraco. |
-| **📺 Lives** | Abre a lista dos **streamers parceiros** do pokeAFK na Twitch e na Kick: quem está ao vivo, quantas pessoas assistem e se cada conta tem a Twitch e a Kick vinculadas. O número vermelho é quantos estão ao vivo agora (atualiza a cada 2 min). **Assistir** abre a live no seu navegador. |
+| **📺 Lives** | Abre a lista dos **streamers parceiros** do pokeAFK na Twitch e na Kick: quem está ao vivo, quantas pessoas assistem e se cada conta tem a Twitch e a Kick vinculadas. O número vermelho é quantos estão ao vivo agora (atualiza a cada 2 min). **Assistir** abre a live no navegador ou numa janela do deck, com a conta que você escolher. |
 | **Tela cheia** | F11 no Windows, ⌃⌘F no Mac. |
 
 O botão **⋯** no cabeçalho da conta (ou o botão direito nela) abre o resto: renomear, recarregar, recarregar
@@ -117,12 +118,17 @@ limpo, apagar os dados da conta, som e ligar/desligar.
 O pokeAFK dá bônus de **XP**, **Drops** ou **Captura** para quem assiste aos streamers parceiros:
 
 1. Em cada conta, vincule a Twitch e/ou a Kick pelo **painel de lives do próprio jogo**.
-2. No deck, clique em **📺 Lives**, escolha um parceiro ao vivo e clique em **Assistir**. A live abre no seu
-   navegador. Entre na Twitch/Kick lá, com a mesma conta vinculada no jogo.
-3. Deixe a live aberta para juntar os pontos do canal e resgate o bônus **na própria live**.
+2. No deck, clique em **📺 Lives**, escolha um parceiro ao vivo, clique em **Assistir** e escolha:
+   - **no navegador**, ou
+   - **no deck com a Conta 1…4**: a live abre numa janela do deck, com o perfil daquela conta. Na primeira vez,
+     entre na Twitch/Kick nessa janela com a mesma conta vinculada no jogo (fica salvo).
+3. Pode **minimizar** a janela da live: ela continua tocando, como uma aba deixada aberta no navegador.
+4. Quando o streamer sai do ar, o deck avisa. Escolha outra live em **📺 Lives** (em "Assistindo no deck" ficam as
+   lives abertas, com **Mostrar** e **Fechar**).
+5. Pegue o baú e resgate o bônus **na própria live**.
 
-O deck só mostra quem está ao vivo: ele não assiste, não pega baú e não resgata nada sozinho. Isso iria contra as
-regras da Twitch e da Kick e poderia banir a sua conta lá.
+O deck não abre live sozinho, não pega baú e não resgata nada sozinho. Isso iria contra as regras da Twitch e da
+Kick e poderia banir a sua conta lá.
 
 ## Atualizar para uma versão nova
 
@@ -138,6 +144,8 @@ Os logins e as configurações **não ficam no arquivo do programa**, então tro
 - **"Conta aberta em outro lugar":** a mesma conta não pode ficar aberta no deck e no navegador ao mesmo tempo.
   Feche uma das duas.
 - **O jogo não carrega:** clique com o botão direito no ⟳ do cabeçalho da conta (**recarregar limpo**).
+- **A live pede login ou não dá pontos:** entre na Twitch/Kick na própria janela da live, com a conta vinculada
+  no jogo naquela conta do deck. Cada conta do deck tem o seu login da Twitch/Kick.
 - **Computador lento:** ligue o **⚡ ULTRA** e o **Menos animações**, e desligue as contas que não está usando.
 
 ## Segurança

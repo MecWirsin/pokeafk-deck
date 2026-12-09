@@ -4,7 +4,7 @@
 // barra de baixo) é uma página só (ui/index.html) que fica atrás das contas e diz onde cada uma deve ficar.
 
 const {
-  app, BaseWindow, BrowserWindow, WebContentsView, Menu, ipcMain, shell, dialog, nativeTheme, session,
+  app, BaseWindow, BrowserWindow, WebContentsView, Menu, Notification, ipcMain, shell, dialog, nativeTheme, session,
 } = require('electron');
 const path = require('path');
 const config = require('./config');
@@ -369,7 +369,7 @@ function startAccount(i) {
     googleBlocked(i);
     return true;
   };
-  wc.on('will-redirect', (e, url) => { stopGoogle(e, url); });
+  wc.on('will-redirect', (e, url, _inPlace, isMainFrame) => { if (isMainFrame !== false) stopGoogle(e, url); });
   wc.on('will-navigate', (e, url) => {
     if (stopGoogle(e, url)) return;
     if (!isInsideHost(url)) {
@@ -668,6 +668,8 @@ let livesBusy = false;
 let livesAskedAt = 0;
 
 function sendLives() {
+  if (!livesData) livesData = { loading: false };
+  livesData.watching = watchingList();
   if (livesWin && !livesWin.isDestroyed()) livesWin.webContents.send('lives:data', livesData);
   sendState();
 }
@@ -704,6 +706,7 @@ async function refreshLives() {
       message: partners ? '' : 'Entre no jogo em pelo menos uma conta para ver as lives.',
       loading: false,
     };
+    if (partners) checkWatchesLive(partners);
   } finally {
     livesBusy = false;
     sendLives();
@@ -748,10 +751,139 @@ ipcMain.on('lives:refresh', (event) => {
   refreshLives();
 });
 
+// ---- assistir dentro do deck
+// A pessoa escolhe a live e a conta. A live abre numa janela do deck, com o player de verdade e o login da Twitch/Kick
+// daquela conta (o mesmo perfil da conta: persist:contaN), e segue tocando minimizada, como uma aba aberta no
+// navegador. O deck não abre live sozinho, não pega baú e não resgata: isso fica com a pessoa, na própria live.
+const WATCH_HOSTS = ['twitch.tv', 'kick.com'];
+const watches = new Map(); // "i:plataforma:login" → { win, i, platform, login, live }
+
+const isWatchHost = (url) => {
+  try {
+    const host = new URL(url).hostname;
+    return WATCH_HOSTS.some((h) => host === h || host.endsWith('.' + h));
+  } catch {
+    return false;
+  }
+};
+
+function watchingList() {
+  return [...watches.entries()].map(([key, w]) => ({
+    key, account: cfg.names[w.i], platform: w.platform, login: w.login, live: w.live,
+  }));
+}
+
+function watchTitle(w) {
+  const site = w.platform === 'twitch' ? 'Twitch' : 'Kick';
+  return `${w.login} (${site}) · ${cfg.names[w.i]}${w.live ? '' : ' · OFFLINE'}`;
+}
+
+function openWatch(i, platform, login) {
+  const url = lives.streamUrl(platform, login);
+  if (!url || !Number.isInteger(i) || i < 0 || i >= N) return;
+  const key = `${i}:${platform}:${login.toLowerCase()}`;
+  const open = watches.get(key);
+  if (open && !open.win.isDestroyed()) {
+    if (open.win.isMinimized()) open.win.restore();
+    open.win.focus();
+    return;
+  }
+  const w = { i, platform, login, live: true, win: null };
+  w.win = new BrowserWindow({
+    width: 960,
+    height: 600,
+    minWidth: 400,
+    minHeight: 260,
+    title: watchTitle(w),
+    backgroundColor: '#111117',
+    autoHideMenuBar: true,
+    icon: path.join(__dirname, 'ui', 'icon.png'),
+    webPreferences: {
+      partition: `persist:conta${i + 1}`,
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+      // Minimizada, a live continua tocando (os pontos só contam com a live tocando).
+      backgroundThrottling: false,
+    },
+  });
+  const wc = w.win.webContents;
+  w.win.on('page-title-updated', (e) => { e.preventDefault(); w.win.setTitle(watchTitle(w)); });
+  // A página da live tem anúncios que tentam abrir janelas e redirecionar: nada disso sai da janela nem vai para o
+  // navegador. Só a Twitch/Kick abre aqui (o login delas pode abrir uma janelinha, no mesmo perfil da conta).
+  wc.setWindowOpenHandler(({ url: to }) => {
+    if (isGoogleLogin(to)) { googleBlocked(i); return { action: 'deny' }; }
+    if (isWatchHost(to)) return { action: 'allow', overrideBrowserWindowOptions: { width: 520, height: 720, autoHideMenuBar: true, backgroundColor: '#111117' } };
+    return { action: 'deny' };
+  });
+  const stopOutside = (e, to, isMainFrame) => {
+    if (isMainFrame === false) return; // anúncios e players em iframe: ficam dentro deles
+    if (isGoogleLogin(to)) { e.preventDefault(); googleBlocked(i); return; }
+    if (!isWatchHost(to)) e.preventDefault();
+  };
+  wc.on('will-navigate', (e, to) => stopOutside(e, to, true));
+  wc.on('will-redirect', (e, to, _inPlace, isMainFrame) => stopOutside(e, to, isMainFrame));
+  wc.on('before-input-event', (e, input) => {
+    // F11 / ⌃⌘F: tela cheia desta janela.
+    if (input.type === 'keyDown' && (input.key === 'F11' || (IS_MAC && input.meta && input.control && input.key.toLowerCase() === 'f'))) {
+      e.preventDefault();
+      w.win.setFullScreen(!w.win.isFullScreen());
+    }
+  });
+  w.win.on('closed', () => { watches.delete(key); sendLives(); });
+  watches.set(key, w);
+  wc.loadURL(url).catch(() => {});
+  sendLives();
+}
+
+/** O streamer saiu do ar (ou voltou): avisa, para a pessoa escolher outra live. */
+function checkWatchesLive(partners) {
+  for (const w of watches.values()) {
+    const p = partners.find((x) => x.platform === w.platform && x.login.toLowerCase() === w.login.toLowerCase());
+    const live = !!(p && p.live);
+    if (live === w.live) continue;
+    w.live = live;
+    if (!w.win.isDestroyed()) w.win.setTitle(watchTitle(w));
+    if (!live && Notification.isSupported()) {
+      const n = new Notification({
+        title: `${w.login} saiu do ar`,
+        body: `A live que a ${cfg.names[w.i]} estava assistindo acabou. Escolha outra em 📺 Lives.`,
+        silent: false,
+      });
+      n.on('click', () => openLivesWindow());
+      n.show();
+    }
+  }
+}
+
+function watchMenu(platform, login) {
+  const url = lives.streamUrl(platform, login);
+  if (!url) return null;
+  const items = [{ label: `Assistir ${login} no navegador`, click: () => shell.openExternal(url) }, { type: 'separator' }];
+  for (let i = 0; i < N; i++) {
+    items.push({
+      label: `Assistir no deck com ${cfg.names[i]}`,
+      enabled: !cfg.off[i],
+      click: () => openWatch(i, platform, login),
+    });
+  }
+  return Menu.buildFromTemplate(items);
+}
+
 ipcMain.on('lives:watch', (event, msg) => {
   if (!fromLives(event) || !msg) return;
-  const url = lives.streamUrl(msg.platform, msg.login);
-  if (url) shell.openExternal(url);
+  const menu = watchMenu(msg.platform, msg.login);
+  if (menu) menu.popup({ window: livesWin });
+});
+
+ipcMain.on('lives:show', (event, msg) => {
+  if (!fromLives(event) || !msg) return;
+  const w = watches.get(String(msg.key));
+  if (!w || w.win.isDestroyed()) return;
+  if (msg.close) { w.win.close(); return; }
+  if (w.win.isMinimized()) w.win.restore();
+  w.win.show();
+  w.win.focus();
 });
 
 // ---------------------------------------------------------------- janela
@@ -824,6 +956,7 @@ function createWindow() {
   win.on('close', () => {
     quitting = true;
     if (livesWin && !livesWin.isDestroyed()) livesWin.destroy();
+    for (const w of watches.values()) if (!w.win.isDestroyed()) w.win.destroy();
     cfg.maximized = win.isMaximized();
     if (!win.isMaximized() && !win.isFullScreen() && !win.isMinimized()) cfg.windowBounds = win.getBounds();
     save();
@@ -843,6 +976,9 @@ app.on('second-instance', () => {
   if (win.isMinimized()) win.restore();
   win.focus();
 });
+
+// No Windows, os avisos ("o streamer saiu do ar") precisam do id do app.
+if (process.platform === 'win32') app.setAppUserModelId('io.pokeafk.deck.fan');
 
 app.whenReady().then(() => {
   buildAppMenu();
