@@ -76,6 +76,7 @@
   $('#echo').addEventListener('click', () => deck.send('echo'));
   $('#motion').addEventListener('click', () => deck.send('reduce-motion'));
   $('#ultra').addEventListener('click', () => deck.send('ultra'));
+  $('#lives').addEventListener('click', () => deck.send('lives'));
   $('#fullscreen').addEventListener('click', () => deck.send('fullscreen'));
   $('#openData').addEventListener('click', () => deck.send('open-data'));
 
@@ -172,6 +173,8 @@
     $('#echo').classList.toggle('on', state.echo);
     $('#motion').classList.toggle('on', state.reduceMotion);
     $('#ultra').classList.toggle('on', state.ultra);
+    $('#livesOn').textContent = state.livesOn ? String(state.livesOn) : '';
+    $('#livesOn').title = state.livesOn ? `${state.livesOn} parceiros ao vivo agora` : '';
     $('#fullscreen').innerHTML = state.fullscreen ? ICONS.unfull : ICONS.full;
     $('#version').textContent = `v${state.version}`;
     $('#fullscreen').title = state.platform === 'darwin' ? 'Tela cheia (⌃⌘F)' : 'Tela cheia (F11)';

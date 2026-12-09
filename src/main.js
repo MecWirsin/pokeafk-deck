@@ -4,11 +4,12 @@
 // barra de baixo) é uma página só (ui/index.html) que fica atrás das contas e diz onde cada uma deve ficar.
 
 const {
-  app, BaseWindow, WebContentsView, Menu, ipcMain, shell, dialog, nativeTheme, session,
+  app, BaseWindow, BrowserWindow, WebContentsView, Menu, ipcMain, shell, dialog, nativeTheme, session,
 } = require('electron');
 const path = require('path');
 const config = require('./config');
 const echo = require('./echo');
+const lives = require('./lives');
 
 const GAME_URL = 'https://pokeafk.io/#jogar';
 const GAME_ORIGIN = 'https://pokeafk.io';
@@ -107,6 +108,7 @@ function sendState() {
     off: cfg.off,
     echo: cfg.echo,
     ultra: cfg.ultra,
+    livesOn: livesData && livesData.partners ? livesData.partners.filter((p) => p.live).length : null,
     reduceMotion: cfg.reduceMotion,
     fullscreen: win ? win.isFullScreen() : false,
     version: app.getVersion(),
@@ -648,11 +650,108 @@ ipcMain.on('deck:action', (event, msg) => {
       sendState();
       break;
     case 'fullscreen': toggleFullscreen(); break;
+    case 'lives': openLivesWindow(); break;
     case 'open-data':
       shell.openPath(app.getPath('userData'));
       break;
     default: break;
   }
+});
+
+// ---------------------------------------------------------------- lives
+
+// Os parceiros ao vivo e o vínculo de cada conta, como no painel de lives do jogo. A cada 2 min (o jogo consulta no
+// mesmo ritmo) e quando a janela de Lives abre ou pede. Só lê: assistir e resgatar fica com a pessoa.
+let livesData = null;
+let livesWin = null;
+let livesBusy = false;
+let livesAskedAt = 0;
+
+function sendLives() {
+  if (livesWin && !livesWin.isDestroyed()) livesWin.webContents.send('lives:data', livesData);
+  sendState();
+}
+
+const withTimeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r(null), ms))]);
+
+async function refreshLives() {
+  if (livesBusy) return;
+  livesBusy = true;
+  if (livesData) livesData.loading = true; else livesData = { loading: true };
+  sendLives();
+  try {
+    const results = await Promise.all(accounts.map(async (a, i) => {
+      if (cfg.off[i]) return { state: 'off' };
+      if (!a.view || a.view.webContents.isDestroyed()) return { state: 'wait' };
+      const r = await withTimeout(a.view.webContents.executeJavaScript(lives.FETCH_SCRIPT, false).catch(() => null), 15000);
+      return r && typeof r === 'object' ? r : { state: 'erro' };
+    }));
+    let partners = null;
+    const list = results.map((r, i) => {
+      const ok = r.state === 'ok' && r.data && typeof r.data === 'object';
+      if (ok && !partners) partners = lives.cleanPartners(r.data.partners);
+      return {
+        name: cfg.names[i],
+        state: ok ? 'ok' : (['off', 'login', 'fora', 'erro', 'wait'].includes(r.state) ? r.state : 'erro'),
+        trainer: ok ? lives.trainerName(r.trainer) : '',
+        links: ok ? lives.cleanLinks(r.data.links) : {},
+      };
+    });
+    livesData = {
+      at: partners ? Date.now() : (livesData && livesData.at) || 0,
+      partners: partners || (livesData && livesData.partners) || null,
+      accounts: list,
+      message: partners ? '' : 'Entre no jogo em pelo menos uma conta para ver as lives.',
+      loading: false,
+    };
+  } finally {
+    livesBusy = false;
+    sendLives();
+  }
+}
+
+function openLivesWindow() {
+  if (livesWin && !livesWin.isDestroyed()) {
+    if (livesWin.isMinimized()) livesWin.restore();
+    livesWin.focus();
+    return;
+  }
+  livesWin = new BrowserWindow({
+    width: 480,
+    height: 680,
+    minWidth: 380,
+    minHeight: 400,
+    title: 'Lives dos parceiros',
+    backgroundColor: '#111117',
+    autoHideMenuBar: true,
+    icon: path.join(__dirname, 'ui', 'icon.png'),
+    webPreferences: {
+      preload: path.join(__dirname, 'preload-lives.js'),
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+    },
+  });
+  livesWin.loadFile(path.join(__dirname, 'lives', 'index.html'));
+  livesWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  livesWin.webContents.on('will-navigate', (e) => e.preventDefault());
+  livesWin.on('closed', () => { livesWin = null; });
+}
+
+const fromLives = (event) => livesWin && !livesWin.isDestroyed() && event.sender === livesWin.webContents;
+
+ipcMain.on('lives:refresh', (event) => {
+  if (!fromLives(event)) return;
+  // A janela pede ao abrir e no ⟳: no máximo uma consulta a cada 10 s; antes disso, manda o que já tem.
+  if (Date.now() - livesAskedAt < 10000) { sendLives(); return; }
+  livesAskedAt = Date.now();
+  refreshLives();
+});
+
+ipcMain.on('lives:watch', (event, msg) => {
+  if (!fromLives(event) || !msg) return;
+  const url = lives.streamUrl(msg.platform, msg.login);
+  if (url) shell.openExternal(url);
 });
 
 // ---------------------------------------------------------------- janela
@@ -724,6 +823,7 @@ function createWindow() {
   win.on('leave-full-screen', () => { resizeUi(); sendState(); });
   win.on('close', () => {
     quitting = true;
+    if (livesWin && !livesWin.isDestroyed()) livesWin.destroy();
     cfg.maximized = win.isMaximized();
     if (!win.isMaximized() && !win.isFullScreen() && !win.isMinimized()) cfg.windowBounds = win.getBounds();
     save();
@@ -732,6 +832,8 @@ function createWindow() {
 
   setInterval(sendMetrics, 3000);
   setInterval(watchLogin, 10000);
+  setTimeout(refreshLives, 20000);
+  setInterval(refreshLives, 120000);
   // O tempo rodando no cabeçalho de cada conta.
   setInterval(sendState, 30000);
 }

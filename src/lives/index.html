@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'">
+  <title>Lives dos parceiros · pokeAFK Deck</title>
+  <link rel="stylesheet" href="lives.css">
+</head>
+<body>
+  <header>
+    <h1>Lives dos parceiros</h1>
+    <span id="updated">Carregando…</span>
+    <button id="refresh" title="Atualizar agora">⟳</button>
+  </header>
+
+  <p class="how">
+    Assista às lives dos streamers parceiros e troque os pontos do canal por bônus no pokeAFK (XP, Drops ou Captura).
+    Os pontos só contam com a live aberta. <b>Assistir</b> abre a live no seu navegador; o resgate é feito por você,
+    na própria live.
+  </p>
+
+  <nav id="tabs">
+    <button data-tab="twitch" class="on">Twitch <span class="count" id="count-twitch"></span></button>
+    <button data-tab="kick">Kick <span class="count" id="count-kick"></span></button>
+  </nav>
+
+  <main>
+    <section id="list"></section>
+
+    <h2>Suas contas</h2>
+    <p class="how small">
+      Para ganhar o bônus numa conta, vincule a Twitch e a Kick nela pelo painel de lives do próprio jogo.
+    </p>
+    <section id="accounts"></section>
+  </main>
+
+  <script src="lives.js"></script>
+</body>
+</html>

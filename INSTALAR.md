@@ -104,12 +104,25 @@ Depois abra o app de novo.
 | **⚡ ULTRA** | Liga o modo **Ultra economia** do jogo em todas as contas: o jogo sai da tela, fica só a caixa com XP, ₽, drops e shinies, e a caça continua. Gasta bem menos do computador. Clique de novo para voltar. |
 | **⇄ Eco** | Um clique numa conta se repete nas outras que estão à vista, no mesmo botão. O que você digita nunca é repetido. Só funciona dentro do jogo: nunca em telas de login. |
 | **Menos animações** | Corta as animações que ficam rodando sem parar. Deixe ligado em computador mais fraco. |
+| **📺 Lives** | Abre a lista dos **streamers parceiros** do pokeAFK na Twitch e na Kick: quem está ao vivo, quantas pessoas assistem e se cada conta tem a Twitch e a Kick vinculadas. O número vermelho é quantos estão ao vivo agora (atualiza a cada 2 min). **Assistir** abre a live no seu navegador. |
 | **Tela cheia** | F11 no Windows, ⌃⌘F no Mac. |
 
 O botão **⋯** no cabeçalho da conta (ou o botão direito nela) abre o resto: renomear, recarregar, recarregar
 limpo, apagar os dados da conta, som e ligar/desligar.
 
 ---
+
+## Bônus das lives
+
+O pokeAFK dá bônus de **XP**, **Drops** ou **Captura** para quem assiste aos streamers parceiros:
+
+1. Em cada conta, vincule a Twitch e/ou a Kick pelo **painel de lives do próprio jogo**.
+2. No deck, clique em **📺 Lives**, escolha um parceiro ao vivo e clique em **Assistir**. A live abre no seu
+   navegador. Entre na Twitch/Kick lá, com a mesma conta vinculada no jogo.
+3. Deixe a live aberta para juntar os pontos do canal e resgate o bônus **na própria live**.
+
+O deck só mostra quem está ao vivo: ele não assiste, não pega baú e não resgata nada sozinho. Isso iria contra as
+regras da Twitch e da Kick e poderia banir a sua conta lá.
 
 ## Atualizar para uma versão nova
 

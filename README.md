@@ -55,6 +55,9 @@ Em resumo:
 - **Sem conexão:** página que não carregou é tentada de novo sozinha (15 s, 30 s, 1 min… até 5 min). Página que
   caiu é recarregada.
 - **Barra de baixo:** RAM e CPU do deck e a RAM de cada conta.
+- **📺 Lives:** a lista dos streamers parceiros do pokeAFK na Twitch e na Kick (quem está ao vivo e quantos assistem)
+  e o vínculo da Twitch/Kick de cada conta, como no painel de lives do jogo, atualizada a cada 2 min. **Assistir** abre
+  a live no navegador; o deck não assiste nem resgata nada sozinho.
 - **Tela cheia:** F11 no Windows, ⌃⌘F no Mac.
 - **Links de fora** (Discord, TikTok, Instagram…) abrem no seu navegador. O login pelo Discord abre dentro da
   própria conta. **O login com Google não abre no deck** (o Google proíbe login de conta Google em navegador
@@ -96,6 +99,7 @@ e o `.dmg` sozinho a cada tag `v*` (por exemplo `git tag v0.1.0 && git push --ta
 | `src/main.js` | A janela, as 4 contas, os menus, o zoom, o eco e a memória |
 | `src/config.js` | O `deck.json` |
 | `src/echo.js`, `src/preload-game.js` | O eco de cliques |
+| `src/lives.js`, `src/lives/`, `src/preload-lives.js` | A janela de Lives dos parceiros |
 | `src/ui/` | A interface (barras e cabeçalhos) |
 | `src/preload-ui.js` | A ponte entre a interface e o `main.js` |
 
