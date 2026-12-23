@@ -1,7 +1,7 @@
 {
   "name": "pokeafk-deck",
   "productName": "pokeAFK Deck",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "4 contas do pokeAFK numa janela só (Windows e macOS)",
   "main": "src/main.js",
   "license": "MIT",
@@ -32,7 +32,7 @@
           ]
         }
       ],
-      "artifactName": "pokeAFK-Deck-${version}.exe"
+      "artifactName": "pokeAFK-Deck.exe"
     },
     "mac": {
       "target": [
@@ -45,7 +45,7 @@
       ],
       "category": "public.app-category.games",
       "identity": null,
-      "artifactName": "pokeAFK-Deck-${version}.dmg"
+      "artifactName": "pokeAFK-Deck.dmg"
     }
   },
   "allowScripts": {

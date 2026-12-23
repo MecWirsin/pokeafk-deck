@@ -37,6 +37,7 @@
     $('.reload', slot).addEventListener('contextmenu', (e) => { e.preventDefault(); deck.send('clean-reload', { i }); });
     $('.mute', slot).addEventListener('click', () => deck.send('mute', { i }));
     $('.more', slot).addEventListener('click', () => deck.send('account-menu', { i }));
+    $('.scriptmenu', slot).addEventListener('click', () => deck.send('script-menu', { i }));
     $('.head', slot).addEventListener('contextmenu', (e) => {
       if (e.target.closest('.reload, .rename')) return;
       e.preventDefault();
@@ -77,6 +78,8 @@
   $('#motion').addEventListener('click', () => deck.send('reduce-motion'));
   $('#ultra').addEventListener('click', () => deck.send('ultra'));
   $('#lives').addEventListener('click', () => deck.send('lives'));
+  $('#scripts').addEventListener('click', () => deck.send('scripts'));
+  $('#version').addEventListener('click', () => deck.send('check-update'));
   $('#fullscreen').addEventListener('click', () => deck.send('fullscreen'));
   $('#openData').addEventListener('click', () => deck.send('open-data'));
 
@@ -168,11 +171,16 @@
     });
     $('#zoomVal').textContent = `${Math.round(state.zoom * 100)}%`;
     $('#zoomVal').title = state.layout === 'focus'
-      ? 'Zoom das contas na grade e nas colunas (a conta ampliada fica em 100%)'
+      ? 'Zoom da conta ampliada (no Foco, o − e o + mudam só ela; as outras ficam como estão)'
       : 'Zoom de todas as contas';
     $('#echo').classList.toggle('on', state.echo);
     $('#motion').classList.toggle('on', state.reduceMotion);
     $('#ultra').classList.toggle('on', state.ultra);
+    const sc = state.scripts || { count: 0, updates: 0 };
+    $('#scripts').classList.toggle('on', sc.count > 0);
+    $('#scriptsUp').textContent = sc.updates ? '⬆' : '';
+    $('#scriptsUp').title = sc.updates ? 'Tem versão nova de script' : '';
+    slots.forEach((slot, k) => { $('.scriptmenu', slot).hidden = !sc.count || state.off[k]; });
     $('#livesOn').textContent = state.livesOn ? String(state.livesOn) : '';
     $('#livesOn').title = state.livesOn ? `${state.livesOn} parceiros ao vivo agora` : '';
     $('#fullscreen').innerHTML = state.fullscreen ? ICONS.unfull : ICONS.full;

@@ -18,7 +18,7 @@ Windows e o `.dmg` é para Mac.
 
 Em resumo:
 
-- **Windows:** baixe o `pokeAFK-Deck-x.y.z.exe` e abra (não precisa instalar). No aviso azul do SmartScreen, clique
+- **Windows:** baixe o `pokeAFK-Deck.exe` e abra (não precisa instalar). No aviso azul do SmartScreen, clique
   em **Mais informações → Executar assim mesmo**.
 - **Mac:** abra o `.dmg`, arraste o app para **Aplicativos** e abra. No aviso de segurança, clique em **OK**, depois
   vá em **Ajustes do Sistema → Privacidade e Segurança → Abrir Mesmo Assim** (só na primeira vez). Se aparecer "o app
@@ -38,8 +38,11 @@ Em resumo:
   "sem conexão…"), ampliar, ⟳ recarregar (botão direito: recarregar limpo), som e ⋯ com o resto.
 - **Botão direito na conta** (na barra de cima ou no cabeçalho): renomear, ampliar, recarregar, recarregar limpo,
   apagar os dados da conta (entrar de novo), som, ligada, ferramentas do desenvolvedor.
-- **Zoom:** − 100% + na barra de cima muda todas as contas juntas (50% a 150%). A conta ampliada fica em 100%;
-  ao voltar para a grade, volta o zoom de antes.
+- **Zoom:** − 100% + na barra de cima muda todas as contas juntas (50% a 150%). No Foco, muda só a conta ampliada
+  (o deck guarda os dois zooms); ao voltar para a grade, volta o zoom de antes.
+- **Atualização sozinha:** o deck confere as releases do GitHub ao abrir e de 6 em 6 h e pergunta antes de instalar.
+  No Windows baixa o `.exe` novo e troca o portátil no mesmo lugar (o atalho continua valendo); no Mac monta o `.dmg`,
+  troca o `.app` e libera de novo (xattr + assinatura local). Clicar na versão, na barra de baixo, confere na hora.
 - **⇄ Eco:** ligado, um clique numa conta se repete nas outras à vista (grade e colunas), no mesmo botão (pelo
   caminho e pelo texto dele, não pela posição na tela). Se a outra conta está numa tela sem esse botão, nada é
   clicado nela e o cabeçalho avisa. O que você digita nunca é repetido. Só vale dentro do jogo (pokeafk.io):
@@ -60,6 +63,11 @@ Em resumo:
   a live no navegador ou numa janela do deck com a conta escolhida (segue tocando minimizada; anúncios da página não
   abrem janelas nem o navegador). O deck avisa quando o streamer sai do ar. Ele não abre live, não pega baú e não
   resgata nada sozinho.
+- **🧩 Scripts:** userscripts (`.user.js`, o formato do Tampermonkey), como o pokeAFK Tools, sem extensão. Rodam nas
+  contas pelo preload, num mundo isolado; as funções `GM_*` são do deck: o armazenamento é um só para as 4 contas
+  (arquivo na pasta `scripts` dos dados), o `GM_xmlhttpRequest` só fala com os sites do `@connect`, os comandos do
+  menu ficam no botão 🧩 de cada conta, e o site do script (por exemplo o Guia da Liga) abre numa janela do deck
+  com o script rodando nele. O deck confere versões novas e avisa; instalar e atualizar pedem confirmação.
 - **Tela cheia:** F11 no Windows, ⌃⌘F no Mac.
 - **Links de fora** (Discord, TikTok, Instagram…) abrem no seu navegador. O login pelo Discord abre dentro da
   própria conta. **O login com Google não abre no deck** (o Google proíbe login de conta Google em navegador
@@ -87,8 +95,8 @@ npm start
 Gerar o app:
 
 ```
-npm run dist:win   # no Windows → dist/pokeAFK-Deck-x.y.z.exe
-npm run dist:mac   # no macOS   → dist/pokeAFK-Deck-x.y.z.dmg
+npm run dist:win   # no Windows → dist/pokeAFK-Deck.exe
+npm run dist:mac   # no macOS   → dist/pokeAFK-Deck.dmg
 ```
 
 O `.dmg` só sai num Mac. Sem Mac, suba o projeto no GitHub: o workflow `.github/workflows/build.yml` gera o `.exe`
@@ -102,6 +110,8 @@ e o `.dmg` sozinho a cada tag `v*` (por exemplo `git tag v0.1.0 && git push --ta
 | `src/config.js` | O `deck.json` |
 | `src/echo.js`, `src/preload-game.js` | O eco de cliques |
 | `src/lives.js`, `src/lives/`, `src/preload-lives.js` | A janela de Lives dos parceiros |
+| `src/updater.js` | A atualização sozinha (Windows e Mac) |
+| `src/userscripts.js`, `src/scripts/`, `src/preload-scripts.js` | Os userscripts e a tela 🧩 Scripts (o executor fica no `src/preload-game.js`) |
 | `src/ui/` | A interface (barras e cabeçalhos) |
 | `src/preload-ui.js` | A ponte entre a interface e o `main.js` |
 

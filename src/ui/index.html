@@ -24,6 +24,7 @@
     <button id="echo" class="toggle" title="Eco: um clique numa conta se repete nas outras, no mesmo botão. Digitação não se repete.">⇄ Eco</button>
     <button id="ultra" class="toggle" title="⚡ ULTRA: liga o Modo ULTRA Economia do jogo em todas as contas (o jogo sai da tela e fica só a caixa com XP, ₽, drops e shinies; a caça continua). Ligar recarrega as contas. Ligado, a conta que recarrega volta a ele sozinha.">⚡ ULTRA</button>
     <button id="lives" class="toggle" title="Lives dos streamers parceiros do pokeAFK (Twitch e Kick): quem está ao vivo e o vínculo de cada conta. Assistir abre a live no navegador.">📺 Lives <span id="livesOn" class="badge"></span></button>
+    <button id="scripts" class="toggle" title="🧩 Scripts: userscripts (.user.js, o formato do Tampermonkey) que rodam nas 4 contas, como o pokeAFK Tools.">🧩 Scripts <span id="scriptsUp" class="badge"></span></button>
     <button id="motion" class="toggle" title="Menos animações: o jogo vê o &quot;reduzir movimento&quot; do sistema. Gasta menos CPU e placa de vídeo.">Menos animações</button>
     <div class="spacer"></div>
     <button id="fullscreen" class="icon-btn" title="Tela cheia (F11)"></button>
@@ -36,7 +37,7 @@
     <div class="spacer"></div>
     <span class="hint">O pokeAFK aceita até 4 contas por pessoa e 4 online na mesma rede.</span>
     <button id="openData" class="link" title="A pasta com o deck.json e os logins das contas. Não compartilhe.">Pasta dos dados</button>
-    <span id="version"></span>
+    <button id="version" class="link" title="Procurar versão nova do deck"></button>
   </footer>
 
   <template id="slotTpl">
@@ -52,6 +53,7 @@
         <button class="icon-btn focus" title="Ampliar / voltar"></button>
         <button class="icon-btn reload" title="Recarregar (botão direito: recarregar limpo)"></button>
         <button class="icon-btn mute" title="Som"></button>
+        <button class="icon-btn scriptmenu" title="Comandos dos scripts desta conta (⚙ Configurações, Abrir Guia da Liga…)" hidden>🧩</button>
         <button class="icon-btn more" title="Mais opções">⋯</button>
       </div>
       <div class="body">

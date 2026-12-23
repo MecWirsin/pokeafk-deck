@@ -44,7 +44,22 @@ selecione a área).
 7. Se o streamer sair do ar enquanto a live está aberta, aparece uma notificação. Se o Mac perguntar sobre
    notificações, clique em **Permitir**.
 
-## 5. Fechar e abrir de novo
+## 5. Scripts
+
+1. Clique em **🧩 Scripts**, cole o link
+   `https://raw.githubusercontent.com/keter45/pokeafk-tools/main/poke-tools.user.js` e clique em **Instalar**.
+2. Confirme em **Instalar** e depois em **Recarregar as contas**.
+3. Numa conta logada, clique no **🧩** do cabeçalho: aparecem os comandos do pokeAFK Tools. Abra **⚙ Configurações**.
+4. No jogo, abra o Mercado ou o PC: aparecem os selos de tier do pokeAFK Tools.
+5. No PC, toque em **Abrir Guia da Liga**: o site abre numa janela do deck, já na conta em que você tocou.
+
+## 6. Atualização
+
+1. Clique no número da versão, no canto de baixo à direita: aparece "Você já está na versão mais nova".
+2. Quando sair uma versão nova, o aviso **Atualização disponível** aparece sozinho. Clique em **Instalar**: o deck
+   fecha e abre de novo, já na versão nova, com as contas logadas.
+
+## 7. Fechar e abrir de novo
 
 1. Saia do deck com **⌘Q** e abra de novo: as contas continuam logadas, com os mesmos nomes e o mesmo layout.
 2. Clique em **Pasta dos dados**, na barra de baixo: a pasta abre no Finder.

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'">
+  <title>Scripts</title>
+  <link rel="stylesheet" href="scripts.css">
+</head>
+<body>
+  <header>
+    <h1>🧩 Scripts</h1>
+    <p>Userscripts (<code>.user.js</code>, o formato do Tampermonkey) que rodam nas 4 contas. O que o script guarda é um só para as 4 contas.</p>
+  </header>
+
+  <form id="add">
+    <input id="url" type="url" placeholder="Link do script (https://…/nome.user.js)" spellcheck="false" required>
+    <button type="submit" class="primary">Instalar</button>
+    <button type="button" id="file">De um arquivo…</button>
+  </form>
+
+  <div id="reload" class="banner" hidden>
+    <span>Os scripts mudaram. Eles mudam nas contas quando elas recarregam.</span>
+    <button id="reloadBtn" class="primary">Recarregar as contas</button>
+  </div>
+
+  <main id="list"></main>
+
+  <footer>
+    <button id="check">Procurar atualizações</button>
+    <span class="hint">Os comandos de cada script (⚙ Configurações…) ficam no botão 🧩 do cabeçalho da conta.</span>
+  </footer>
+
+  <template id="itemTpl">
+    <section class="item">
+      <div class="top">
+        <label class="switch"><input type="checkbox" class="on"><span></span></label>
+        <div class="title"><b class="name"></b> <span class="ver"></span></div>
+        <button class="update primary" hidden></button>
+      </div>
+      <p class="desc"></p>
+      <p class="meta"></p>
+      <p class="error" hidden></p>
+      <div class="actions">
+        <button class="home" hidden>Página do script</button>
+        <button class="remove danger">Remover</button>
+      </div>
+    </section>
+  </template>
+
+  <script src="scripts.js"></script>
+</body>
+</html>

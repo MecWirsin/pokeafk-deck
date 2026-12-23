@@ -12,8 +12,10 @@ Lá embaixo, em **Assets**, ficam os arquivos:
 
 | Seu computador | Arquivo |
 |---|---|
-| Windows 10 ou 11 | `pokeAFK-Deck-x.y.z.exe` |
-| Mac (Intel ou chip Apple M1/M2/M3/M4), macOS 11 ou mais novo | `pokeAFK-Deck-x.y.z.dmg` |
+| Windows 10 ou 11 | `pokeAFK-Deck.exe` ([baixar direto](https://github.com/MecWirsin/pokeafk-deck/releases/latest/download/pokeAFK-Deck.exe)) |
+| Mac (Intel ou chip Apple M1/M2/M3/M4), macOS 11 ou mais novo | `pokeAFK-Deck.dmg` ([baixar direto](https://github.com/MecWirsin/pokeafk-deck/releases/latest/download/pokeAFK-Deck.dmg)) |
+
+Só precisa baixar uma vez: a partir da versão 0.1.6, o deck se atualiza sozinho (veja [Atualizar](#atualizar-para-uma-versão-nova)).
 
 ## Como as 4 contas ficam separadas
 
@@ -37,13 +39,14 @@ O que muda em relação aos perfis do navegador:
 | As 4 contas numa janela só, em grade | ❌ | ✅ |
 | Zoom, ⚡ ULTRA e ⇄ Eco para todas as contas | ❌ | ✅ |
 | Lista dos parceiros ao vivo (📺 Lives) e live de cada conta numa janela própria | ❌ | ✅ |
+| Userscripts do Tampermonkey (como o pokeAFK Tools) | ✅ (com o Tampermonkey em cada perfil) | ✅ (🧩 Scripts, sem instalar extensão; vale para as 4 contas) |
 | Conta escondida continua no ritmo normal | ❌ | ✅ |
 
 ---
 
 ## Windows
 
-1. **Baixe** o `pokeAFK-Deck-x.y.z.exe` na página de download.
+1. **Baixe** o `pokeAFK-Deck.exe` na página de download.
 2. **Guarde o arquivo** numa pasta sua, por exemplo **Documentos** ou na **Área de Trabalho**. Não precisa instalar:
    o próprio `.exe` é o programa.
 3. **Abra** o arquivo com dois cliques.
@@ -61,7 +64,7 @@ O deck abre com as 4 contas na tela de login do pokeAFK. Veja [Primeiros passos]
 
 ## Mac
 
-1. **Baixe** o `pokeAFK-Deck-x.y.z.dmg` na página de download.
+1. **Baixe** o `pokeAFK-Deck.dmg` na página de download.
 2. **Abra** o `.dmg` (dois cliques na pasta Downloads). Abre uma janela com o ícone do pokeAFK Deck.
 3. **Arraste** o ícone do **pokeAFK Deck** para a pasta **Aplicativos** (Applications), na mesma janela.
 4. **Ejete** o disco "pokeAFK Deck", na barra lateral do Finder.
@@ -111,7 +114,8 @@ Depois abra o app de novo.
 4. **Escolha o layout** na barra de cima: **Grade** (2×2), **Colunas** (as 4 lado a lado) ou **Foco** (uma conta
    grande; as outras continuam caçando escondidas). Clicar no nome da conta na barra de cima amplia ela.
 5. **Zoom:** os botões **− 100% +** na barra de cima mudam o tamanho do jogo em todas as contas (50% costuma caber
-   bem na grade).
+   bem na grade). No **Foco**, eles mudam só a conta ampliada: em 50% cabe mais do mapa e os menus do jogo ficam
+   menores. O deck guarda os dois zooms.
 
 ### Botões da barra de cima
 
@@ -121,10 +125,12 @@ Depois abra o app de novo.
 | **⇄ Eco** | Um clique numa conta se repete nas outras que estão à vista, no mesmo botão. O que você digita nunca é repetido. Só funciona dentro do jogo: nunca em telas de login. |
 | **Menos animações** | Corta as animações que ficam rodando sem parar. Deixe ligado em computador mais fraco. |
 | **📺 Lives** | Abre a lista dos **streamers parceiros** do pokeAFK na Twitch e na Kick: quem está ao vivo, quantas pessoas assistem e se cada conta tem a Twitch e a Kick vinculadas. O número vermelho é quantos estão ao vivo agora (atualiza a cada 2 min). **Assistir** abre a live no navegador ou numa janela do deck, com a conta que você escolher. |
+| **🧩 Scripts** | Instala userscripts (`.user.js`, o mesmo formato do Tampermonkey), como o **pokeAFK Tools**, nas 4 contas de uma vez. Veja [Scripts](#scripts-pokeafk-tools). |
 | **Tela cheia** | F11 no Windows, ⌃⌘F no Mac. |
 
 O botão **⋯** no cabeçalho da conta (ou o botão direito nela) abre o resto: renomear, recarregar, recarregar
-limpo, apagar os dados da conta, som e ligar/desligar.
+limpo, apagar os dados da conta, som e ligar/desligar. Com um script instalado, o botão **🧩** do cabeçalho abre os
+comandos do script naquela conta.
 
 ---
 
@@ -145,13 +151,52 @@ O pokeAFK dá bônus de **XP**, **Drops** ou **Captura** para quem assiste aos s
 O deck não abre live sozinho, não pega baú e não resgata nada sozinho. Isso iria contra as regras da Twitch e da
 Kick e poderia banir a sua conta lá.
 
+## Scripts (pokeAFK Tools)
+
+O deck roda **userscripts** (`.user.js`, o formato do Tampermonkey) sem precisar de extensão. O script roda nas 4
+contas, e o que ele guarda é um só para as 4, como o Tampermonkey faz com várias abas no mesmo navegador.
+
+Para instalar o [pokeAFK Tools](https://github.com/keter45/pokeafk-tools):
+
+1. Clique em **🧩 Scripts**, na barra de cima.
+2. Cole este link e clique em **Instalar**:
+   `https://raw.githubusercontent.com/keter45/pokeafk-tools/main/poke-tools.user.js`
+3. Confira o nome, os sites e as conexões do script e confirme em **Instalar**.
+4. Clique em **Recarregar as contas**. Se a conta voltar para "Continuar como", clique em **Continuar**.
+
+Depois:
+
+- **Comandos do script** (⚙ Configurações, Abrir Guia da Liga, ⬆ Atualizar): botão **🧩** no cabeçalho da conta.
+  O comando vale para aquela conta.
+- **Guia da Liga e Cotação:** no PC de uma conta, toque em **Abrir Guia da Liga**. O site do pokeAFK Tools abre numa
+  janela do deck, já no treinador daquela conta, e os dados chegam sozinhos. Abra sempre por essa janela: no seu
+  navegador o site não recebe os dados do deck (lá, use **Copiar para Liga** e cole).
+- **Widget do OBS:** funciona como no navegador (o deck deixa o script falar com o OBS no seu computador).
+- **Versão nova:** o deck confere ao abrir e mostra **⬆** no botão 🧩 Scripts. Atualize pela tela 🧩 Scripts ou
+  pelo **⬆ Atualizar** do próprio script.
+- **Ligar, desligar e remover** cada script: na tela 🧩 Scripts. A mudança vale quando as contas recarregam.
+
+O pokeAFK Tools só lê a tela e não clica no jogo. Mesmo assim, o jogo consegue perceber que um script está instalado:
+use por sua conta. Só instale scripts de quem você confia, porque eles leem as páginas das contas.
+
 ## Atualizar para uma versão nova
 
 Os logins e as configurações **não ficam no arquivo do programa**, então trocar de versão não desloga ninguém.
 
-- **Windows:** feche o deck, baixe o `.exe` novo e use ele no lugar do antigo (pode apagar o antigo).
-- **Mac:** feche o deck, baixe o `.dmg` novo e arraste o app para Aplicativos de novo, escolhendo **Substituir**. Se o
-  aviso de segurança voltar, repita os passos 5 a 7.
+**A partir da versão 0.1.6, o deck se atualiza sozinho.** Uns segundos depois de abrir (e de 6 em 6 horas), ele
+confere se tem versão nova. Se tiver, aparece o aviso **Atualização disponível** com o que mudou:
+
+- **Instalar:** o deck baixa a versão nova, fecha e abre de novo sozinho, já atualizado. No Windows o `.exe` é trocado
+  no mesmo lugar e com o mesmo nome, então o atalho da área de trabalho continua funcionando.
+- **Agora não:** pergunta de novo da próxima vez que abrir. **Pular esta versão:** não pergunta mais por essa.
+- Para conferir na hora, clique no número da versão, no canto de baixo à direita do deck.
+
+**Vindo da 0.1.5 ou mais antiga** (que ainda não se atualizam sozinhas), troque na mão uma última vez:
+
+- **Windows:** feche o deck, baixe o `pokeAFK-Deck.exe` novo, guarde numa pasta fixa (por exemplo Documentos) e use
+  ele no lugar do antigo (pode apagar o antigo). Crie o atalho a partir dele.
+- **Mac:** feche o deck, baixe o `pokeAFK-Deck.dmg` novo e arraste o app para Aplicativos de novo, escolhendo
+  **Substituir**. Se o aviso de segurança voltar, repita os passos 5 a 7.
 
 ## Problemas comuns
 
@@ -161,6 +206,8 @@ Os logins e as configurações **não ficam no arquivo do programa**, então tro
 - **O jogo não carrega:** clique com o botão direito no ⟳ do cabeçalho da conta (**recarregar limpo**).
 - **A live pede login ou não dá pontos:** entre na Twitch/Kick na própria janela da live, com a conta vinculada
   no jogo naquela conta do deck. Cada conta do deck tem o seu login da Twitch/Kick.
+- **O script não aparece numa conta:** clique em **Recarregar as contas** na tela 🧩 Scripts (ou ⟳ na conta).
+  Confira se o script está ligado.
 - **Computador lento:** ligue o **⚡ ULTRA** e o **Menos animações**, e desligue as contas que não está usando.
 
 ## Segurança

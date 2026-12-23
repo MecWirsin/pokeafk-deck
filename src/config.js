@@ -16,6 +16,7 @@ function defaults() {
     prevLayout: 'grid',      // para onde o "ampliar" volta
     focused: 0,
     zoom: 1,
+    focusZoom: 1,            // zoom da conta ampliada no Foco (as outras ficam no zoom)
     muted: Array(ACCOUNTS).fill(false),
     off: Array(ACCOUNTS).fill(false),
     echo: false,
@@ -48,6 +49,7 @@ function load(file) {
   if (!['grid', 'columns'].includes(cfg.prevLayout)) cfg.prevLayout = 'grid';
   cfg.focused = Number.isInteger(cfg.focused) ? Math.min(ACCOUNTS - 1, Math.max(0, cfg.focused)) : 0;
   cfg.zoom = clampZoom(cfg.zoom);
+  cfg.focusZoom = clampZoom(cfg.focusZoom);
   cfg.echo = !!cfg.echo;
   cfg.ultra = !!cfg.ultra;
   cfg.reduceMotion = cfg.reduceMotion !== false;

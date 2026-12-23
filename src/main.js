@@ -5,11 +5,14 @@
 
 const {
   app, BaseWindow, BrowserWindow, WebContentsView, Menu, Notification, ipcMain, shell, dialog, nativeTheme, session,
+  clipboard, net,
 } = require('electron');
 const path = require('path');
 const config = require('./config');
 const echo = require('./echo');
 const lives = require('./lives');
+const userscripts = require('./userscripts');
+const { Updater } = require('./updater');
 
 const GAME_URL = 'https://pokeafk.io/#jogar';
 const GAME_ORIGIN = 'https://pokeafk.io';
@@ -64,6 +67,7 @@ let ui = null; // WebContentsView da interface
 let cfg = null;
 let cfgPath = null;
 let quitting = false;
+let updater = null;
 
 /** Estado de cada conta que não vai para o deck.json. */
 const accounts = Array.from({ length: N }, () => ({
@@ -103,13 +107,17 @@ function sendState() {
     names: cfg.names,
     layout: cfg.layout,
     focused: cfg.focused,
-    zoom: cfg.zoom,
+    zoom: shownZoom(),
     muted: cfg.muted,
     off: cfg.off,
     echo: cfg.echo,
     ultra: cfg.ultra,
     livesOn: livesData && livesData.partners ? livesData.partners.filter((p) => p.live).length : null,
     reduceMotion: cfg.reduceMotion,
+    scripts: scriptStore ? {
+      count: scriptStore.list.filter((x) => x.enabled).length,
+      updates: scriptStore.list.filter((x) => userscripts.newer(x.remoteVersion, x.meta.version)).length,
+    } : { count: 0, updates: 0 },
     fullscreen: win ? win.isFullScreen() : false,
     version: app.getVersion(),
     platform: process.platform,
@@ -156,7 +164,7 @@ function resizeUi() {
 // ---------------------------------------------------------------- contas
 
 function effectiveZoom(i) {
-  return cfg.layout === 'focus' && cfg.focused === i ? 1 : cfg.zoom;
+  return cfg.layout === 'focus' && cfg.focused === i ? cfg.focusZoom : cfg.zoom;
 }
 
 function applyZoom(i) {
@@ -350,6 +358,7 @@ function startAccount(i) {
 
   wc.setWindowOpenHandler(({ url }) => {
     if (isGoogleLogin(url)) { googleBlocked(i); return { action: 'deny' }; }
+    if (isToolUrl(url)) { openToolWindow(url); return { action: 'deny' }; }
     if (isInsideHost(url)) {
       return {
         action: 'allow',
@@ -374,7 +383,8 @@ function startAccount(i) {
     if (stopGoogle(e, url)) return;
     if (!isInsideHost(url)) {
       e.preventDefault();
-      openExternal(url);
+      if (isToolUrl(url)) openToolWindow(url);
+      else openExternal(url);
     }
   });
 
@@ -524,8 +534,12 @@ function setLayout(layout, focused) {
   sendState();
 }
 
+/** O zoom que o −/+ mexe: no Foco, o da conta ampliada; na Grade e nas Colunas, o de todas. */
+const shownZoom = () => (cfg.layout === 'focus' ? cfg.focusZoom : cfg.zoom);
+
 function setZoom(z) {
-  cfg.zoom = config.clampZoom(z);
+  if (cfg.layout === 'focus') cfg.focusZoom = config.clampZoom(z);
+  else cfg.zoom = config.clampZoom(z);
   for (let i = 0; i < N; i++) applyZoom(i);
   save();
   sendState();
@@ -560,6 +574,8 @@ function accountMenu(i) {
     { label: 'Recarregar limpo (apaga o cache)', enabled: !!a.view, click: () => cleanReload(i) },
     { label: 'Apagar os dados da conta (entrar de novo)…', click: () => clearAccountData(i) },
     { type: 'separator' },
+    { label: 'Scripts', submenu: scriptCommandsMenu(a.view && a.view.webContents) },
+    { type: 'separator' },
     { label: 'Som', type: 'checkbox', checked: !cfg.muted[i], click: (m) => setMuted(i, !m.checked) },
     { label: 'Ligada', type: 'checkbox', checked: on, click: (m) => setOff(i, !m.checked) },
     { type: 'separator' },
@@ -573,16 +589,17 @@ function accountMenu(i) {
 function zoomMenu() {
   const steps = [0.5, 0.6, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5];
   return Menu.buildFromTemplate(steps.map((z) => ({
-    label: `${Math.round(z * 100)}%`, type: 'radio', checked: Math.abs(cfg.zoom - z) < 0.001,
+    label: `${Math.round(z * 100)}%`, type: 'radio', checked: Math.abs(shownZoom() - z) < 0.001,
     click: () => setZoom(z),
   })));
 }
 
 function stepZoom(dir) {
+  const cur = shownZoom();
   const steps = [0.5, 0.6, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5];
-  let idx = steps.findIndex((z) => z >= cfg.zoom - 0.001);
+  let idx = steps.findIndex((z) => z >= cur - 0.001);
   if (idx < 0) idx = steps.length - 1;
-  if (dir > 0) idx = Math.min(steps.length - 1, steps[idx] > cfg.zoom + 0.001 ? idx : idx + 1);
+  if (dir > 0) idx = Math.min(steps.length - 1, steps[idx] > cur + 0.001 ? idx : idx + 1);
   else idx = Math.max(0, idx - 1);
   setZoom(steps[idx]);
 }
@@ -651,6 +668,11 @@ ipcMain.on('deck:action', (event, msg) => {
       break;
     case 'fullscreen': toggleFullscreen(); break;
     case 'lives': openLivesWindow(); break;
+    case 'scripts': openScriptsWindow(); break;
+    case 'script-menu':
+      if (i >= 0 && accounts[i].view) Menu.buildFromTemplate(scriptCommandsMenu(accounts[i].view.webContents)).popup({ window: win });
+      break;
+    case 'check-update': if (updater) updater.check(true); break;
     case 'open-data':
       shell.openPath(app.getPath('userData'));
       break;
@@ -886,6 +908,425 @@ ipcMain.on('lives:show', (event, msg) => {
   w.win.focus();
 });
 
+// ---------------------------------------------------------------- userscripts
+// Os scripts .user.js (o formato do Tampermonkey) rodam nas contas pelo preload-game.js. Aqui ficam o que o
+// navegador não faz: guardar os valores (um armazenamento só para as 4 contas e a janela do site do script), os
+// pedidos de rede do GM_xmlhttpRequest (só para os sites do @connect), o menu de cada conta e a tela 🧩 Scripts.
+let scriptStore = null;
+let scriptsWin = null;
+let toolWin = null; // o site de um script (ex.: keter45.github.io/pokeafk-tools), com o script rodando nele
+const scriptPages = new Map(); // webContents.id → { wc, ids: Set, menu: [] }
+const scriptErrors = new Map(); // id → última mensagem de erro
+const xhrAborts = new Map(); // reqId → AbortController
+let scriptsNeedReload = false;
+
+/** As páginas do deck que podem rodar scripts: as contas e a janela do site. */
+function isScriptHost(wc) {
+  if (toolWin && !toolWin.isDestroyed() && toolWin.webContents === wc) return true;
+  return accounts.some((a) => a.view && a.view.webContents === wc);
+}
+
+/** Um endereço fora do jogo onde um script ligado roda (o site do script): abre na janela do deck. */
+function isToolUrl(url) {
+  if (!scriptStore || !/^https:\/\//i.test(url)) return false;
+  try { if (new URL(url).origin === GAME_ORIGIN) return false; } catch { return false; }
+  return scriptStore.forUrl(url).length > 0;
+}
+
+function openToolWindow(url) {
+  if (toolWin && !toolWin.isDestroyed()) {
+    toolWin.webContents.loadURL(url).catch(() => {});
+    if (toolWin.isMinimized()) toolWin.restore();
+    toolWin.focus();
+    return;
+  }
+  toolWin = new BrowserWindow({
+    width: 1200,
+    height: 820,
+    minWidth: 480,
+    minHeight: 360,
+    title: 'Site do script',
+    backgroundColor: '#111117',
+    autoHideMenuBar: true,
+    icon: path.join(__dirname, 'ui', 'icon.png'),
+    webPreferences: {
+      // Um perfil só para os sites dos scripts: o que o site guarda (os treinadores do Guia da Liga…) fica entre uma
+      // vez e outra, separado das contas.
+      partition: 'persist:ferramentas',
+      preload: path.join(__dirname, 'preload-game.js'),
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+    },
+  });
+  const wc = toolWin.webContents;
+  wc.setWindowOpenHandler(({ url: to }) => {
+    if (isToolUrl(to)) wc.loadURL(to).catch(() => {});
+    else openExternal(to);
+    return { action: 'deny' };
+  });
+  wc.on('will-navigate', (e, to) => {
+    if (isToolUrl(to)) return;
+    e.preventDefault();
+    openExternal(to);
+  });
+  wc.on('before-input-event', (e, input) => {
+    if (input.type === 'keyDown' && (input.key === 'F11' || (IS_MAC && input.meta && input.control && input.key.toLowerCase() === 'f'))) {
+      e.preventDefault();
+      toolWin.setFullScreen(!toolWin.isFullScreen());
+    }
+  });
+  toolWin.on('closed', () => { toolWin = null; });
+  wc.loadURL(url).catch(() => {});
+}
+
+function scriptInfo(s) {
+  const m = s.meta;
+  return {
+    name: m.name, namespace: m.namespace || '', version: m.version || '', description: m.description || '',
+    author: m.author || '', homepage: m.homepageURL || m.homepage || '', updateURL: m.updateURL || '',
+    downloadURL: m.downloadURL || '', matches: m.match, includes: m.include, excludes: m.exclude, grant: m.grant,
+    connects: m.connect, 'run-at': m['run-at'] || 'document-idle', uuid: s.id,
+  };
+}
+
+// A resposta vai no primeiro valor dado a returnValue: ele só recebe a lista pronta (ou [] quando não há script).
+ipcMain.on('us:load', (event, url) => {
+  const list = scriptStore && isScriptHost(event.sender) && typeof url === 'string' ? scriptStore.forUrl(url) : [];
+  if (!list.length) { event.returnValue = []; return; }
+  const wc = event.sender;
+  const page = { wc, ids: new Set(list.map((s) => s.id)), menu: [] };
+  if (!scriptPages.has(wc.id)) {
+    wc.once('destroyed', () => scriptPages.delete(wc.id));
+    wc.on('did-start-navigation', (_e, _u, inPlace, isMainFrame) => {
+      if (isMainFrame && !inPlace && scriptPages.has(wc.id)) scriptPages.get(wc.id).menu = [];
+    });
+  }
+  scriptPages.set(wc.id, page);
+  event.returnValue = list.map((s) => ({
+    id: s.id,
+    code: s.code,
+    runAt: s.meta['run-at'] || 'document-idle',
+    values: scriptStore.valuesOf(s.id),
+    info: scriptInfo(s),
+    metaStr: (s.code.match(/\/\/\s*==UserScript==[\s\S]*?\/\/\s*==\/UserScript==/) || [''])[0],
+    deckVersion: app.getVersion(),
+  }));
+});
+
+const pageOf = (event, id) => {
+  const page = scriptPages.get(event.sender.id);
+  return page && page.wc === event.sender && page.ids.has(id) ? page : null;
+};
+
+ipcMain.on('us:set', (event, msg) => {
+  if (!msg || typeof msg.id !== 'string' || typeof msg.key !== 'string' || !pageOf(event, msg.id)) return;
+  const old = scriptStore.setValue(msg.id, msg.key, msg.value);
+  for (const page of scriptPages.values()) {
+    if (page.wc === event.sender || page.wc.isDestroyed() || !page.ids.has(msg.id)) continue;
+    page.wc.send('us:changed', { id: msg.id, key: msg.key, old, value: msg.value });
+  }
+});
+
+ipcMain.on('us:menu', (event, list) => {
+  const page = scriptPages.get(event.sender.id);
+  if (!page || page.wc !== event.sender || !Array.isArray(list)) return;
+  page.menu = list.slice(0, 40).filter((m) => m && typeof m.key === 'string' && typeof m.name === 'string');
+});
+
+ipcMain.on('us:error', (event, msg) => {
+  if (!msg || typeof msg.id !== 'string' || !pageOf(event, msg.id)) return;
+  scriptErrors.set(msg.id, String(msg.message || '').slice(0, 300));
+  sendScripts();
+});
+
+ipcMain.on('us:clipboard', (event, text) => {
+  if (scriptPages.has(event.sender.id) && typeof text === 'string') clipboard.writeText(text.slice(0, 1e6));
+});
+
+ipcMain.on('us:open', (event, msg) => {
+  if (!msg || typeof msg.id !== 'string' || !pageOf(event, msg.id)) return;
+  const url = String(msg.url || '');
+  if (!/^https?:\/\//i.test(url)) return;
+  // Um .user.js é instalar ou atualizar (o "⬆ Atualizar" do script): pergunta antes, como o Tampermonkey.
+  if (/\.user\.js(\?|#|$)/i.test(url)) { installFromUrl(url); return; }
+  if (isToolUrl(url)) { openToolWindow(url); return; }
+  try { if (new URL(url).origin === GAME_ORIGIN) return; } catch { return; }
+  openExternal(url);
+});
+
+ipcMain.handle('us:xhr', async (event, req) => {
+  if (!req || typeof req.id !== 'string' || !pageOf(event, req.id)) return { kind: 'error', error: 'sem permissão' };
+  const s = scriptStore.get(req.id);
+  let pageHost = '';
+  try { pageHost = new URL(event.sender.getURL()).hostname; } catch { /* sem página */ }
+  let target;
+  try { target = new URL(req.url, event.sender.getURL()); } catch { return { kind: 'error', error: 'endereço inválido' }; }
+  if (!(target.hostname === pageHost && target.protocol === 'https:') && !userscripts.canConnect(s.meta, target.href)) {
+    return { kind: 'error', error: `${target.hostname} não está no @connect do script` };
+  }
+  const method = String(req.method || 'GET').toUpperCase();
+  const headers = {};
+  if (req.headers && typeof req.headers === 'object') {
+    for (const [k, v] of Object.entries(req.headers)) if (typeof v === 'string' || typeof v === 'number') headers[k] = String(v);
+  }
+  const ctrl = new AbortController();
+  xhrAborts.set(req.reqId, ctrl);
+  const ms = Number(req.timeout) > 0 ? Math.min(Number(req.timeout), 120000) : 60000;
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; ctrl.abort(); }, ms);
+  try {
+    const res = await net.fetch(target.href, {
+      method,
+      headers,
+      body: ['GET', 'HEAD'].includes(method) ? undefined : req.data,
+      signal: ctrl.signal,
+      credentials: 'omit',
+      cache: 'no-store',
+    });
+    const text = await res.text();
+    return {
+      kind: 'ok',
+      status: res.status,
+      statusText: res.statusText,
+      headers: [...res.headers.entries()].map(([k, v]) => `${k}: ${v}`).join('\r\n'),
+      text: text.length > 20e6 ? text.slice(0, 20e6) : text,
+      finalUrl: res.url || target.href,
+    };
+  } catch (err) {
+    return timedOut ? { kind: 'timeout' } : { kind: 'error', error: String((err && err.message) || err) };
+  } finally {
+    clearTimeout(timer);
+    xhrAborts.delete(req.reqId);
+  }
+});
+
+ipcMain.on('us:xhr-abort', (_e, reqId) => {
+  const c = xhrAborts.get(reqId);
+  if (c) c.abort();
+});
+
+/** Os comandos do menu dos scripts (⚙ Configurações, Abrir Guia da Liga…) na página desta conta. */
+function scriptCommandsMenu(wc) {
+  const page = wc && !wc.isDestroyed() ? scriptPages.get(wc.id) : null;
+  const items = [];
+  if (page && page.menu.length) {
+    let last = '';
+    for (const m of page.menu) {
+      if (m.script !== last && page.menu.some((x) => x.script !== m.script)) {
+        if (items.length) items.push({ type: 'separator' });
+        items.push({ label: m.script, enabled: false });
+      }
+      last = m.script;
+      items.push({ label: m.name, click: () => { if (!page.wc.isDestroyed()) page.wc.send('us:menu-run', m.key); } });
+    }
+  } else {
+    items.push({ label: scriptStore && scriptStore.list.length ? 'Nenhum comando nesta página' : 'Nenhum script instalado', enabled: false });
+  }
+  items.push({ type: 'separator' }, { label: 'Gerenciar scripts…', click: () => openScriptsWindow() });
+  return items;
+}
+
+// ---- a tela 🧩 Scripts
+
+function scriptsData() {
+  return {
+    needReload: scriptsNeedReload,
+    scripts: scriptStore.list.map((s) => ({
+      id: s.id,
+      enabled: s.enabled,
+      name: s.meta.name,
+      version: s.meta.version || '',
+      description: s.meta.description || '',
+      author: s.meta.author || '',
+      homepage: s.meta.homepageURL || s.meta.homepage || '',
+      matches: [...s.meta.match, ...s.meta.include],
+      connects: s.meta.connect,
+      remoteVersion: userscripts.newer(s.remoteVersion, s.meta.version) ? s.remoteVersion : '',
+      canUpdate: !!(s.meta.downloadURL || s.meta.updateURL || s.sourceUrl),
+      error: scriptErrors.get(s.id) || '',
+    })),
+  };
+}
+
+function sendScripts() {
+  if (scriptsWin && !scriptsWin.isDestroyed()) scriptsWin.webContents.send('scripts:data', scriptsData());
+  sendState();
+}
+
+function openScriptsWindow() {
+  if (scriptsWin && !scriptsWin.isDestroyed()) {
+    if (scriptsWin.isMinimized()) scriptsWin.restore();
+    scriptsWin.focus();
+    return;
+  }
+  scriptsWin = new BrowserWindow({
+    width: 600,
+    height: 680,
+    minWidth: 440,
+    minHeight: 400,
+    title: 'Scripts',
+    backgroundColor: '#111117',
+    autoHideMenuBar: true,
+    icon: path.join(__dirname, 'ui', 'icon.png'),
+    webPreferences: {
+      preload: path.join(__dirname, 'preload-scripts.js'),
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+    },
+  });
+  scriptsWin.loadFile(path.join(__dirname, 'scripts', 'index.html'));
+  scriptsWin.webContents.setWindowOpenHandler(({ url }) => { openExternal(url); return { action: 'deny' }; });
+  scriptsWin.webContents.on('will-navigate', (e) => e.preventDefault());
+  scriptsWin.on('closed', () => { scriptsWin = null; });
+}
+
+async function fetchText(url) {
+  const res = await net.fetch(url, { cache: 'no-store', credentials: 'omit' });
+  if (!res.ok) throw new Error(`o site respondeu ${res.status}`);
+  const text = await res.text();
+  if (text.length > 20e6) throw new Error('o arquivo é grande demais para um script');
+  return text;
+}
+
+/** Confirma com a pessoa e instala (ou atualiza) um script. */
+async function installCode(code, sourceUrl) {
+  const meta = userscripts.parseMeta(code);
+  if (!meta) throw new Error('Isto não é um userscript: falta o cabeçalho ==UserScript== com @name.');
+  const old = scriptStore.get(userscripts.ScriptStore.idFor(meta));
+  const sites = [...meta.match, ...meta.include].join('\n  ') || '(nenhum)';
+  const conns = meta.connect.join(', ') || '(nenhum)';
+  const parent = scriptsWin && !scriptsWin.isDestroyed() ? scriptsWin : win;
+  const { response } = await dialog.showMessageBox(parent, {
+    type: 'question',
+    title: old ? 'Atualizar script' : 'Instalar script',
+    message: old
+      ? `Atualizar "${meta.name}" de ${old.meta.version || '?'} para ${meta.version || '?'}?`
+      : `Instalar "${meta.name}"${meta.version ? ' ' + meta.version : ''}?`,
+    detail: `${meta.description ? meta.description + '\n\n' : ''}`
+      + `${meta.author ? 'Autor: ' + meta.author + '\n' : ''}`
+      + `${sourceUrl ? 'De: ' + sourceUrl + '\n' : ''}`
+      + `\nRoda em:\n  ${sites}\n\nPode falar com: ${conns}\n\n`
+      + 'Só instale scripts de quem você confia: eles leem as páginas das contas. O jogo também pode perceber que '
+      + 'um script está instalado.',
+    buttons: ['Cancelar', old ? 'Atualizar' : 'Instalar'],
+    defaultId: 1,
+    cancelId: 0,
+  });
+  if (response !== 1) return null;
+  const s = scriptStore.install(code, sourceUrl);
+  scriptErrors.delete(s.id);
+  scriptsNeedReload = true;
+  sendScripts();
+  askReload(`"${meta.name}" ${old ? 'foi atualizado' : 'foi instalado'}.`);
+  return s;
+}
+
+async function installFromUrl(url) {
+  if (!/^https:\/\//i.test(url)) { scriptMessage('O link do script precisa começar com https://.'); return; }
+  try {
+    await installCode(await fetchText(url), url);
+  } catch (err) {
+    scriptMessage(`Não consegui instalar: ${err.message}`);
+  }
+}
+
+function scriptMessage(text) {
+  const parent = scriptsWin && !scriptsWin.isDestroyed() ? scriptsWin : win;
+  dialog.showMessageBox(parent, { type: 'warning', title: 'Scripts', message: text, buttons: ['OK'] });
+}
+
+/** Os scripts só mudam nas contas depois de recarregar: oferece fazer isso agora. */
+async function askReload(what) {
+  const parent = scriptsWin && !scriptsWin.isDestroyed() ? scriptsWin : win;
+  const { response } = await dialog.showMessageBox(parent, {
+    type: 'info',
+    title: 'Scripts',
+    message: what,
+    detail: 'O script muda nas contas quando elas recarregam. Recarregar agora? (A conta pode voltar para a tela '
+      + '"Continuar como"; é só tocar em Continuar.)',
+    buttons: ['Depois', 'Recarregar as contas'],
+    defaultId: 1,
+    cancelId: 0,
+  });
+  if (response === 1) reloadScriptPages();
+}
+
+function reloadScriptPages() {
+  scriptsNeedReload = false;
+  for (const a of accounts) if (a.view && !a.view.webContents.isDestroyed()) a.view.webContents.reload();
+  if (toolWin && !toolWin.isDestroyed()) toolWin.webContents.reload();
+  sendScripts();
+}
+
+async function checkScriptUpdates() {
+  if (!scriptStore) return;
+  for (const s of scriptStore.list) {
+    const url = s.meta.updateURL || s.meta.downloadURL || s.sourceUrl;
+    if (!url || !/^https:\/\//i.test(url)) continue;
+    try {
+      const meta = userscripts.parseMeta(await fetchText(url));
+      if (meta && meta.name === s.meta.name) s.remoteVersion = meta.version || '';
+    } catch { /* sem internet: tenta na próxima */ }
+  }
+  scriptStore.saveIndex();
+  sendScripts();
+}
+
+const fromScripts = (event) => scriptsWin && !scriptsWin.isDestroyed() && event.sender === scriptsWin.webContents;
+
+ipcMain.on('scripts:action', async (event, msg) => {
+  if (!fromScripts(event) || !msg || typeof msg !== 'object') return;
+  const s = typeof msg.id === 'string' ? scriptStore.get(msg.id) : null;
+  switch (msg.type) {
+    case 'ready': sendScripts(); break;
+    case 'install-url': if (typeof msg.url === 'string') await installFromUrl(msg.url.trim()); break;
+    case 'install-file': {
+      const r = await dialog.showOpenDialog(scriptsWin, {
+        title: 'Escolha o script', properties: ['openFile'], filters: [{ name: 'Userscript', extensions: ['js'] }],
+      });
+      if (r.canceled || !r.filePaths[0]) break;
+      try {
+        await installCode(require('fs').readFileSync(r.filePaths[0], 'utf8'), '');
+      } catch (err) {
+        scriptMessage(`Não consegui instalar: ${err.message}`);
+      }
+      break;
+    }
+    case 'toggle':
+      if (!s) break;
+      scriptStore.setEnabled(s.id, !s.enabled);
+      scriptsNeedReload = true;
+      sendScripts();
+      break;
+    case 'remove': {
+      if (!s) break;
+      const { response } = await dialog.showMessageBox(scriptsWin, {
+        type: 'warning', title: 'Remover script', message: `Remover "${s.meta.name}"?`,
+        detail: 'Apaga o script e as configurações que ele guardou no deck.',
+        buttons: ['Cancelar', 'Remover'], defaultId: 0, cancelId: 0,
+      });
+      if (response !== 1) break;
+      scriptStore.remove(s.id);
+      scriptErrors.delete(s.id);
+      scriptsNeedReload = true;
+      sendScripts();
+      break;
+    }
+    case 'update': {
+      if (!s) break;
+      const url = s.meta.downloadURL || s.meta.updateURL || s.sourceUrl;
+      if (url) await installFromUrl(url);
+      break;
+    }
+    case 'check': await checkScriptUpdates(); break;
+    case 'reload': reloadScriptPages(); break;
+    case 'open-home': if (s) openExternal(s.meta.homepageURL || s.meta.homepage || ''); break;
+    default: break;
+  }
+});
+
 // ---------------------------------------------------------------- janela
 
 function buildAppMenu() {
@@ -914,6 +1355,10 @@ function createWindow() {
   nativeTheme.themeSource = 'dark';
   cfgPath = path.join(app.getPath('userData'), 'deck.json');
   cfg = config.load(cfgPath);
+  scriptStore = new userscripts.ScriptStore(path.join(app.getPath('userData'), 'scripts'));
+  // Versão nova do deck: confere 20 s depois de abrir e de 6 em 6 h, e pergunta antes de instalar.
+  updater = new Updater(app.getPath('userData'), () => win);
+  updater.start();
 
   const b = cfg.windowBounds;
   win = new BaseWindow({
@@ -956,6 +1401,9 @@ function createWindow() {
   win.on('close', () => {
     quitting = true;
     if (livesWin && !livesWin.isDestroyed()) livesWin.destroy();
+    for (const w of [scriptsWin, toolWin]) if (w && !w.isDestroyed()) w.destroy();
+    scriptStore.flushAll();
+    updater.stop();
     for (const w of watches.values()) if (!w.win.isDestroyed()) w.win.destroy();
     cfg.maximized = win.isMaximized();
     if (!win.isMaximized() && !win.isFullScreen() && !win.isMinimized()) cfg.windowBounds = win.getBounds();
@@ -967,6 +1415,9 @@ function createWindow() {
   setInterval(watchLogin, 10000);
   setTimeout(refreshLives, 20000);
   setInterval(refreshLives, 120000);
+  // Versão nova dos scripts: confere ao abrir e de 6 em 6 h (só avisa; atualizar é com a pessoa).
+  setTimeout(checkScriptUpdates, 30000);
+  setInterval(checkScriptUpdates, 6 * 3600 * 1000);
   // O tempo rodando no cabeçalho de cada conta.
   setInterval(sendState, 30000);
 }

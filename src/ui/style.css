@@ -216,4 +216,6 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .link { padding: 1px 6px; color: var(--muted); }
 .link:hover { color: var(--text); }
 
-#lives .badge:not(:empty) { display: inline-block; min-width: 16px; padding: 0 5px; margin-left: 2px; border-radius: 8px; background: var(--bad); color: #fff; font-size: 11px; line-height: 16px; text-align: center; }
+#lives .badge:not(:empty), #scripts .badge:not(:empty) { display: inline-block; min-width: 16px; padding: 0 5px; margin-left: 2px; border-radius: 8px; background: var(--bad); color: #fff; font-size: 11px; line-height: 16px; text-align: center; }
+.head .scriptmenu { font-size: 13px; line-height: 1; }
+.head .scriptmenu[hidden] { display: none; }
