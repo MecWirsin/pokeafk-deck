@@ -1,17 +1,21 @@
 # Passo a passo para testar no Mac
 
-O pokeAFK Deck foi testado no Windows, mas ainda não num Mac de verdade. Siga os passos abaixo, uns 20 minutos.
+Versão **0.1.6**. O pokeAFK Deck foi testado no Windows, mas ainda não num Mac de verdade. Siga os passos abaixo,
+uns 25 minutos.
 **Se algo der errado, avise** dizendo em qual passo foi e o que apareceu na tela (um print ajuda: ⌘ + Shift + 4 e
 selecione a área).
 
 ## 1. Instalar e abrir
 
-1. Siga a parte **Mac** do [guia de instalação](INSTALAR.md#mac): baixe o `.dmg`, arraste o app para
-   **Aplicativos** e abra.
-2. No aviso de desenvolvedor não verificado, clique em **OK** e libere em **Ajustes do Sistema → Privacidade e
+1. Baixe o `pokeAFK-Deck.dmg` por este link direto:
+   https://github.com/MecWirsin/pokeafk-deck/releases/latest/download/pokeAFK-Deck.dmg
+   (o Safari baixa sem perguntar: o arquivo aparece na pasta **Downloads**).
+2. Siga a parte **Mac** do [guia de instalação](INSTALAR.md#mac): abra o `.dmg`, arraste o app para
+   **Aplicativos** (se já tinha uma versão antiga, escolha **Substituir**) e abra pelo Aplicativos.
+3. No aviso de desenvolvedor não verificado, clique em **OK** e libere em **Ajustes do Sistema → Privacidade e
    Segurança → Abrir Mesmo Assim**.
-3. Se aparecer "o app está danificado", rode no Terminal o comando `xattr` que está no guia.
-4. O deck abre com as 4 contas na tela do pokeAFK.
+4. Se aparecer "o app está danificado", rode no Terminal o comando `xattr` que está no guia.
+5. O deck abre com as 4 contas na tela do pokeAFK. No canto de baixo à direita aparece **v0.1.6**.
 
 ## 2. Contas e layout
 
@@ -26,12 +30,14 @@ selecione a área).
 
 ## 3. Botões da barra de cima
 
-1. Mude o zoom com **−** e **+**, e depois com **⌘=**, **⌘−** e **⌘0**.
-2. Com contas logadas, clique em **⚡ ULTRA**: o jogo vai para a tela de Ultra economia. Clique de novo para voltar.
-3. Ligue o **⇄ Eco** na Grade e clique num botão do jogo numa conta: o clique se repete nas outras. Desligue depois.
-4. Ligue e desligue o **Menos animações**.
-5. Aperte **⌃⌘F** para entrar e sair da tela cheia.
-6. No mapa do jogo, role o painel de filtros das hunts (à direita) com o trackpad.
+1. Na **Grade**, mude o zoom com **−** e **+**, e depois com **⌘=**, **⌘−** e **⌘0**: todas as contas mudam juntas.
+2. No **Foco**, clique em **−** até 50%: só a conta ampliada fica menor (cabe mais do mapa). Volte para a **Grade**:
+   as contas voltam ao zoom de antes.
+3. Com contas logadas, clique em **⚡ ULTRA**: o jogo vai para a tela de Ultra economia. Clique de novo para voltar.
+4. Ligue o **⇄ Eco** na Grade e clique num botão do jogo numa conta: o clique se repete nas outras. Desligue depois.
+5. Ligue e desligue o **Menos animações**.
+6. Aperte **⌃⌘F** para entrar e sair da tela cheia.
+7. No mapa do jogo, role o painel de filtros das hunts (à direita) com o trackpad.
 
 ## 4. Lives
 
@@ -46,16 +52,27 @@ selecione a área).
 
 ## 5. Scripts
 
-1. Clique em **🧩 Scripts**: o **PokeAFK Tools** já aparece instalado e ligado.
-2. Numa conta logada, clique no **🧩** do cabeçalho: aparecem os comandos do pokeAFK Tools. Abra **⚙ Configurações**.
-3. No jogo, abra o Mercado ou o PC: aparecem os selos de tier do pokeAFK Tools.
-4. No PC, toque em **Abrir Guia da Liga**: o site abre numa janela do deck, já na conta em que você tocou.
+O **pokeAFK Tools** (o script do Tampermonkey) já vem instalado no deck. Não precisa instalar nada.
+
+1. Clique em **🧩 Scripts**, na barra de cima: o **PokeAFK Tools** aparece instalado e ligado.
+2. Com duas contas logadas, aparece no jogo o painel **CONTAS**: clique nele e veja as duas contas juntas.
+3. Numa conta logada, clique no **🧩** do cabeçalho: aparecem os comandos do pokeAFK Tools. Abra **⚙ Configurações**
+   e feche.
+4. No jogo, abra o **PC**: aparecem os selos de tier (Tier 1, 2, 3…) e os IVs com contorno verde ou vermelho.
+5. No PC, clique em **Abrir Guia da Liga**: o site do pokeAFK Tools abre numa janela do deck, mostrando
+   "Conta do jogo encontrada: <nome da conta>".
+6. Na tela **🧩 Scripts**, desligue o PokeAFK Tools e clique em **Recarregar as contas**: os selos somem. Ligue de
+   novo e recarregue: os selos voltam.
 
 ## 6. Atualização
 
-1. Clique no número da versão, no canto de baixo à direita: aparece "Você já está na versão mais nova".
-2. Quando sair uma versão nova, o aviso **Atualização disponível** aparece sozinho. Clique em **Instalar**: o deck
-   fecha e abre de novo, já na versão nova, com as contas logadas.
+1. Clique no número da versão (**v0.1.6**), no canto de baixo à direita: aparece "Você já está na versão mais nova".
+2. Este passo fica para quando sair a próxima versão: o aviso **Atualização disponível** aparece sozinho uns
+   segundos depois de abrir o deck. Clique em **Instalar**. O deck deve fechar e abrir de novo sozinho (pode levar
+   até 1 minuto), já na versão nova, com as contas logadas. Avise se:
+   - aparecer uma mensagem de erro;
+   - o deck fechar e não abrir de novo;
+   - o Mac disser que o app "está danificado" ou pedir para liberar de novo.
 
 ## 7. Fechar e abrir de novo
 
