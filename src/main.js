@@ -26,6 +26,7 @@ const GAME_CSS = '.mx-side { overflow-y: auto !important; overscroll-behavior: c
 // ignora os cliques de script): ⚙ Configurações → Desempenho → Ultra economia. Desligar é o "voltar" da tela ULTRA.
 const ULTRA = {
   screen: '[data-sv="back"]',               // a tela ULTRA (ou a de bateria) está à vista
+  ultraMode: '.hs-saver[data-mode="ultra"]', // só a tela ULTRA (a de bateria fica como a pessoa pôs)
   gear: 'button[data-act="settings"]',
   tab: '#hs-tab-performance',
   option: '[data-hs-perf="ultra"]',
@@ -245,7 +246,7 @@ async function doUltra(i) {
   try {
     const inGame = await hasVisible(wc, ULTRA.gear) || await hasVisible(wc, ULTRA.screen);
     if (!inGame) return;
-    const onUltra = await hasVisible(wc, ULTRA.screen);
+    const onUltra = await hasVisible(wc, want ? ULTRA.screen : ULTRA.ultraMode);
     if (onUltra === want) { a.ultraDone = true; return; }
     // Uma conta coberta (atrás da ampliada, no foco) não recebe cliques: vem para a frente enquanto o deck clica.
     if (!(a.slot && a.slot.visible) && win) {
@@ -256,7 +257,8 @@ async function doUltra(i) {
     if (!want) {
       await realClick(wc, ULTRA.back);
       await wait(800);
-      a.ultraDone = !(await hasVisible(wc, ULTRA.screen));
+      a.ultraDone = !(await hasVisible(wc, ULTRA.ultraMode));
+      if (!a.ultraDone) flash(i, 'não consegui tirar o ULTRA (tento de novo em 10 s)');
       return;
     }
     if (!(await hasVisible(wc, ULTRA.tab))) {
@@ -398,8 +400,9 @@ function startAccount(i) {
     if (a.status.startsWith('sem conexão')) setStatus(i, '');
     applyZoom(i);
     applyReduceMotion(i);
-    // Com o ULTRA ligado, a conta que recarrega ou é ligada volta a ele sozinha (o vigia aplica quando o jogo abrir).
-    a.ultraDone = !cfg.ultra;
+    // A conta que recarrega ou é ligada fica igual ao botão ⚡ ULTRA (o vigia aplica quando o jogo abrir): o jogo
+    // lembra sozinho do Ultra, então com o botão desligado o deck tira a conta dele, e com o botão ligado põe.
+    a.ultraDone = false;
   });
   wc.on('did-fail-load', (_e, code, _desc, url, isMainFrame) => {
     // -3 é a navegação cancelada (outra começou), não uma falha.
