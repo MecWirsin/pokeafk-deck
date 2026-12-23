@@ -125,7 +125,7 @@ Depois abra o app de novo.
 | **⇄ Eco** | Um clique numa conta se repete nas outras que estão à vista, no mesmo botão. O que você digita nunca é repetido. Só funciona dentro do jogo: nunca em telas de login. |
 | **Menos animações** | Corta as animações que ficam rodando sem parar. Deixe ligado em computador mais fraco. |
 | **📺 Lives** | Abre a lista dos **streamers parceiros** do pokeAFK na Twitch e na Kick: quem está ao vivo, quantas pessoas assistem e se cada conta tem a Twitch e a Kick vinculadas. O número vermelho é quantos estão ao vivo agora (atualiza a cada 2 min). **Assistir** abre a live no navegador ou numa janela do deck, com a conta que você escolher. |
-| **🧩 Scripts** | Instala userscripts (`.user.js`, o mesmo formato do Tampermonkey), como o **pokeAFK Tools**, nas 4 contas de uma vez. Veja [Scripts](#scripts-pokeafk-tools). |
+| **🧩 Scripts** | Os userscripts (`.user.js`, o mesmo formato do Tampermonkey) das 4 contas. O **pokeAFK Tools** já vem instalado. Veja [Scripts](#scripts-pokeafk-tools). |
 | **Tela cheia** | F11 no Windows, ⌃⌘F no Mac. |
 
 O botão **⋯** no cabeçalho da conta (ou o botão direito nela) abre o resto: renomear, recarregar, recarregar
@@ -156,11 +156,14 @@ Kick e poderia banir a sua conta lá.
 O deck roda **userscripts** (`.user.js`, o formato do Tampermonkey) sem precisar de extensão. O script roda nas 4
 contas, e o que ele guarda é um só para as 4, como o Tampermonkey faz com várias abas no mesmo navegador.
 
-Para instalar o [pokeAFK Tools](https://github.com/keter45/pokeafk-tools):
+O **[pokeAFK Tools](https://github.com/keter45/pokeafk-tools) já vem instalado**: na primeira vez que o deck abre,
+ele baixa a versão mais nova do script e as contas já abrem com ele. Para desligar, use a tela **🧩 Scripts**. Se
+você remover, o deck não instala de novo.
+
+Para instalar outro script:
 
 1. Clique em **🧩 Scripts**, na barra de cima.
-2. Cole este link e clique em **Instalar**:
-   `https://raw.githubusercontent.com/keter45/pokeafk-tools/main/poke-tools.user.js`
+2. Cole o link do `.user.js` e clique em **Instalar**.
 3. Confira o nome, os sites e as conexões do script e confirme em **Instalar**.
 4. Clique em **Recarregar as contas**. Se a conta voltar para "Continuar como", clique em **Continuar**.
 
@@ -172,8 +175,9 @@ Depois:
   janela do deck, já no treinador daquela conta, e os dados chegam sozinhos. Abra sempre por essa janela: no seu
   navegador o site não recebe os dados do deck (lá, use **Copiar para Liga** e cole).
 - **Widget do OBS:** funciona como no navegador (o deck deixa o script falar com o OBS no seu computador).
-- **Versão nova:** o deck confere ao abrir e mostra **⬆** no botão 🧩 Scripts. Atualize pela tela 🧩 Scripts ou
-  pelo **⬆ Atualizar** do próprio script.
+- **Versão nova do pokeAFK Tools:** o deck atualiza sozinho, sem perguntar (confere ao abrir e de 6 em 6 horas). A
+  versão nova vale quando a conta carregar de novo: ao abrir o deck ou no ⟳ da conta.
+- **Versão nova de outros scripts:** aparece **⬆** no botão 🧩 Scripts. Atualize pela tela 🧩 Scripts.
 - **Ligar, desligar e remover** cada script: na tela 🧩 Scripts. A mudança vale quando as contas recarregam.
 
 O pokeAFK Tools só lê a tela e não clica no jogo. Mesmo assim, o jogo consegue perceber que um script está instalado:

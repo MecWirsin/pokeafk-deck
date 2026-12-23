@@ -67,7 +67,9 @@ Em resumo:
   contas pelo preload, num mundo isolado; as funções `GM_*` são do deck: o armazenamento é um só para as 4 contas
   (arquivo na pasta `scripts` dos dados), o `GM_xmlhttpRequest` só fala com os sites do `@connect`, os comandos do
   menu ficam no botão 🧩 de cada conta, e o site do script (por exemplo o Guia da Liga) abre numa janela do deck
-  com o script rodando nele. O deck confere versões novas e avisa; instalar e atualizar pedem confirmação.
+  com o script rodando nele. O deck confere versões novas e avisa; instalar e atualizar pedem confirmação. O pokeAFK Tools vem incluído: o deck
+  baixa e instala uma vez, na primeira vez que abre (`BUNDLED_SCRIPTS` no `main.js`), e ele se atualiza sozinho
+  (ao abrir, antes das contas, e de 6 em 6 h); os outros scripts só avisam.
 - **Tela cheia:** F11 no Windows, ⌃⌘F no Mac.
 - **Links de fora** (Discord, TikTok, Instagram…) abrem no seu navegador. O login pelo Discord abre dentro da
   própria conta. **O login com Google não abre no deck** (o Google proíbe login de conta Google em navegador

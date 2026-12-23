@@ -46,12 +46,10 @@ selecione a área).
 
 ## 5. Scripts
 
-1. Clique em **🧩 Scripts**, cole o link
-   `https://raw.githubusercontent.com/keter45/pokeafk-tools/main/poke-tools.user.js` e clique em **Instalar**.
-2. Confirme em **Instalar** e depois em **Recarregar as contas**.
-3. Numa conta logada, clique no **🧩** do cabeçalho: aparecem os comandos do pokeAFK Tools. Abra **⚙ Configurações**.
-4. No jogo, abra o Mercado ou o PC: aparecem os selos de tier do pokeAFK Tools.
-5. No PC, toque em **Abrir Guia da Liga**: o site abre numa janela do deck, já na conta em que você tocou.
+1. Clique em **🧩 Scripts**: o **PokeAFK Tools** já aparece instalado e ligado.
+2. Numa conta logada, clique no **🧩** do cabeçalho: aparecem os comandos do pokeAFK Tools. Abra **⚙ Configurações**.
+3. No jogo, abra o Mercado ou o PC: aparecem os selos de tier do pokeAFK Tools.
+4. No PC, toque em **Abrir Guia da Liga**: o site abre numa janela do deck, já na conta em que você tocou.
 
 ## 6. Atualização
 

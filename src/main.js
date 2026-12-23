@@ -1262,15 +1262,60 @@ function reloadScriptPages() {
 
 async function checkScriptUpdates() {
   if (!scriptStore) return;
-  for (const s of scriptStore.list) {
-    const url = s.meta.updateURL || s.meta.downloadURL || s.sourceUrl;
+  for (const sc of [...scriptStore.list]) {
+    const url = sc.meta.updateURL || sc.meta.downloadURL || sc.sourceUrl;
     if (!url || !/^https:\/\//i.test(url)) continue;
     try {
-      const meta = userscripts.parseMeta(await fetchText(url));
-      if (meta && meta.name === s.meta.name) s.remoteVersion = meta.version || '';
+      const code = await fetchText(url);
+      const meta = userscripts.parseMeta(code);
+      if (!meta || meta.name !== sc.meta.name) continue;
+      // O pokeAFK Tools se atualiza sozinho: a versão nova vale quando cada conta carregar de novo (o deck não
+      // recarrega ninguém no meio do jogo). Os outros scripts só avisam (⬆ no 🧩 Scripts).
+      if (isBundled(sc) && userscripts.newer(meta.version, sc.meta.version) && /\.user\.js(\?|#|$)/i.test(url)) {
+        scriptStore.install(code, sc.sourceUrl);
+      } else {
+        sc.remoteVersion = meta.version || '';
+      }
     } catch { /* sem internet: tenta na próxima */ }
   }
   scriptStore.saveIndex();
+  sendScripts();
+}
+
+// Scripts que vêm com o deck. Cada um é instalado uma vez só: se a pessoa remover, o deck não põe de volta.
+const BUNDLED_SCRIPTS = [
+  'https://raw.githubusercontent.com/keter45/pokeafk-tools/main/poke-tools.user.js',
+];
+
+/** Um script que vem com o deck (o pokeAFK Tools): ele se atualiza sozinho, como no Tampermonkey. */
+const isBundled = (sc) => BUNDLED_SCRIPTS.includes(sc.sourceUrl);
+
+const withLimit = (p, ms) => Promise.race([p, new Promise((_, reject) => setTimeout(() => reject(new Error('demorou')), ms))]);
+
+/**
+ * Ao abrir, antes das contas: instala os scripts incluídos na primeira vez e põe a versão nova deles, se saiu. Um
+ * script incluído que a pessoa removeu não volta (incluidos.json guarda os que já foram instalados uma vez).
+ */
+async function installBundledScripts() {
+  const fsx = require('fs');
+  const file = path.join(app.getPath('userData'), 'scripts', 'incluidos.json');
+  let done = [];
+  try { done = JSON.parse(fsx.readFileSync(file, 'utf8')) || []; } catch { /* primeira vez */ }
+  for (const url of BUNDLED_SCRIPTS) {
+    try {
+      const code = await withLimit(fetchText(url), 8000);
+      const meta = userscripts.parseMeta(code);
+      if (!meta) continue;
+      const old = scriptStore.get(userscripts.ScriptStore.idFor(meta));
+      if (!old) {
+        if (!done.includes(url)) scriptStore.install(code, url);
+      } else if (userscripts.newer(meta.version, old.meta.version)) {
+        scriptStore.install(code, old.sourceUrl || url); // fica ligado ou desligado como estava
+      }
+      if (!done.includes(url)) done.push(url);
+    } catch { /* sem internet: as contas abrem com o que já tem; tenta de novo depois */ }
+  }
+  try { fsx.writeFileSync(file, JSON.stringify(done, null, 2)); } catch { /* tenta de novo depois */ }
   sendScripts();
 }
 
@@ -1393,7 +1438,12 @@ function createWindow() {
   ui.webContents.setWindowOpenHandler(({ url }) => { openExternal(url); return { action: 'deny' }; });
   ui.webContents.on('will-navigate', (e) => e.preventDefault());
 
-  for (let i = 0; i < N; i++) if (!cfg.off[i]) startAccount(i);
+  // O pokeAFK Tools vem instalado: na primeira vez, o deck baixa antes de abrir as contas (até 10 s), para o script
+  // já rodar nelas. Sem internet, as contas abrem assim mesmo e o deck tenta de novo na próxima vez.
+  installBundledScripts().finally(() => {
+    if (!win) return;
+    for (let i = 0; i < N; i++) if (!cfg.off[i]) startAccount(i);
+  });
 
   win.on('resize', resizeUi);
   win.on('enter-full-screen', () => { resizeUi(); sendState(); });
