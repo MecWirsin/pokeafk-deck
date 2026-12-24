@@ -11,7 +11,11 @@ const { execFile, spawn } = require('child_process');
 const { app, net, shell, dialog } = require('electron');
 
 const REPO = 'MecWirsin/pokeafk-deck';
+// As versões vêm do feed da página do GitHub (releases.atom), que não tem o limite da API (60 consultas por hora por
+// endereço de internet, dividido com quem usa a mesma internet). A API fica de reserva.
+const ATOM = process.env.POKEAFK_UPDATE_ATOM || `https://github.com/${REPO}/releases.atom`;
 const FEED = process.env.POKEAFK_UPDATE_FEED || `https://api.github.com/repos/${REPO}/releases?per_page=20`;
+const ASSET = { win32: 'pokeAFK-Deck.exe', darwin: 'pokeAFK-Deck.dmg' }[process.platform] || null;
 const PAGE = `https://github.com/${REPO}/releases/latest`;
 const FIRST_CHECK = 20 * 1000;
 const EVERY = 6 * 60 * 60 * 1000;
@@ -49,6 +53,28 @@ function pickRelease(list, current) {
     if (v && newer(v, current) && (!best || newer(v, best.tag_name))) best = r;
   }
   return best;
+}
+
+const unhtml = (t) => String(t)
+  .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+
+/** As versões do feed da página, no formato da API (o arquivo tem nome fixo: pokeAFK-Deck.exe / .dmg). */
+function fromAtom(xml) {
+  const list = [];
+  for (const [, entry] of String(xml).matchAll(/<entry>([\s\S]*?)<\/entry>/g)) {
+    const tag = (entry.match(/<title>([^<]+)<\/title>/) || [])[1];
+    if (!tag || !ASSET) continue;
+    const html = unhtml((entry.match(/<content[^>]*>([\s\S]*?)<\/content>/) || [])[1] || '');
+    const body = html.replace(/<li>/g, '\n• ').replace(/<\/p>|<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '');
+    list.push({
+      tag_name: unhtml(tag.trim()),
+      body: unhtml(body),
+      html_url: `https://github.com/${REPO}/releases/tag/${encodeURIComponent(tag.trim())}`,
+      assets: [{ name: ASSET, size: 0, browser_download_url: `https://github.com/${REPO}/releases/download/${encodeURIComponent(tag.trim())}/${ASSET}` }],
+      fromAtom: true,
+    });
+  }
+  return list;
 }
 
 /** Onde o app está: o .exe portátil (Windows) ou a pasta pokeAFK Deck.app (Mac). */
@@ -107,9 +133,7 @@ class Updater {
     const current = app.getVersion();
     let release;
     try {
-      const res = await net.fetch(FEED, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
-      if (!res.ok) throw new Error(`o GitHub respondeu ${res.status}`);
-      release = pickRelease(await res.json(), current);
+      release = await this.latest(current);
     } catch (e) {
       if (manual) this.box({ type: 'warning', title: 'Atualização', message: `Não consegui conferir agora (${e.message}).`, buttons: ['OK'] });
       return;
@@ -156,6 +180,35 @@ class Updater {
       });
       shell.openExternal(release.html_url || PAGE);
     }
+  }
+
+  /** A versão mais nova que este sistema pode instalar (null se já está na mais nova). */
+  async latest(current) {
+    let atomError;
+    try {
+      const res = await net.fetch(ATOM, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`o GitHub respondeu ${res.status}`);
+      const list = fromAtom(await res.text());
+      if (!list.length) throw new Error('a lista de versões veio vazia');
+      // O feed lista a versão assim que ela é criada, antes de o arquivo deste sistema terminar de subir: só vale a
+      // mais nova que já tem o arquivo.
+      const fresh = list.filter((r) => newer(String(r.tag_name).replace(/^v/i, ''), current))
+        .sort((a, b) => (newer(a.tag_name, b.tag_name) ? -1 : 1));
+      for (const r of fresh) {
+        const head = await net.fetch(r.assets[0].browser_download_url, { method: 'HEAD', cache: 'no-store' });
+        if (head.ok) {
+          r.assets[0].size = parseInt(head.headers.get('content-length'), 10) || 0;
+          return r;
+        }
+      }
+      return null;
+    } catch (e) {
+      atomError = e;
+    }
+    // Reserva: a API (com limite por hora).
+    const res = await net.fetch(FEED, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+    if (!res.ok) throw new Error(atomError ? atomError.message : `o GitHub respondeu ${res.status}`);
+    return pickRelease(await res.json(), current);
   }
 
   async install(release, version, target) {
