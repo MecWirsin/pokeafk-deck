@@ -162,8 +162,9 @@ No jogo, clique em **Votar no TopIdle** na conta que você quer:
 Quem entra e quem vota é sempre você: o deck só abre a janela certa. Ele usa o Brave, o Chrome ou o Edge instalado no
 computador (nesta ordem), porque o Google não aceita login dentro de apps.
 
-**Limite do TopIdle:** ele aceita até **3 contas** votando pela mesma internet. Quem joga com mais pode pedir a liberação no
-próprio aviso do TopIdle ("Quero pedir liberação para mais contas"), e a equipe dele responde.
+**Regras do TopIdle:** são dele, não do deck. Os termos falam em **um voto por pessoa**, e votos de contas artificiais podem
+ser anulados. O site também pode bloquear quando muitas contas votam pela mesma internet; o próprio aviso tem um pedido de
+liberação ("Quero pedir liberação para mais contas"). Na dúvida, pergunte a eles antes: contato@topidle.com.
 
 ## Scripts (pokeAFK Tools)
 

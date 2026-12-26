@@ -1,6 +1,6 @@
 # Passo a passo para testar no Mac
 
-Versão **0.1.6**. O pokeAFK Deck foi testado no Windows, mas ainda não num Mac de verdade. Siga os passos abaixo,
+Versão **0.1.9**. O pokeAFK Deck foi testado no Windows, mas ainda não num Mac de verdade. Siga os passos abaixo,
 uns 25 minutos.
 **Se algo der errado, avise** dizendo em qual passo foi e o que apareceu na tela (um print ajuda: ⌘ + Shift + 4 e
 selecione a área).
@@ -15,7 +15,7 @@ selecione a área).
 3. No aviso de desenvolvedor não verificado, clique em **OK** e libere em **Ajustes do Sistema → Privacidade e
    Segurança → Abrir Mesmo Assim**.
 4. Se aparecer "o app está danificado", rode no Terminal o comando `xattr` que está no guia.
-5. O deck abre com as 4 contas na tela do pokeAFK. No canto de baixo à direita aparece **v0.1.6**.
+5. O deck abre com as 4 contas na tela do pokeAFK. No canto de baixo à direita aparece **v0.1.9**.
 
 ## 2. Contas e layout
 
@@ -72,7 +72,7 @@ O **pokeAFK Tools** (o script do Tampermonkey) já vem instalado no deck. Não p
 
 ## 6. Atualização
 
-1. Clique no número da versão (**v0.1.6**), no canto de baixo à direita: aparece "Você já está na versão mais nova".
+1. Clique no número da versão (**v0.1.9**), no canto de baixo à direita: aparece "Você já está na versão mais nova".
 2. Este passo fica para quando sair a próxima versão: o aviso **Atualização disponível** aparece sozinho uns
    segundos depois de abrir o deck. Clique em **Instalar**. O deck deve fechar e abrir de novo sozinho (pode levar
    até 1 minuto), já na versão nova, com as contas logadas. Avise se:
