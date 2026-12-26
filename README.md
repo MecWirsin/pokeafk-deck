@@ -71,6 +71,8 @@ Em resumo:
   baixa e instala uma vez, na primeira vez que abre (`BUNDLED_SCRIPTS` no `main.js`), e ele se atualiza sozinho
   (ao abrir, antes das contas, e de 6 em 6 h); os outros scripts só avisam.
 - **Tela cheia:** F11 no Windows, ⌃⌘F no Mac.
+- **Voto no TopIdle:** o da Conta 1 abre no navegador normal; o das outras, cada um numa janela de app do Brave, Chrome ou
+  Edge com perfil só daquela conta (`src/vote.js`). O deck só abre a página: login e voto são da pessoa.
 - **Links de fora** (Discord, TikTok, Instagram…) abrem no seu navegador. O login pelo Discord abre dentro da
   própria conta. **O login com Google não abre no deck** (o Google proíbe login de conta Google em navegador
   embutido e pode desativar as contas): no deck, entre com e-mail e senha.
@@ -113,6 +115,7 @@ e o `.dmg` sozinho a cada tag `v*` (por exemplo `git tag v0.1.0 && git push --ta
 | `src/echo.js`, `src/preload-game.js` | O eco de cliques |
 | `src/lives.js`, `src/lives/`, `src/preload-lives.js` | A janela de Lives dos parceiros |
 | `src/updater.js` | A atualização sozinha (Windows e Mac) |
+| `src/vote.js` | A janela de voto no TopIdle de cada conta (Windows e Mac) |
 | `src/userscripts.js`, `src/scripts/`, `src/preload-scripts.js` | Os userscripts e a tela 🧩 Scripts (o executor fica no `src/preload-game.js`) |
 | `src/ui/` | A interface (barras e cabeçalhos) |
 | `src/preload-ui.js` | A ponte entre a interface e o `main.js` |

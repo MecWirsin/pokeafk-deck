@@ -151,6 +151,20 @@ O pokeAFK dá bônus de **XP**, **Drops** ou **Captura** para quem assiste aos s
 O deck não abre live sozinho, não pega baú e não resgata nada sozinho. Isso iria contra as regras da Twitch e da
 Kick e poderia banir a sua conta lá.
 
+## Voto no TopIdle com cada conta
+
+No jogo, clique em **Votar no TopIdle** na conta que você quer:
+
+- **Conta 1:** o voto abre no seu navegador normal, onde você já vota com a conta principal.
+- **Contas 2, 3 e 4:** o voto abre numa **janela separada**, uma para cada conta, sem abas nem barra de endereço. Na
+  primeira vez, entre com o Google ou o Discord **daquela** conta. O login fica guardado só na janela dela.
+
+Quem entra e quem vota é sempre você: o deck só abre a janela certa. Ele usa o Brave, o Chrome ou o Edge instalado no
+computador (nesta ordem), porque o Google não aceita login dentro de apps.
+
+**Limite do TopIdle:** ele aceita até **3 contas** votando pela mesma internet. Quem joga com mais pode pedir a liberação no
+próprio aviso do TopIdle ("Quero pedir liberação para mais contas"), e a equipe dele responde.
+
 ## Scripts (pokeAFK Tools)
 
 O deck roda **userscripts** (`.user.js`, o formato do Tampermonkey) sem precisar de extensão. O script roda nas 4

@@ -64,6 +64,12 @@ O **pokeAFK Tools** (o script do Tampermonkey) já vem instalado no deck. Não p
 6. Na tela **🧩 Scripts**, desligue o PokeAFK Tools e clique em **Recarregar as contas**: os selos somem. Ligue de
    novo e recarregue: os selos voltam.
 
+### Voto no TopIdle
+
+1. Na **Conta 2**, no jogo, clique em **Votar no TopIdle** e depois no botão de votar: abre uma janela separada, sem abas.
+2. Entre com o Google ou o Discord dessa conta. Feche a janela e clique para votar de novo: ela abre já logada.
+3. Na **Conta 1**, o mesmo botão abre no seu navegador normal.
+
 ## 6. Atualização
 
 1. Clique no número da versão (**v0.1.6**), no canto de baixo à direita: aparece "Você já está na versão mais nova".

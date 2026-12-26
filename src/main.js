@@ -12,6 +12,7 @@ const config = require('./config');
 const echo = require('./echo');
 const lives = require('./lives');
 const userscripts = require('./userscripts');
+const vote = require('./vote');
 const { Updater } = require('./updater');
 
 const GAME_URL = 'https://pokeafk.io/#jogar';
@@ -98,6 +99,25 @@ function isInsideHost(url) {
 
 function openExternal(url) {
   if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+}
+
+/**
+ * O voto no TopIdle: a Conta 1 (a principal) segue no navegador normal da pessoa; as outras abrem cada uma na janela
+ * dela, com o próprio login (ver vote.js).
+ */
+async function openVote(i, url) {
+  if (i === 0) { openExternal(url); return; }
+  try {
+    await vote.openVote(app.getPath('userData'), i, url);
+    flash(i, 'voto aberto na janela desta conta');
+  } catch {
+    // Sem abrir no navegador normal: lá está o login de outra conta, e o voto sairia por ela.
+    dialog.showMessageBox(win, {
+      type: 'warning', title: 'Voto no TopIdle', buttons: ['OK'],
+      message: `Não consegui abrir a janela de voto da ${cfg.names[i]}.`,
+      detail: 'Para votar com cada conta separada, o deck precisa do Brave, do Google Chrome ou do Microsoft Edge instalado.',
+    });
+  }
 }
 
 // ---------------------------------------------------------------- interface
@@ -361,6 +381,7 @@ function startAccount(i) {
   wc.setWindowOpenHandler(({ url }) => {
     if (isGoogleLogin(url)) { googleBlocked(i); return { action: 'deny' }; }
     if (isToolUrl(url)) { openToolWindow(url); return { action: 'deny' }; }
+    if (vote.isVoteUrl(url)) { openVote(i, url); return { action: 'deny' }; }
     if (isInsideHost(url)) {
       return {
         action: 'allow',
@@ -386,6 +407,7 @@ function startAccount(i) {
     if (!isInsideHost(url)) {
       e.preventDefault();
       if (isToolUrl(url)) openToolWindow(url);
+      else if (vote.isVoteUrl(url)) openVote(i, url);
       else openExternal(url);
     }
   });
