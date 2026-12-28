@@ -13,7 +13,6 @@ const echo = require('./echo');
 const lives = require('./lives');
 const { createLiveCenter } = require('./livecenter');
 const ultra = require('./ultra');
-const os = require('os');
 const userscripts = require('./userscripts');
 const vote = require('./vote');
 const { Updater } = require('./updater');
@@ -142,7 +141,7 @@ function sendStateNow() {
     livesShown: !!(liveCenter && liveCenter.showing()),
     livesOn: livesData && livesData.partners ? livesData.partners.filter((p) => p.live).length : null,
     reduceMotion: cfg.reduceMotion,
-    gamer: cfg.gamer,
+    gamer,
     scripts: scriptStore ? {
       count: scriptStore.list.filter((x) => x.enabled).length,
       updates: scriptStore.list.filter((x) => userscripts.newer(x.remoteVersion, x.meta.version)).length,
@@ -171,7 +170,7 @@ function saveNow() {
 }
 
 /**
- * As contas que não estão à vista (atrás da ampliada no Foco, ou atrás das Lives) ficam numa janela que nunca aparece.
+ * As contas que não estão à vista (atrás da ampliada no Foco, atrás das Lives, ou todas no Modo gamer) ficam numa janela que nunca aparece.
  * Lá elas seguem rodando como com o deck minimizado: o relógio e a conexão normais, mas 1 quadro por segundo em vez
  * de 30, o que corta uns dois terços do processador. Só setVisible(false) não basta: com outra conta à vista na mesma
  * janela, o Chromium continua desenhando todas.
@@ -188,11 +187,11 @@ function layoutViews() {
   const rect = (s) => ({ x: Math.round(s.x), y: Math.round(s.y), width: Math.round(s.w), height: Math.round(s.h) });
   // As escondidas guardam o tamanho da ampliada: sem tamanho, a página não tem onde pôr os botões.
   const ref = accounts.map((a) => a.slot).find(shown);
-  const livesUp = !!(liveCenter && liveCenter.showing());
+  const covered = gamer || !!(liveCenter && liveCenter.showing());
   const front = [];
   for (const a of accounts) {
     if (!a.view) continue;
-    const on = shown(a.slot) && !livesUp;
+    const on = shown(a.slot) && !covered;
     const size = shown(a.slot) ? a.slot : ref;
     const to = on || a.awake ? win : parkingWindow();
     if (a.host !== to) { to.contentView.addChildView(a.view); a.host = to; } // sai sozinha de onde estava
@@ -278,7 +277,7 @@ async function applyUltra(i) {
     if (state === 'fora') return;
     if (state === 'mudar') { setAwake(i, true); await wait(150); }
     let ok = state === 'pronta' || await ultra.apply(wc, want, clickAt);
-    if (!ok && want === cfg.ultra && win && (!(a.slot && a.slot.visible) || liveCenter.showing())) {
+    if (!ok && want === cfg.ultra && win && (!(a.slot && a.slot.visible) || liveCenter.showing() || gamer)) {
       // A conta coberta pode não receber o clique: vem para a frente, uma por vez, e o deck continua de onde parou.
       raiseChain = raiseChain.then(async () => {
         if (!win || wc.isDestroyed()) return;
@@ -538,20 +537,26 @@ ipcMain.on('deck:echo', (event, raw) => {
 // ---------------------------------------------------------------- memória
 
 /**
- * 🎮 Modo gamer: as páginas (contas e lives) cedem a vez. Quando outro programa ou jogo quer o processador, ele passa na
- * frente; com o computador folgado, nada muda. Nada é pausado. O processo principal e a interface seguem normais, para
- * os cliques responderem. No Mac o sistema não deixa voltar atrás: desligar vale para as páginas abertas depois.
+ * 🎮 Modo gamer, para jogar ou trabalhar em outra coisa: as contas e as lives seguem rodando, mas nada delas é desenhado,
+ * e as páginas devolvem a memória que não estão usando. Não mexe na prioridade dos processos: medido com o processador
+ * cheio, baixar a prioridade travava as lives e quase não ajudava o outro programa. Não fica salvo: o deck abre sem ele.
  */
-function applyPriority() {
-  const { PRIORITY_BELOW_NORMAL, PRIORITY_NORMAL } = os.constants.priority;
-  const want = cfg.gamer ? PRIORITY_BELOW_NORMAL : PRIORITY_NORMAL;
-  const uiPid = ui && !ui.webContents.isDestroyed() ? ui.webContents.getOSProcessId() : 0;
-  for (const m of app.getAppMetrics()) {
-    if (m.type !== 'Tab' || m.pid === uiPid) continue;
-    try {
-      if (os.getPriority(m.pid) !== want) os.setPriority(m.pid, want);
-    } catch { /* o processo acabou, ou o sistema não deixa */ }
-  }
+let gamer = false;
+function setGamer(on) {
+  if (gamer === on) return;
+  gamer = on;
+  if (on) liveCenter.hide();
+  layoutViews();
+  sendState();
+  if (on) setTimeout(() => { if (gamer) accounts.forEach((a) => freeMemory(a.view)); }, 1000);
+}
+
+function freeMemory(view) {
+  if (!view || view.webContents.isDestroyed()) return;
+  try {
+    ensureDebugger(view.webContents);
+    view.webContents.debugger.sendCommand('Memory.simulatePressureNotification', { level: 'critical' }).catch(() => {});
+  } catch { /* DevTools aberto na conta */ }
 }
 
 function sendMetrics() {
@@ -614,7 +619,7 @@ function accountMenu(i) {
   return Menu.buildFromTemplate([
     { label: cfg.names[i], enabled: false },
     { type: 'separator' },
-    { label: 'Renomear…', click: () => { liveCenter.hide(); ui.webContents.send('deck:rename', i); } },
+    { label: 'Renomear…', click: () => { setGamer(false); liveCenter.hide(); ui.webContents.send('deck:rename', i); } },
     { label: 'Ampliar', enabled: on, click: () => setLayout('focus', i) },
     { type: 'separator' },
     { label: 'Recarregar', enabled: !!a.view, click: () => a.view && a.view.webContents.reload() },
@@ -676,11 +681,11 @@ ipcMain.on('deck:action', (event, msg) => {
       }
       if (liveCenter && msg.stage) liveCenter.setArea(msg.stage);
       break;
-    case 'layout': liveCenter.hide(); setLayout(msg.layout, msg.focused); break;
+    case 'layout': setGamer(false); liveCenter.hide(); setLayout(msg.layout, msg.focused); break;
     case 'toggle-focus':
       if (i < 0) break;
       // Com as Lives à mostra, clicar numa conta leva ao jogo dela.
-      if (liveCenter.showing()) { liveCenter.hide(); setLayout('focus', i); } else if (cfg.layout === 'focus' && cfg.focused === i) setLayout(cfg.prevLayout || 'grid');
+      if (gamer || liveCenter.showing()) { setGamer(false); liveCenter.hide(); setLayout('focus', i); } else if (cfg.layout === 'focus' && cfg.focused === i) setLayout(cfg.prevLayout || 'grid');
       else setLayout('focus', i);
       break;
     case 'zoom': setZoom(Number(msg.value)); break;
@@ -710,7 +715,7 @@ ipcMain.on('deck:action', (event, msg) => {
       save();
       sendState();
       break;
-    case 'gamer': cfg.gamer = !cfg.gamer; applyPriority(); save(); sendState(); break;
+    case 'gamer': setGamer(!gamer); break;
     case 'reduce-motion':
       cfg.reduceMotion = !cfg.reduceMotion;
       for (let k = 0; k < N; k++) applyReduceMotion(k);
@@ -718,7 +723,7 @@ ipcMain.on('deck:action', (event, msg) => {
       sendState();
       break;
     case 'fullscreen': toggleFullscreen(); break;
-    case 'lives': if (liveCenter) liveCenter.toggle(); break;
+    case 'lives': setGamer(false); if (liveCenter) liveCenter.toggle(); break;
     case 'scripts': openScriptsWindow(); break;
     case 'script-menu':
       if (i >= 0 && accounts[i].view) Menu.buildFromTemplate(scriptCommandsMenu(accounts[i].view.webContents)).popup({ window: win });
@@ -1354,7 +1359,6 @@ function createWindow() {
   win.on('closed', () => { win = null; ui = null; });
 
   setInterval(sendMetrics, 3000);
-  setInterval(() => { if (cfg.gamer) applyPriority(); }, 10000); // as páginas que abrirem depois entram no modo também
   // Mais atento enquanto falta pôr o ULTRA em alguma conta; depois, só o de sempre.
   let turn = 0;
   setInterval(() => { if (turn++ % 4 === 0 || (cfg.ultra && accounts.some((a) => a.view && !a.ultraDone))) watchLogin(); }, 2500);

@@ -77,6 +77,7 @@
   $('#echo').addEventListener('click', () => deck.send('echo'));
   $('#motion').addEventListener('click', () => deck.send('reduce-motion'));
   $('#gamer').addEventListener('click', () => deck.send('gamer'));
+  $('#restOff').addEventListener('click', () => deck.send('gamer'));
   $('#ultra').addEventListener('click', () => deck.send('ultra'));
   $('#lives').addEventListener('click', () => deck.send('lives'));
   $('#scripts').addEventListener('click', () => deck.send('scripts'));
@@ -177,6 +178,7 @@
     $('#echo').classList.toggle('on', state.echo);
     $('#motion').classList.toggle('on', state.reduceMotion);
     $('#gamer').classList.toggle('on', state.gamer);
+    $('#rest').hidden = !state.gamer;
     $('#ultra').classList.toggle('on', state.ultra);
     const sc = state.scripts || { count: 0, updates: 0 };
     $('#scripts').classList.toggle('on', sc.count > 0);

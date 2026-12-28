@@ -22,7 +22,6 @@ function defaults() {
     echo: false,
     ultra: false,
     reduceMotion: true,
-    gamer: false,
     windowBounds: null,
     maximized: true,
     lives: cleanLives({}),
@@ -75,7 +74,6 @@ function load(file) {
   cfg.echo = !!cfg.echo;
   cfg.ultra = !!cfg.ultra;
   cfg.reduceMotion = cfg.reduceMotion !== false;
-  cfg.gamer = raw.gamer === true;
   cfg.maximized = cfg.maximized !== false;
   const b = cfg.windowBounds;
   cfg.windowBounds = b && [b.x, b.y, b.width, b.height].every(Number.isFinite) ? b : null;
