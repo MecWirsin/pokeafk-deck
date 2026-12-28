@@ -12,6 +12,8 @@ const config = require('./config');
 const echo = require('./echo');
 const lives = require('./lives');
 const { createLiveCenter } = require('./livecenter');
+const ultra = require('./ultra');
+const os = require('os');
 const userscripts = require('./userscripts');
 const vote = require('./vote');
 const { Updater } = require('./updater');
@@ -24,16 +26,6 @@ const N = config.ACCOUNTS;
 // jogo: numa janela baixa, os filtros empurram a lista de hunts para fora e não dá para chegar nela.
 const GAME_CSS = '.mx-side { overflow-y: auto !important; overscroll-behavior: contain; }';
 
-// O Modo ULTRA Economia do próprio jogo. O deck faz o caminho que a pessoa faria, com cliques de verdade (o jogo
-// ignora os cliques de script): ⚙ Configurações → Desempenho → Ultra economia. Desligar é o "voltar" da tela ULTRA.
-const ULTRA = {
-  screen: '[data-sv="back"]',               // a tela ULTRA (ou a de bateria) está à vista
-  ultraMode: '.hs-saver[data-mode="ultra"]', // só a tela ULTRA (a de bateria fica como a pessoa pôs)
-  gear: 'button[data-act="settings"]',
-  tab: '#hs-tab-performance',
-  option: '[data-hs-perf="ultra"]',
-  back: '[data-sv="back"]',
-};
 const IS_MAC = process.platform === 'darwin';
 
 // Sites que podem abrir dentro da conta (o jogo, a checagem do Cloudflare e o login pelo Discord).
@@ -86,9 +78,11 @@ const accounts = Array.from({ length: N }, () => ({
   flash: '',         // aviso passageiro (eco)
   flashTimer: null,
   slot: null,        // {x, y, w, h, visible} vindo da interface
+  host: null,        // a janela onde a página está: a do deck ou a das contas escondidas
+  awake: false,      // fica na janela do deck mesmo escondida (carregando, ou recebendo os cliques do ULTRA)
   ultraDone: false,  // o ULTRA já foi posto (ou tirado) desde que a página carregou
   ultraBusy: false,  // o deck está clicando no menu do jogo (esses cliques não vão para o eco)
-  ultraQueued: false,
+  ultraTries: 0,     // tentativas que falharam desde que a página carregou
   echoMuteUntil: 0,  // até quando os cliques desta conta são do eco (não repetem de novo)
 }));
 
@@ -126,7 +120,15 @@ async function openVote(i, url) {
 
 // ---------------------------------------------------------------- interface
 
+/** Vários pedidos seguidos viram um envio só. */
+let statePending = false;
 function sendState() {
+  if (statePending) return;
+  statePending = true;
+  setImmediate(() => { statePending = false; sendStateNow(); });
+}
+
+function sendStateNow() {
   if (!ui || ui.webContents.isDestroyed()) return;
   ui.webContents.send('deck:state', {
     names: cfg.names,
@@ -140,6 +142,7 @@ function sendState() {
     livesShown: !!(liveCenter && liveCenter.showing()),
     livesOn: livesData && livesData.partners ? livesData.partners.filter((p) => p.live).length : null,
     reduceMotion: cfg.reduceMotion,
+    gamer: cfg.gamer,
     scripts: scriptStore ? {
       count: scriptStore.list.filter((x) => x.enabled).length,
       updates: scriptStore.list.filter((x) => userscripts.newer(x.remoteVersion, x.meta.version)).length,
@@ -155,32 +158,59 @@ function sendState() {
   });
 }
 
+/** Grava um instante depois do último ajuste, para o clique não esperar o disco. Ao fechar, grava na hora. */
+let saveTimer = null;
 function save() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveNow, 500);
+}
+
+function saveNow() {
+  clearTimeout(saveTimer);
   config.save(cfgPath, cfg);
 }
 
+/**
+ * As contas que não estão à vista (atrás da ampliada no Foco, ou atrás das Lives) ficam numa janela que nunca aparece.
+ * Lá elas seguem rodando como com o deck minimizado: o relógio e a conexão normais, mas 1 quadro por segundo em vez
+ * de 30, o que corta uns dois terços do processador. Só setVisible(false) não basta: com outra conta à vista na mesma
+ * janela, o Chromium continua desenhando todas.
+ */
+let parking = null;
+function parkingWindow() {
+  if (!parking || parking.isDestroyed()) parking = new BaseWindow({ show: false, width: 1280, height: 720, skipTaskbar: true, title: 'pokeAFK Deck (contas escondidas)' });
+  return parking;
+}
+
 function layoutViews() {
+  if (!win) return;
   const shown = (s) => s && s.visible && s.w >= 10 && s.h >= 10;
   const rect = (s) => ({ x: Math.round(s.x), y: Math.round(s.y), width: Math.round(s.w), height: Math.round(s.h) });
-  // No layout de foco, as outras contas ficam empilhadas atrás da ampliada, do mesmo tamanho. Escondidas (setVisible
-  // false) o Chromium as deixa em 0×0: a página não tem onde desenhar e o ⚡ ULTRA não acha os botões dela.
+  // As escondidas guardam o tamanho da ampliada: sem tamanho, a página não tem onde pôr os botões.
   const ref = accounts.map((a) => a.slot).find(shown);
+  const livesUp = !!(liveCenter && liveCenter.showing());
   const front = [];
-  for (let i = 0; i < N; i++) {
-    const a = accounts[i];
+  for (const a of accounts) {
     if (!a.view) continue;
-    if (shown(a.slot)) {
-      a.view.setBounds(rect(a.slot));
-      front.push(a.view);
-    } else if (ref) {
-      a.view.setBounds(rect(ref));
-    }
-    a.view.setVisible(shown(a.slot) || !!ref);
+    const on = shown(a.slot) && !livesUp;
+    const size = shown(a.slot) ? a.slot : ref;
+    const to = on || a.awake ? win : parkingWindow();
+    if (a.host !== to) { to.contentView.addChildView(a.view); a.host = to; } // sai sozinha de onde estava
+    if (size) a.view.setBounds(rect(size));
+    a.view.setVisible(!!size);
+    if (on) front.push(a.view);
   }
-  // A(s) conta(s) à vista por cima: addChildView de uma view que já está na janela só a traz para a frente.
-  // Com as Lives à mostra, a ordem espera: volta a ser arrumada quando o jogo reaparecer.
-  if (liveCenter && liveCenter.showing()) { liveCenter.raise(); return; }
-  if (front.length < N && win) for (const v of front) win.contentView.addChildView(v);
+  // As contas à vista por cima das que só passaram para receber um clique; e as Lives, à mostra, por cima de tudo.
+  const top = win.contentView.children.slice(-front.length || Infinity);
+  if (front.length && !front.every((v) => top.includes(v))) for (const v of front) win.contentView.addChildView(v);
+  if (liveCenter) liveCenter.raise();
+}
+
+/** Traz a conta escondida para a janela (por baixo da que está à vista) enquanto precisar, ou a devolve. */
+function setAwake(i, on) {
+  if (accounts[i].awake === on) return;
+  accounts[i].awake = on;
+  layoutViews();
 }
 
 function resizeUi() {
@@ -197,7 +227,9 @@ function effectiveZoom(i) {
 
 function applyZoom(i) {
   const v = accounts[i].view;
-  if (v && !v.webContents.isDestroyed()) v.webContents.setZoomFactor(effectiveZoom(i));
+  if (!v || v.webContents.isDestroyed()) return;
+  const z = effectiveZoom(i);
+  if (Math.abs(v.webContents.getZoomFactor() - z) > 0.001) v.webContents.setZoomFactor(z);
 }
 
 function applyReduceMotion(i) {
@@ -220,27 +252,7 @@ function ensureDebugger(wc) {
   if (!wc.debugger.isAttached()) wc.debugger.attach('1.3');
 }
 
-/** Se o elemento (o primeiro à vista) existe na página da conta. */
-function hasVisible(wc, selector) {
-  return wc.executeJavaScript(`[...document.querySelectorAll(${JSON.stringify(selector)})]
-    .some((e) => e.getBoundingClientRect().width > 0)`, false);
-}
-
-/** Clique de verdade (como o do mouse) no primeiro elemento à vista; false se não achou. */
-async function realClick(wc, selector) {
-  const pos = await wc.executeJavaScript(`(() => {
-    const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find((e) => e.getBoundingClientRect().width > 0);
-    if (!el) return null;
-    el.scrollIntoView({ block: 'center', behavior: 'instant' });
-    const r = el.getBoundingClientRect();
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-  })()`, false);
-  if (!pos) return false;
-  await clickAt(wc, pos);
-  return true;
-}
-
-/** Clique de verdade num ponto da página, em pixels CSS (como o getBoundingClientRect; o zoom da conta não entra). */
+/** Clique de verdade (como o do mouse) num ponto da página. */
 async function clickAt(wc, pos) {
   ensureDebugger(wc);
   const at = { x: pos.x, y: pos.y, button: 'left' };
@@ -250,63 +262,45 @@ async function clickAt(wc, pos) {
 }
 
 /**
- * Põe a conta no modo que o botão ⚡ ULTRA pede, pelo menu do próprio jogo. Só com a conta logada e à vista: uma
- * conta na tela de login fica para quando entrar (o vigia de 10 em 10 s tenta de novo).
+ * Põe a conta no modo que o botão ⚡ ULTRA pede, pelo menu do próprio jogo (ver ultra.js). As contas vão ao mesmo
+ * tempo; uma que esteja na tela de login fica para quando entrar (o vigia confere).
  */
-let ultraChain = Promise.resolve();
-function applyUltra(i) {
-  // Uma conta por vez: cada uma pode precisar vir para a frente enquanto o deck clica nela.
-  const a = accounts[i];
-  if (a.ultraQueued || a.ultraDone) return;
-  a.ultraQueued = true;
-  ultraChain = ultraChain.then(() => doUltra(i)).finally(() => { a.ultraQueued = false; });
-}
-
-async function doUltra(i) {
+let raiseChain = Promise.resolve();
+async function applyUltra(i) {
   const a = accounts[i];
   const v = a.view;
   if (!v || v.webContents.isDestroyed() || a.ultraBusy || a.ultraDone) return;
   const wc = v.webContents;
-  a.ultraBusy = true;
   const want = cfg.ultra;
-  let raised = false;
+  a.ultraBusy = true;
   try {
-    const inGame = await hasVisible(wc, ULTRA.gear) || await hasVisible(wc, ULTRA.screen);
-    if (!inGame) return;
-    const onUltra = await hasVisible(wc, want ? ULTRA.screen : ULTRA.ultraMode);
-    if (onUltra === want) { a.ultraDone = true; return; }
-    // Uma conta coberta (atrás da ampliada, no foco) não recebe cliques: vem para a frente enquanto o deck clica.
-    if (win && (!(a.slot && a.slot.visible) || liveCenter.showing())) {
-      win.contentView.addChildView(v);
-      raised = true;
-      await wait(300);
+    const state = await ultra.check(wc, want);
+    if (state === 'fora') return;
+    if (state === 'mudar') { setAwake(i, true); await wait(150); }
+    let ok = state === 'pronta' || await ultra.apply(wc, want, clickAt);
+    if (!ok && want === cfg.ultra && win && (!(a.slot && a.slot.visible) || liveCenter.showing())) {
+      // A conta coberta pode não receber o clique: vem para a frente, uma por vez, e o deck continua de onde parou.
+      raiseChain = raiseChain.then(async () => {
+        if (!win || wc.isDestroyed()) return;
+        win.contentView.addChildView(v);
+        await wait(150);
+        ok = await ultra.apply(wc, want, clickAt).catch(() => false);
+        layoutViews();
+      }).catch(() => {});
+      await raiseChain;
     }
-    if (!want) {
-      await realClick(wc, ULTRA.back);
-      await wait(800);
-      a.ultraDone = !(await hasVisible(wc, ULTRA.ultraMode));
-      if (!a.ultraDone) flash(i, 'não consegui tirar o ULTRA (tento de novo em 10 s)');
-      return;
+    a.ultraDone = ok;
+    if (!ok && ++a.ultraTries >= 2) {
+      // Não insiste: clicar sem parar no jogo não ajuda.
+      a.ultraDone = true;
+      flash(i, 'não consegui mudar o ULTRA; faça pelo menu do jogo ou clique em ⚡ ULTRA de novo');
     }
-    if (!(await hasVisible(wc, ULTRA.tab))) {
-      await realClick(wc, ULTRA.gear);
-      await wait(800);
-    }
-    if (!(await hasVisible(wc, ULTRA.option))) {
-      await realClick(wc, ULTRA.tab);
-      await wait(600);
-    }
-    await realClick(wc, ULTRA.option);
-    await wait(1200);
-    a.ultraDone = await hasVisible(wc, ULTRA.screen);
-    if (!a.ultraDone) flash(i, 'não consegui pôr o ULTRA (tento de novo em 10 s)');
   } catch {
     // Página trocando: a próxima carga (ou o vigia) tenta de novo.
   } finally {
     a.ultraBusy = false;
-    // O botão mudou enquanto o deck clicava: o vigia (10 s) põe a conta no modo novo.
-    if (want !== cfg.ultra) a.ultraDone = false;
-    if (raised) layoutViews();
+    if (a.view === v && !a.loading) setAwake(i, false);
+    if (want !== cfg.ultra) { a.ultraDone = false; applyUltra(i); } // o botão mudou no meio do caminho
   }
 }
 
@@ -380,8 +374,8 @@ function startAccount(i) {
   a.startedAt = Date.now();
   a.status = '';
   a.retryDelay = 0;
-  win.contentView.addChildView(view);
-  if (liveCenter) liveCenter.raise();
+  a.host = null;
+  a.awake = true; // uma página que nunca apareceu não se monta direito: só descansa depois de carregar
 
   const wc = view.webContents;
   wc.setAudioMuted(!!cfg.muted[i]);
@@ -427,12 +421,14 @@ function startAccount(i) {
   });
   wc.on('did-finish-load', () => {
     a.retryDelay = 0;
+    setTimeout(() => { if (a.view === view && !a.ultraBusy) setAwake(i, false); }, 5000);
     if (a.status.startsWith('sem conexão')) setStatus(i, '');
     applyZoom(i);
     applyReduceMotion(i);
     // A conta que recarrega ou é ligada fica igual ao botão ⚡ ULTRA (o vigia aplica quando o jogo abrir): o jogo
     // lembra sozinho do Ultra, então com o botão desligado o deck tira a conta dele, e com o botão ligado põe.
     a.ultraDone = false;
+    a.ultraTries = 0;
   });
   wc.on('did-fail-load', (_e, code, _desc, url, isMainFrame) => {
     // -3 é a navegação cancelada (outra começou), não uma falha.
@@ -461,7 +457,7 @@ function stopAccount(i) {
   a.startedAt = null;
   a.status = '';
   a.loading = false;
-  try { win.contentView.removeChildView(view); } catch { /* janela fechando */ }
+  try { a.host.contentView.removeChildView(view); } catch { /* janela fechando */ }
   if (!view.webContents.isDestroyed()) view.webContents.close();
 }
 
@@ -541,8 +537,25 @@ ipcMain.on('deck:echo', (event, raw) => {
 
 // ---------------------------------------------------------------- memória
 
+/**
+ * 🎮 Modo gamer: as páginas (contas e lives) cedem a vez. Quando outro programa ou jogo quer o processador, ele passa na
+ * frente; com o computador folgado, nada muda. Nada é pausado. O processo principal e a interface seguem normais, para
+ * os cliques responderem. No Mac o sistema não deixa voltar atrás: desligar vale para as páginas abertas depois.
+ */
+function applyPriority() {
+  const { PRIORITY_BELOW_NORMAL, PRIORITY_NORMAL } = os.constants.priority;
+  const want = cfg.gamer ? PRIORITY_BELOW_NORMAL : PRIORITY_NORMAL;
+  const uiPid = ui && !ui.webContents.isDestroyed() ? ui.webContents.getOSProcessId() : 0;
+  for (const m of app.getAppMetrics()) {
+    if (m.type !== 'Tab' || m.pid === uiPid) continue;
+    try {
+      if (os.getPriority(m.pid) !== want) os.setPriority(m.pid, want);
+    } catch { /* o processo acabou, ou o sistema não deixa */ }
+  }
+}
+
 function sendMetrics() {
-  if (!ui || ui.webContents.isDestroyed()) return;
+  if (!ui || ui.webContents.isDestroyed() || !win || win.isMinimized()) return;
   const metrics = app.getAppMetrics();
   const byPid = new Map(metrics.map((m) => [m.pid, m]));
   const perAccount = accounts.map((a) => {
@@ -691,11 +704,13 @@ ipcMain.on('deck:action', (event, msg) => {
       cfg.ultra = !cfg.ultra;
       for (let k = 0; k < N; k++) {
         accounts[k].ultraDone = false;
+        accounts[k].ultraTries = 0;
         applyUltra(k);
       }
       save();
       sendState();
       break;
+    case 'gamer': cfg.gamer = !cfg.gamer; applyPriority(); save(); sendState(); break;
     case 'reduce-motion':
       cfg.reduceMotion = !cfg.reduceMotion;
       for (let k = 0; k < N; k++) applyReduceMotion(k);
@@ -1329,17 +1344,20 @@ function createWindow() {
   win.on('close', () => {
     quitting = true;
     liveCenter.destroy();
-    for (const w of [scriptsWin, toolWin]) if (w && !w.isDestroyed()) w.destroy();
+    for (const w of [scriptsWin, toolWin, parking]) if (w && !w.isDestroyed()) w.destroy();
     scriptStore.flushAll();
     updater.stop();
     cfg.maximized = win.isMaximized();
     if (!win.isMaximized() && !win.isFullScreen() && !win.isMinimized()) cfg.windowBounds = win.getBounds();
-    save();
+    saveNow();
   });
   win.on('closed', () => { win = null; ui = null; });
 
   setInterval(sendMetrics, 3000);
-  setInterval(watchLogin, 10000);
+  setInterval(() => { if (cfg.gamer) applyPriority(); }, 10000); // as páginas que abrirem depois entram no modo também
+  // Mais atento enquanto falta pôr o ULTRA em alguma conta; depois, só o de sempre.
+  let turn = 0;
+  setInterval(() => { if (turn++ % 4 === 0 || (cfg.ultra && accounts.some((a) => a.view && !a.ultraDone))) watchLogin(); }, 2500);
   setTimeout(refreshLives, 20000);
   setInterval(refreshLives, 120000);
   // Versão nova dos scripts: confere ao abrir e de 6 em 6 h (só avisa; atualizar é com a pessoa).

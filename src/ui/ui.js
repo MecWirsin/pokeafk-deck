@@ -76,6 +76,7 @@
   $('#zoomVal').addEventListener('click', () => deck.send('zoom-menu'));
   $('#echo').addEventListener('click', () => deck.send('echo'));
   $('#motion').addEventListener('click', () => deck.send('reduce-motion'));
+  $('#gamer').addEventListener('click', () => deck.send('gamer'));
   $('#ultra').addEventListener('click', () => deck.send('ultra'));
   $('#lives').addEventListener('click', () => deck.send('lives'));
   $('#scripts').addEventListener('click', () => deck.send('scripts'));
@@ -175,6 +176,7 @@
       : 'Zoom de todas as contas';
     $('#echo').classList.toggle('on', state.echo);
     $('#motion').classList.toggle('on', state.reduceMotion);
+    $('#gamer').classList.toggle('on', state.gamer);
     $('#ultra').classList.toggle('on', state.ultra);
     const sc = state.scripts || { count: 0, updates: 0 };
     $('#scripts').classList.toggle('on', sc.count > 0);
@@ -196,6 +198,7 @@
   // setTimeout, não requestAnimationFrame: a interface fica quase toda coberta pelas contas, e o Chromium pode
   // parar os quadros dela. "visible" diz só se o layout mostra a vaga; desligada ou não, quem decide é o main.
   let pending = false;
+  let lastRects = '';
   function reportSlots() {
     if (pending) return;
     pending = true;
@@ -206,7 +209,11 @@
         return { x: r.left, y: r.top, w: r.width, h: r.height, visible: slot.offsetParent !== null };
       });
       const s = stage.getBoundingClientRect();
-      deck.send('slots', { slots: rects, stage: { x: s.left, y: s.top, width: s.width, height: s.height } });
+      const now = { slots: rects, stage: { x: s.left, y: s.top, width: s.width, height: s.height } };
+      const key = JSON.stringify(now);
+      if (key === lastRects) return;
+      lastRects = key;
+      deck.send('slots', now);
     }, 0);
   }
 
