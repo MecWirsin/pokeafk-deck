@@ -47,7 +47,7 @@ const pollScript = (chest) => `(() => {
     time: vids.reduce((s, v) => s + (v.currentTime || 0), 0),
     playing: vids.some((v) => !v.paused && v.readyState > 1),
     height: Math.max(0, ...vids.map((v) => v.videoHeight)),
-    logged: q('[data-a-target="login-button"]') ? false : (q('[data-a-target="user-menu-toggle"]') ? true : null),
+    logged: q('[data-a-target="login-button"], [data-testid="login"]') ? false : (q('[data-a-target="user-menu-toggle"]') ? true : null),
     gate: !!q('[data-a-target*="content-classification-gate"]'),
     balance: (q('[data-test-selector="copo-balance-string"]') || {}).textContent || '',
     chest: false,

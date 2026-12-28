@@ -26,7 +26,7 @@ function renderTop() {
   $('#accounts').replaceChildren(...d.names.map((name, i) => {
     const on = d.slots[i].filter(Boolean);
     const b = btn('', d.off[i] ? 'Conta desligada no deck' : 'Mostrar as lives desta conta', () => act('select', { i }), i === d.selected ? 'on' : '');
-    b.append(el('b', '', name), el('small', '', d.off[i] ? 'desligada' : on.length ? on.map((s) => s.login).join(' + ') : 'sem live'));
+    b.append(el('b', '', name), el('small', '', d.off[i] ? 'desligada' : on.length ? Object.entries(SITE).map(([p, n]) => [on.filter((s) => s.platform === p).length, n]).filter(([c]) => c).map(([c, n]) => `${c} ${n}`).join(' + ') : 'sem live'));
     return b;
   }));
   $('#eco').classList.toggle('on', d.eco);
@@ -87,8 +87,8 @@ function renderSlots() {
     const bar = box.querySelector('.bar');
     const view = box.querySelector('.view');
     if (!s) {
-      bar.replaceChildren(el('span', 'name', `Live ${k + 1}`));
-      view.textContent = d.off[d.selected] ? 'Ligue esta conta no deck para abrir lives nela.' : 'Escolha um parceiro ao vivo e clique em ▶, ou ligue a fila.';
+      bar.replaceChildren(el('span', 'name', `${k < 2 ? 'Twitch' : 'Kick'} ${(k % 2) + 1}`));
+      view.textContent = d.off[d.selected] ? 'Ligue esta conta no deck para abrir lives nela.' : `Escolha um parceiro da ${k < 2 ? 'Twitch' : 'Kick'} e clique em ▶, ou ligue a fila.`;
       return;
     }
     const i = d.selected;
@@ -146,9 +146,10 @@ function sendRects() {
   const of = (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; };
   const c = of($('#center'));
   const bar = 34;
-  const half = (c.width - 8) / 2;
-  const at = (x, w) => ({ x, y: c.y + bar, width: w, height: c.height - bar });
-  const m = { a: at(c.x, half), b: at(c.x + half + 8, half), full: at(c.x, c.width) };
+  const w = (c.width - 8) / 2;
+  const h = (c.height - 8) / 2;
+  const at = (x, y, width, height) => ({ x: c.x + x, y: c.y + y + bar, width, height: height - bar });
+  const m = { rects: [at(0, 0, w, h), at(w + 8, 0, w, h), at(0, h + 8, w, h), at(w + 8, h + 8, w, h), at(0, 0, c.width, c.height)] };
   const key = JSON.stringify(m);
   if (key === lastRects) return;
   lastRects = key;

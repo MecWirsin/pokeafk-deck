@@ -61,7 +61,7 @@ app.userAgentFallback = app.userAgentFallback
   .replace(/\spokeafk-deck\/\S+/i, '')
   .replace(/\spokeAFK Deck\/\S+/i, '');
 
-// As 2 lives de uma conta dividem um processo (contas diferentes nunca dividem): gasta menos memória.
+// As lives do mesmo site numa conta dividem um processo (contas diferentes nunca dividem): gasta menos memória.
 app.commandLine.appendSwitch('process-per-site');
 
 if (!app.requestSingleInstanceLock()) {

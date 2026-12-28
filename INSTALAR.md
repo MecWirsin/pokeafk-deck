@@ -124,7 +124,7 @@ Depois abra o app de novo.
 | **⚡ ULTRA** | Liga o modo **Ultra economia** do jogo em todas as contas: o jogo sai da tela, fica só a caixa com XP, ₽, drops e shinies, e a caça continua. Gasta bem menos do computador. Clique de novo para voltar. |
 | **⇄ Eco** | Um clique numa conta se repete nas outras que estão à vista, no mesmo botão. O que você digita nunca é repetido. Só funciona dentro do jogo: nunca em telas de login. |
 | **Menos animações** | Corta as animações que ficam rodando sem parar. Deixe ligado em computador mais fraco. |
-| **📺 Lives** | Abre a janela das lives: os **streamers parceiros** ao vivo na Twitch e na Kick, até 2 lives por conta, a fila e o bônus. O número vermelho é quantos estão ao vivo agora (atualiza a cada 2 min). |
+| **📺 Lives** | Abre a janela das lives: os **streamers parceiros** ao vivo na Twitch e na Kick, até 2 lives da Twitch e 2 da Kick por conta, a fila e o bônus. O número vermelho é quantos estão ao vivo agora (atualiza a cada 2 min). |
 | **🧩 Scripts** | Os userscripts (`.user.js`, o mesmo formato do Tampermonkey) das 4 contas. O **pokeAFK Tools** já vem instalado. Veja [Scripts](#scripts-pokeafk-tools). |
 | **Tela cheia** | F11 no Windows, ⌃⌘F no Mac. |
 
@@ -137,7 +137,7 @@ comandos do script naquela conta.
 ## Bônus das lives
 
 O pokeAFK dá bônus de **XP**, **Drops** ou **Captura** para quem assiste aos streamers parceiros. Cada conta pode ter **2 lives
-tocando** ao mesmo tempo:
+da Twitch e 2 da Kick tocando** ao mesmo tempo:
 
 1. Em cada conta, vincule a Twitch e/ou a Kick pelo **painel de lives do próprio jogo**.
 2. No deck, clique em **📺 Lives** e escolha a conta, em cima.
@@ -145,8 +145,8 @@ tocando** ao mesmo tempo:
 4. Na primeira vez, clique em **Página** e entre na Twitch/Kick com a conta vinculada no jogo (fica salvo). Clique de novo em
    **Só o vídeo** para voltar.
 
-**Fila:** com o **+**, ponha os parceiros na fila e ordene com ▲ e ▼. Nas contas com a fila ligada, as 2 primeiras que
-estiverem no ar ficam tocando, e o deck troca sozinho quando uma sai do ar. A fila funciona enquanto as lives estão abertas.
+**Fila:** com o **+**, ponha os parceiros na fila e ordene com ▲ e ▼. Nas contas com a fila ligada, ficam tocando
+as 2 primeiras no ar da Twitch e as 2 primeiras da Kick, e o deck troca sozinho quando uma sai do ar. A fila funciona enquanto as lives estão abertas.
 
 **Para gastar menos do computador:**
 - Deixe a **Economia** ligada: menor qualidade e só o vídeo.

@@ -1,4 +1,4 @@
-// A janela de Lives: até 2 lives por conta, tocando de verdade com o login da Twitch/Kick daquela conta (o mesmo
+// A janela de Lives: até 2 lives da Twitch e 2 da Kick por conta, tocando de verdade com o login da Twitch/Kick daquela conta (o mesmo
 // perfil da conta: persist:contaN). Só a conta escolhida aparece; as outras seguem tocando escondidas, sem desenhar.
 //
 // O consumo: uma live aberta "crua" chega a 26 processos, quase todos de quadros invisíveis de empresas de rastreamento
@@ -9,7 +9,13 @@ const { BaseWindow, WebContentsView, Notification, dialog, ipcMain, screen, shel
 const lives = require('./lives');
 const bonus = require('./bonus');
 
-const PER_ACCOUNT = 2; // a Twitch só conta pontos em 2 lives ao mesmo tempo por conta
+const SITES = ['twitch', 'kick'];
+const PER_SITE = 2; // a Twitch só conta pontos em 2 lives ao mesmo tempo por conta; na Kick, o mesmo número
+const PER_ACCOUNT = SITES.length * PER_SITE;
+/** Os quadros de cada site numa conta: Twitch em cima (0 e 1), Kick embaixo (2 e 3). */
+const placesOf = (platform) => Array.from({ length: PER_SITE }, (_, n) => SITES.indexOf(platform) * PER_SITE + n);
+// O JavaScript das páginas das lives em modo econômico de memória. Vale só para os processos delas, não para o jogo.
+const LEAN = ['--js-flags=--optimize-for-size --max-semi-space-size=2'];
 const WORLD = 1207;    // mundo isolado dos scripts do deck na página da live
 const WATCH_HOSTS = ['twitch.tv', 'kick.com'];
 // Quadros (iframes) que a página da live pode abrir com a economia ligada: os dela, os do login e os anúncios.
@@ -24,7 +30,11 @@ const ECO_CSS = {
     .right-column, .right-column *, .top-nav, .top-nav * { visibility: hidden !important; }
     .side-nav, .channel-root__info, .chat-scrollable-area__message-container { display: none !important; }
     *, *::before, *::after { animation: none !important; transition: none !important; }`,
-  kick: '*, *::before, *::after { animation: none !important; transition: none !important; }',
+  kick: `
+    #injected-channel-player { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important;
+      max-height: none !important; z-index: 9000 !important; }
+    #channel-chatroom, #sidebar-wrapper, nav, aside, #onetrust-consent-sdk { display: none !important; }
+    *, *::before, *::after { animation: none !important; transition: none !important; }`,
 };
 const WARM = { width: 480, height: 300 };
 const TICK = 20000;
@@ -42,7 +52,7 @@ const within = (p, ms) => Promise.race([p.catch(() => null), new Promise((r) => 
 
 function createLiveCenter({ cfg, save, accounts: N, icon, isGoogleLogin, googleBlocked, refresh, changed }) {
   const L = cfg.lives;
-  /** slots[conta][0|1] = { platform, login, view, page, sound, live, status, points, … } ou null */
+  /** slots[conta][0 a 3] = { platform, login, view, page, sound, live, status, points, … } ou null */
   const slots = Array.from({ length: N }, () => Array(PER_ACCOUNT).fill(null));
   const filtered = new Set(); // sessões que já têm o corte dos quadros
   const blocked = new Map();  // "conta:bônus" → até quando não tentar de novo
@@ -52,7 +62,7 @@ function createLiveCenter({ cfg, save, accounts: N, icon, isGoogleLogin, googleB
   let warmer = null;
   let data = null;      // parceiros e contas, do main.js
   let selected = 0;
-  let rects = [null, null, null]; // os dois quadros e o quadro grande, vindos da interface
+  let rects = Array(PER_ACCOUNT + 1).fill(null); // os quadros e, no fim, o quadro grande, vindos da interface
   let paused = false;
   let ticking = false;
   let loadTimer = null;
@@ -95,7 +105,7 @@ function createLiveCenter({ cfg, save, accounts: N, icon, isGoogleLogin, googleB
     for (const { s, i, k } of all()) {
       if (!alive(s)) continue;
       const mine = i === selected;
-      const r = mine && big >= 0 ? (k === big ? rects[2] : null) : rects[k];
+      const r = mine && big >= 0 ? (k === big ? rects[PER_ACCOUNT] : null) : rects[k];
       // As escondidas guardam o tamanho, mas não são desenhadas: é onde está a maior parte da economia de processador.
       if (r) {
         s.view.setBounds(r);
@@ -168,6 +178,7 @@ function createLiveCenter({ cfg, save, accounts: N, icon, isGoogleLogin, googleB
         nodeIntegration: false,
         // Escondida, a live continua tocando (os pontos só contam com a live tocando).
         backgroundThrottling: false,
+        additionalArguments: L.eco ? LEAN : [],
       },
     });
     view.setBackgroundColor('#000000');
@@ -255,15 +266,16 @@ function createLiveCenter({ cfg, save, accounts: N, icon, isGoogleLogin, googleB
   }
 
   /** A pessoa escolheu uma live para uma conta: a fila dessa conta para, para não trocar o que ela abriu. */
-  function openLive(i, platform, login, at) {
+  function openLive(i, platform, login) {
     if (!lives.streamUrl(platform, login) || off(i)) return;
     L.auto[i] = false;
     save();
     const pair = slots[i];
     const key = `${platform}:${login.toLowerCase()}`;
     if (!pair.some((s) => s && keyOf(s) === key)) {
-      const free = pair.indexOf(null);
-      put(i, at !== undefined ? at : (free >= 0 ? free : PER_ACCOUNT - 1), platform, login);
+      const places = placesOf(platform);
+      const free = places.find((k) => !pair[k]);
+      put(i, free !== undefined ? free : places[PER_SITE - 1], platform, login);
     }
     selected = i;
     openWindow();
@@ -271,12 +283,12 @@ function createLiveCenter({ cfg, save, accounts: N, icon, isGoogleLogin, googleB
     send();
   }
 
-  /** A fila: nas contas com ela ligada, ficam tocando as 2 lives mais altas que estão no ar. */
+  /** A fila: nas contas com ela ligada, ficam tocando as 2 lives mais altas de cada site que estão no ar. */
   function applyQueue() {
     const partners = data && data.partners;
     if (!partners || !win) return;
     const on = new Map(partners.filter((p) => p.live).map((p) => [keyOf(p), p]));
-    const top = L.queue.filter((k) => on.has(k)).slice(0, PER_ACCOUNT);
+    const top = SITES.flatMap((site) => L.queue.filter((k) => on.has(k) && k.startsWith(`${site}:`)).slice(0, PER_SITE));
     for (let i = 0; i < N; i++) {
       if (off(i)) { for (let k = 0; k < PER_ACCOUNT; k++) clear(i, k); continue; }
       if (!L.auto[i]) continue;
@@ -285,7 +297,7 @@ function createLiveCenter({ cfg, save, accounts: N, icon, isGoogleLogin, googleB
       for (const key of top) {
         if (pair.some((s) => s && keyOf(s) === key)) continue;
         const p = on.get(key);
-        put(i, pair.indexOf(null), p.platform, p.login);
+        put(i, placesOf(p.platform).find((k) => !pair[k]), p.platform, p.login);
       }
     }
     layout();
@@ -330,7 +342,7 @@ function createLiveCenter({ cfg, save, accounts: N, icon, isGoogleLogin, googleB
     s.seen.time = r.time;
     if (!s.live) s.status = 'saiu do ar';
     else if (r.gate) s.status = 'confirme a live em Página';
-    else if (s.platform === 'twitch' && r.logged === false) s.status = 'entre na Twitch em Página';
+    else if (r.logged === false) s.status = `entre na ${s.platform === 'twitch' ? 'Twitch' : 'Kick'} em Página`;
     else if (moved) s.status = `tocando${r.height ? ` · ${r.height}p` : ''}`;
     else s.status = 'parada';
     if (s.page) return; // a pessoa está mexendo na página: não recarrega nem volta ao canal
@@ -413,7 +425,7 @@ function createLiveCenter({ cfg, save, accounts: N, icon, isGoogleLogin, googleB
       return;
     }
     win = new BaseWindow({
-      width: 1240, height: 720, ...(L.bounds || {}), minWidth: 900, minHeight: 520,
+      width: 1240, height: 760, ...(L.bounds || {}), minWidth: 900, minHeight: 600,
       title: 'Lives · pokeAFK Deck', backgroundColor: '#111117', autoHideMenuBar: true, icon,
     });
     ui = new WebContentsView({
@@ -465,12 +477,12 @@ function createLiveCenter({ cfg, save, accounts: N, icon, isGoogleLogin, googleB
 
   async function action(m) {
     const i = Number.isInteger(m.i) && m.i >= 0 && m.i < N ? m.i : selected;
-    const k = m.k === 1 ? 1 : 0;
+    const k = Number.isInteger(m.k) && m.k >= 0 && m.k < PER_ACCOUNT ? m.k : 0;
     const s = slots[i][k];
     const key = typeof m.key === 'string' ? m.key.toLowerCase() : '';
     const at = L.queue.indexOf(key);
     switch (m.type) {
-      case 'layout': rects = [rect(m.a), rect(m.b), rect(m.full)]; layout(); return;
+      case 'layout': rects = Array.from({ length: PER_ACCOUNT + 1 }, (_, n) => rect(Array.isArray(m.rects) ? m.rects[n] : null)); layout(); return;
       case 'select': selected = i; layout(); break;
       case 'open': openLive(i, m.platform, String(m.login)); return;
       case 'browser': { const url = lives.streamUrl(m.platform, m.login); if (url) shell.openExternal(url); return; }
