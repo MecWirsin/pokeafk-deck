@@ -58,11 +58,12 @@ Em resumo:
 - **Sem conexão:** página que não carregou é tentada de novo sozinha (15 s, 30 s, 1 min… até 5 min). Página que
   caiu é recarregada.
 - **Barra de baixo:** RAM e CPU do deck e a RAM de cada conta.
-- **📺 Lives:** a lista dos streamers parceiros do pokeAFK na Twitch e na Kick (quem está ao vivo e quantos assistem)
-  e o vínculo da Twitch/Kick de cada conta, como no painel de lives do jogo, atualizada a cada 2 min. **Assistir** abre
-  a live no navegador ou numa janela do deck com a conta escolhida (segue tocando minimizada; anúncios da página não
-  abrem janelas nem o navegador). O deck avisa quando o streamer sai do ar. Ele não abre live, não pega baú e não
-  resgata nada sozinho.
+- **📺 Lives:** uma janela com até 2 lives por conta (Twitch e Kick), tocando de verdade com o login daquela conta. Tem a
+  lista dos parceiros, a fila de prioridade (as 2 primeiras no ar ficam tocando), som, página inteira e pausar tudo. Só a
+  conta escolhida é desenhada. **Economia** (ligada de fábrica): 160p, só o vídeo, sem os quadros de rastreamento da página
+  (uma live crua abre até 26 processos) e as 2 lives da conta num processo só. Os anúncios em vídeo continuam.
+  **Baú e resgate automáticos** (só Twitch, desligados de fábrica, com aviso do risco de punição): o deck clica no baú e
+  resgata os bônus do pokeAFK pelo título e pelo preço exatos. Não há espectador falso: sem live tocando, não há ponto.
 - **🧩 Scripts:** userscripts (`.user.js`, o formato do Tampermonkey), como o pokeAFK Tools, sem extensão. Rodam nas
   contas pelo preload, num mundo isolado; as funções `GM_*` são do deck: o armazenamento é um só para as 4 contas
   (arquivo na pasta `scripts` dos dados), o `GM_xmlhttpRequest` só fala com os sites do `@connect`, os comandos do
@@ -113,7 +114,9 @@ e o `.dmg` sozinho a cada tag `v*` (por exemplo `git tag v0.1.0 && git push --ta
 | `src/main.js` | A janela, as 4 contas, os menus, o zoom, o eco e a memória |
 | `src/config.js` | O `deck.json` |
 | `src/echo.js`, `src/preload-game.js` | O eco de cliques |
-| `src/lives.js`, `src/lives/`, `src/preload-lives.js` | A janela de Lives dos parceiros |
+| `src/lives.js` | A lista dos parceiros e os vínculos, lidos do jogo |
+| `src/livecenter.js`, `src/lives/`, `src/preload-lives.js`, `src/preload-slot.js` | A janela de Lives, a fila e a economia |
+| `src/bonus.js` | O baú e o resgate: preços, regras e os cliques na página |
 | `src/updater.js` | A atualização sozinha (Windows e Mac) |
 | `src/vote.js` | A janela de voto no TopIdle de cada conta (Windows e Mac) |
 | `src/userscripts.js`, `src/scripts/`, `src/preload-scripts.js` | Os userscripts e a tela 🧩 Scripts (o executor fica no `src/preload-game.js`) |

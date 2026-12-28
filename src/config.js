@@ -24,6 +24,28 @@ function defaults() {
     reduceMotion: true,
     windowBounds: null,
     maximized: true,
+    lives: cleanLives({}),
+  };
+}
+
+/** A janela de Lives: a fila, a economia e o bônus automático (desligado de fábrica). */
+function cleanLives(raw) {
+  const r = raw && typeof raw === 'object' ? raw : {};
+  const per = (list, fn) => Array.from({ length: ACCOUNTS }, (_, i) => fn(Array.isArray(list) ? list[i] : undefined));
+  const kinds = (o, fn) => Object.fromEntries(['xp', 'loot', 'capture'].map((k) => [k, fn(o && o[k])]));
+  const b = r.bounds;
+  return {
+    eco: r.eco !== false,
+    queue: Array.isArray(r.queue)
+      ? [...new Set(r.queue.filter((x) => typeof x === 'string' && /^(twitch|kick):[a-z0-9_][a-z0-9_.-]{0,39}$/.test(x)))].slice(0, 100) : [],
+    auto: per(r.auto, Boolean),
+    chest: r.chest === true,
+    redeem: r.redeem === true,
+    accepted: r.accepted === true,
+    rules: per(r.rules, (o) => kinds(o, (h) => ([1, 3, 5, 10].includes(h) ? h : 0))),
+    until: per(r.until, (o) => kinds(o, (t) => (Number.isFinite(t) ? t : 0))),
+    log: Array.isArray(r.log) ? r.log.filter((x) => x && Number.isFinite(x.at) && typeof x.text === 'string').slice(0, 100) : [],
+    bounds: b && [b.x, b.y, b.width, b.height].every(Number.isFinite) ? b : null,
   };
 }
 
@@ -56,6 +78,7 @@ function load(file) {
   cfg.maximized = cfg.maximized !== false;
   const b = cfg.windowBounds;
   cfg.windowBounds = b && [b.x, b.y, b.width, b.height].every(Number.isFinite) ? b : null;
+  cfg.lives = cleanLives(raw.lives);
   return cfg;
 }
 

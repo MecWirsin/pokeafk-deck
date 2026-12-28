@@ -1,0 +1,535 @@
+// A janela de Lives: até 2 lives por conta, tocando de verdade com o login da Twitch/Kick daquela conta (o mesmo
+// perfil da conta: persist:contaN). Só a conta escolhida aparece; as outras seguem tocando escondidas, sem desenhar.
+//
+// O consumo: uma live aberta "crua" chega a 26 processos, quase todos de quadros invisíveis de empresas de rastreamento
+// que a página carrega. Com a economia ligada, o deck corta esses quadros, põe a menor qualidade, mostra só o vídeo e
+// devolve memória de tempos em tempos. O vídeo, os anúncios em vídeo e a contagem da Twitch ficam como são.
+const path = require('path');
+const { BaseWindow, WebContentsView, Notification, dialog, ipcMain, screen, shell } = require('electron');
+const lives = require('./lives');
+const bonus = require('./bonus');
+
+const PER_ACCOUNT = 2; // a Twitch só conta pontos em 2 lives ao mesmo tempo por conta
+const WORLD = 1207;    // mundo isolado dos scripts do deck na página da live
+const WATCH_HOSTS = ['twitch.tv', 'kick.com'];
+// Quadros (iframes) que a página da live pode abrir com a economia ligada: os dela, os do login e os anúncios.
+const FRAME_HOSTS = [
+  'twitch.tv', 'ttvnw.net', 'jtvnw.net', 'twitchcdn.net', 'live-video.net', 'kick.com', 'amazon-adsystem.com',
+  'arkoselabs.com', 'hcaptcha.com', 'cloudflare.com', 'recaptcha.net',
+];
+const ECO_CSS = {
+  twitch: `
+    .persistent-player, .video-player { position: fixed !important; inset: 0 !important; width: 100vw !important;
+      height: 100vh !important; max-height: none !important; z-index: 9000 !important; transform: none !important; }
+    .right-column, .right-column *, .top-nav, .top-nav * { visibility: hidden !important; }
+    .side-nav, .channel-root__info, .chat-scrollable-area__message-container { display: none !important; }
+    *, *::before, *::after { animation: none !important; transition: none !important; }`,
+  kick: '*, *::before, *::after { animation: none !important; transition: none !important; }',
+};
+const WARM = { width: 480, height: 300 };
+const TICK = 20000;
+const LOAD_GAP = 4000; // uma live por vez, para abrir várias não travar o computador
+
+const under = (url, hosts) => {
+  try {
+    const host = new URL(url).hostname;
+    return hosts.some((h) => host === h || host.endsWith('.' + h));
+  } catch {
+    return false;
+  }
+};
+const within = (p, ms) => Promise.race([p.catch(() => null), new Promise((r) => { setTimeout(() => r(null), ms); })]);
+
+function createLiveCenter({ cfg, save, accounts: N, icon, isGoogleLogin, googleBlocked, refresh, changed }) {
+  const L = cfg.lives;
+  /** slots[conta][0|1] = { platform, login, view, page, sound, live, status, points, … } ou null */
+  const slots = Array.from({ length: N }, () => Array(PER_ACCOUNT).fill(null));
+  const filtered = new Set(); // sessões que já têm o corte dos quadros
+  const blocked = new Map();  // "conta:bônus" → até quando não tentar de novo
+  const doubtful = new Map(); // "conta:bônus" → resgates seguidos sem confirmação
+  let win = null;
+  let ui = null;
+  let warmer = null;
+  let data = null;      // parceiros e contas, do main.js
+  let selected = 0;
+  let rects = [null, null, null]; // os dois quadros e o quadro grande, vindos da interface
+  let paused = false;
+  let ticking = false;
+  let loadTimer = null;
+  const loadQueue = [];
+
+  const alive = (s) => !!(s && s.view && !s.view.webContents.isDestroyed());
+  const all = () => slots.flatMap((pair, i) => pair.map((s, k) => ({ s, i, k })).filter((x) => x.s));
+  const keyOf = (s) => `${s.platform}:${s.login.toLowerCase()}`;
+  const off = (i) => !!cfg.off[i];
+
+  // -------------------------------------------------------------- interface
+
+  function send() {
+    changed();
+    if (!ui || ui.webContents.isDestroyed()) return;
+    ui.webContents.send('lives:data', {
+      ...(data || { loading: true }),
+      selected, paused,
+      names: cfg.names,
+      off: cfg.off,
+      eco: L.eco, queue: L.queue, auto: L.auto, chest: L.chest, redeem: L.redeem, rules: L.rules, until: L.until, log: L.log,
+      slots: slots.map((pair) => pair.map((s) => s && {
+        platform: s.platform, login: s.login, page: s.page, sound: s.sound, live: s.live, status: s.status, points: s.points,
+      })),
+    });
+  }
+
+  function log(i, text) {
+    L.log.unshift({ at: Date.now(), who: i === null ? '' : cfg.names[i], text });
+    L.log.length = Math.min(L.log.length, 100);
+    save();
+  }
+
+  function layout() {
+    if (!win || win.isDestroyed()) return;
+    const [w, h] = win.getContentSize();
+    ui.setBounds({ x: 0, y: 0, width: w, height: h });
+    const shown = win.isVisible() && !win.isMinimized();
+    const big = slots[selected].findIndex((s) => s && s.page);
+    for (const { s, i, k } of all()) {
+      if (!alive(s)) continue;
+      const mine = i === selected;
+      const r = mine && big >= 0 ? (k === big ? rects[2] : null) : rects[k];
+      // As escondidas guardam o tamanho, mas não são desenhadas: é onde está a maior parte da economia de processador.
+      if (r) {
+        s.view.setBounds(r);
+        // O zoom é um só por site em cada conta: a página da Twitch precisa "ver" uma janela larga para ter o chat,
+        // que é onde ficam os pontos e o baú.
+        s.view.webContents.setZoomFactor(Math.min(1, Math.max(0.25, r.width / (mine && big >= 0 ? 1000 : 1250))));
+      }
+      // Uma página que nunca apareceu não toca. Até o vídeo começar, a live escondida deixa 2 pontinhos à vista no
+      // canto da janela; depois some de vez e segue tocando.
+      const front = shown && mine && !!r;
+      const nursery = !shown && !s.warm;
+      host(s, nursery ? warmWindow() : win);
+      if (!front && !s.warm) {
+        const size = r || rects[k] || WARM;
+        s.view.setBounds({ x: nursery ? 0 : w - 2, y: nursery ? 0 : h - 2, width: size.width, height: size.height });
+      }
+      s.view.setVisible(front || !s.warm);
+    }
+    if (warmer && !all().some(({ s }) => alive(s) && s.host === warmer)) { warmer.destroy(); warmer = null; }
+  }
+
+  /** Com a janela escondida ou minimizada, a live nova começa nesta janelinha de 2 pontos, no canto da tela. */
+  function warmWindow() {
+    if (warmer && !warmer.isDestroyed()) return warmer;
+    const a = screen.getPrimaryDisplay().workArea;
+    warmer = new BaseWindow({
+      x: a.x + a.width - 2, y: a.y + a.height - 2, width: 2, height: 2, minWidth: 1, minHeight: 1, show: false, frame: false,
+      resizable: false, focusable: false, skipTaskbar: true, alwaysOnTop: true, hasShadow: false, backgroundColor: '#111117',
+    });
+    warmer.showInactive();
+    return warmer;
+  }
+
+  function host(s, to) {
+    if (s.host === to) return;
+    if (s.host && !s.host.isDestroyed()) s.host.contentView.removeChildView(s.view);
+    to.contentView.addChildView(s.view);
+    s.host = to;
+  }
+
+  // -------------------------------------------------------------- as lives
+
+  function filterSession(ses) {
+    if (filtered.has(ses)) return;
+    filtered.add(ses);
+    // Só vê pedidos de iframe, e só corta os das lives: o jogo, na mesma sessão, não é afetado.
+    ses.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'], types: ['subFrame'] }, (d, cb) => {
+      const mine = L.eco && all().some(({ s }) => alive(s) && s.view.webContents.id === d.webContentsId);
+      cb({ cancel: mine && !under(d.url, FRAME_HOSTS) && !isGoogleLogin(d.url) });
+    });
+  }
+
+  async function dress(s) {
+    if (!alive(s)) return;
+    const wc = s.view.webContents;
+    const want = L.eco && !s.page;
+    if (s.css) { const k = s.css; s.css = null; await wc.removeInsertedCSS(k).catch(() => {}); }
+    if (want && alive(s)) s.css = await wc.insertCSS(ECO_CSS[s.platform]).catch(() => null);
+  }
+
+  function load(i, k) {
+    const s = slots[i][k];
+    if (!s || s.view || paused || !win) return;
+    const view = new WebContentsView({
+      webPreferences: {
+        partition: `persist:conta${i + 1}`,
+        preload: path.join(__dirname, 'preload-slot.js'),
+        contextIsolation: true,
+        sandbox: true,
+        nodeIntegration: false,
+        // Escondida, a live continua tocando (os pontos só contam com a live tocando).
+        backgroundThrottling: false,
+      },
+    });
+    view.setBackgroundColor('#000000');
+    view.setVisible(false);
+    view.setBounds(rects[k] || { x: 0, y: 0, ...WARM });
+    s.view = view;
+    s.status = 'carregando';
+    s.seen = { time: -1, still: 0 };
+    s.warm = false;
+    s.openedAt = Date.now();
+    s.host = null; // o layout põe na janela certa
+    const wc = view.webContents;
+    filterSession(wc.session);
+    wc.setAudioMuted(!s.sound);
+    // Os anúncios tentam abrir janelas e redirecionar: nada disso sai daqui. Só a Twitch/Kick abre (o login delas).
+    wc.setWindowOpenHandler(({ url: to }) => {
+      if (isGoogleLogin(to)) { googleBlocked(i); return { action: 'deny' }; }
+      if (under(to, WATCH_HOSTS)) return { action: 'allow', overrideBrowserWindowOptions: { width: 520, height: 720, autoHideMenuBar: true, backgroundColor: '#111117' } };
+      return { action: 'deny' };
+    });
+    const stay = (e, to, main) => {
+      if (main === false) return;
+      if (isGoogleLogin(to)) { e.preventDefault(); googleBlocked(i); return; }
+      if (!under(to, WATCH_HOSTS)) e.preventDefault();
+    };
+    wc.on('will-navigate', (e, to) => stay(e, to, true));
+    wc.on('will-redirect', (e, to, _in, main) => stay(e, to, main));
+    wc.on('dom-ready', () => { s.css = null; dress(s); });
+    wc.on('did-finish-load', () => { layout(); setTimeout(() => trim(s), 45000); });
+    wc.on('did-fail-load', (_e, code, _d, _u, main) => {
+      if (!main || code === -3) return;
+      s.status = 'sem conexão';
+      send();
+    });
+    wc.on('render-process-gone', () => { if (s.view === view) { drop(s); s.status = 'a página caiu, abrindo de novo'; enqueue(i, k); send(); } });
+    wc.loadURL(lives.streamUrl(s.platform, s.login)).catch(() => {});
+    layout();
+    send();
+  }
+
+  function enqueue(i, k) {
+    if (!loadQueue.some(([a, b]) => a === i && b === k)) loadQueue.push([i, k]);
+    if (loadTimer) return;
+    const next = () => {
+      const job = loadQueue.shift();
+      if (!job) { loadTimer = null; return; }
+      loadTimer = setTimeout(next, LOAD_GAP);
+      load(...job);
+    };
+    next();
+  }
+
+  function drop(s) {
+    const view = s && s.view;
+    if (!view) return;
+    s.view = null;
+    s.css = null;
+    try { s.host.contentView.removeChildView(view); } catch { /* janela fechando */ }
+    s.host = null;
+    if (!view.webContents.isDestroyed()) view.webContents.close();
+  }
+
+  function put(i, k, platform, login) {
+    drop(slots[i][k]);
+    slots[i][k] = { platform, login, view: null, page: false, sound: false, live: true, status: paused ? 'pausada' : 'na fila para abrir', points: null };
+    if (!paused) enqueue(i, k);
+  }
+
+  function clear(i, k) {
+    drop(slots[i][k]);
+    slots[i][k] = null;
+  }
+
+  /** Devolve a memória que a página da live já não usa (a Twitch segura bastante). */
+  async function trim(s) {
+    if (!L.eco || !alive(s)) return;
+    const d = s.view.webContents.debugger;
+    if (d.isAttached()) return;
+    try {
+      d.attach('1.3');
+      await d.sendCommand('Memory.simulatePressureNotification', { level: 'critical' });
+    } catch { /* sem isso, só gasta um pouco mais */ } finally {
+      try { d.detach(); } catch { /* já soltou */ }
+    }
+  }
+
+  /** A pessoa escolheu uma live para uma conta: a fila dessa conta para, para não trocar o que ela abriu. */
+  function openLive(i, platform, login, at) {
+    if (!lives.streamUrl(platform, login) || off(i)) return;
+    L.auto[i] = false;
+    save();
+    const pair = slots[i];
+    const key = `${platform}:${login.toLowerCase()}`;
+    if (!pair.some((s) => s && keyOf(s) === key)) {
+      const free = pair.indexOf(null);
+      put(i, at !== undefined ? at : (free >= 0 ? free : PER_ACCOUNT - 1), platform, login);
+    }
+    selected = i;
+    openWindow();
+    layout();
+    send();
+  }
+
+  /** A fila: nas contas com ela ligada, ficam tocando as 2 lives mais altas que estão no ar. */
+  function applyQueue() {
+    const partners = data && data.partners;
+    if (!partners || !win) return;
+    const on = new Map(partners.filter((p) => p.live).map((p) => [keyOf(p), p]));
+    const top = L.queue.filter((k) => on.has(k)).slice(0, PER_ACCOUNT);
+    for (let i = 0; i < N; i++) {
+      if (off(i)) { for (let k = 0; k < PER_ACCOUNT; k++) clear(i, k); continue; }
+      if (!L.auto[i]) continue;
+      const pair = slots[i];
+      for (let k = 0; k < PER_ACCOUNT; k++) if (pair[k] && !top.includes(keyOf(pair[k]))) clear(i, k);
+      for (const key of top) {
+        if (pair.some((s) => s && keyOf(s) === key)) continue;
+        const p = on.get(key);
+        put(i, pair.indexOf(null), p.platform, p.login);
+      }
+    }
+    layout();
+  }
+
+  function onData(d) {
+    data = d;
+    if (d.partners && !d.loading) {
+      const on = new Set(d.partners.filter((p) => p.live).map(keyOf));
+      for (const { s, i } of all()) {
+        const live = on.has(keyOf(s));
+        if (live === s.live) continue;
+        s.live = live;
+        if (!live) {
+          s.status = 'saiu do ar';
+          log(i, `${s.login} saiu do ar`);
+          if (!L.auto[i] && Notification.isSupported()) {
+            const n = new Notification({ title: `${s.login} saiu do ar`, body: `A live que a ${cfg.names[i]} estava assistindo acabou. Escolha outra em 📺 Lives.` });
+            n.on('click', openWindow);
+            n.show();
+          }
+        }
+      }
+      applyQueue();
+    }
+    send();
+  }
+
+  // -------------------------------------------------------------- vigia, baú e resgate
+
+  const run = (s, code, ms) => within(s.view.webContents.executeJavaScriptInIsolatedWorld(WORLD, [{ code }]), ms);
+
+  async function watch(i, s) {
+    const r = await run(s, bonus.pollScript(L.chest && s.platform === 'twitch' && s.live), 8000);
+    if (!r || !alive(s)) return;
+    if (r.chest) log(i, `baú coletado em ${s.login}`);
+    s.points = bonus.parseBalance(r.balance);
+    s.logged = r.logged;
+    const moved = r.playing && r.time !== s.seen.time;
+    s.seen.still = moved ? 0 : s.seen.still + 1;
+    if (moved && s.seen.time > 0 && !s.warm) { s.warm = true; layout(); }
+    s.seen.time = r.time;
+    if (!s.live) s.status = 'saiu do ar';
+    else if (r.gate) s.status = 'confirme a live em Página';
+    else if (s.platform === 'twitch' && r.logged === false) s.status = 'entre na Twitch em Página';
+    else if (moved) s.status = `tocando${r.height ? ` · ${r.height}p` : ''}`;
+    else s.status = 'parada';
+    if (s.page) return; // a pessoa está mexendo na página: não recarrega nem volta ao canal
+    // Numa raid, a Twitch leva para outro canal: volta para o escolhido.
+    const away = r.path.split('/')[1].toLowerCase() !== s.login.toLowerCase();
+    const stuck = s.live && !r.gate && s.seen.still >= 4;
+    if ((away || stuck) && Date.now() - (s.reloadedAt || s.openedAt) > 5 * 60000) {
+      s.reloadedAt = Date.now();
+      s.seen.still = 0;
+      s.view.webContents.loadURL(lives.streamUrl(s.platform, s.login)).catch(() => {});
+    }
+  }
+
+  async function redeem(i) {
+    const acc = data && data.accounts && data.accounts[i];
+    if (!acc || acc.state !== 'ok' || !acc.links.twitch) return; // sem vínculo no jogo, o bônus não chegaria
+    for (const s of slots[i]) {
+      if (!alive(s) || s.platform !== 'twitch' || !s.live || s.page || s.logged !== true) continue;
+      const now = Date.now();
+      const id = (kind) => `${i}:${kind}`;
+      const job = bonus.nextRedeem({
+        rules: L.rules[i], until: L.until[i], balance: s.points, now,
+        blocked: (kind) => (blocked.get(id(kind)) || 0) > now,
+      });
+      if (!job) continue;
+      const label = `+10% ${bonus.NAMES[job.kind]} por ${job.hours}h em ${s.login}`;
+      const r = (await run(s, bonus.redeemScript(job.title, job.cost), 40000)) || { state: 'sem-confirmacao' };
+      const key = id(job.kind);
+      if (r.state === 'ok') {
+        L.until[i][job.kind] = Math.max(now, L.until[i][job.kind]) + job.hours * 3600000;
+        doubtful.delete(key);
+      } else if (r.state === 'sem-confirmacao') {
+        // Pode ter dado certo: espera, e na segunda dúvida para, para não gastar pontos à toa.
+        const n = (doubtful.get(key) || 0) + 1;
+        doubtful.set(key, n);
+        blocked.set(key, n >= 2 ? Infinity : now + 3600000);
+      } else {
+        blocked.set(key, now + 15 * 60000);
+      }
+      log(i, `${label}: ${bonus.REDEEM_TEXT[r.state] || r.state}`);
+      return; // um resgate por vez em cada conta
+    }
+  }
+
+  async function tick() {
+    if (ticking || paused) return;
+    ticking = true;
+    try {
+      for (const { s, i } of all()) if (alive(s) && s.status !== 'carregando' || (alive(s) && Date.now() - s.openedAt > 12000)) await watch(i, s);
+      if (L.redeem) for (let i = 0; i < N; i++) await redeem(i);
+    } finally {
+      ticking = false;
+      send();
+    }
+  }
+  const timers = [setInterval(tick, TICK), setInterval(async () => { for (const { s } of all()) await trim(s); }, 10 * 60000)];
+
+  /** Baú e resgate automáticos: na primeira vez, a pessoa confirma que entendeu o risco. */
+  async function accept() {
+    if (L.accepted) return true;
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'warning', title: 'Baú e resgate automáticos', buttons: ['Entendi, ligar', 'Cancelar'], defaultId: 1, cancelId: 1,
+      message: 'O deck vai clicar no baú e nas recompensas por você.',
+      detail: 'Isso é automação, e a Twitch pode punir a conta por isso, até com banimento. A live toca de verdade, mas o '
+        + 'risco existe e é seu.\n\nO resgate gasta os pontos do canal. Ele só escolhe as recompensas do pokeAFK, pelo nome '
+        + 'e pelo preço, e só quando falta menos de 1 hora do bônus anterior feito pelo deck.',
+    });
+    L.accepted = response === 0;
+    save();
+    return L.accepted;
+  }
+
+  // -------------------------------------------------------------- janela
+
+  function openWindow() {
+    if (win && !win.isDestroyed()) {
+      if (win.isMinimized()) win.restore();
+      win.show();
+      win.focus();
+      return;
+    }
+    win = new BaseWindow({
+      width: 1240, height: 720, ...(L.bounds || {}), minWidth: 900, minHeight: 520,
+      title: 'Lives · pokeAFK Deck', backgroundColor: '#111117', autoHideMenuBar: true, icon,
+    });
+    ui = new WebContentsView({
+      webPreferences: { preload: path.join(__dirname, 'preload-lives.js'), contextIsolation: true, sandbox: true, nodeIntegration: false },
+    });
+    ui.setBackgroundColor('#111117');
+    win.contentView.addChildView(ui);
+    ui.webContents.loadFile(path.join(__dirname, 'lives', 'index.html'));
+    ui.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    ui.webContents.on('will-navigate', (e) => e.preventDefault());
+    for (const ev of ['resize', 'minimize', 'restore', 'show', 'hide']) win.on(ev, layout);
+    win.on('close', (e) => {
+      if (!win.isMinimized()) { L.bounds = win.getBounds(); save(); }
+      if (!all().length || paused) return;
+      const r = dialog.showMessageBoxSync(win, {
+        type: 'question', title: 'Lives', buttons: ['Deixar tocando', 'Fechar as lives', 'Cancelar'], defaultId: 0, cancelId: 2,
+        message: 'Tem lives abertas nas contas.',
+        detail: 'Deixar tocando esconde esta janela e gasta menos. Para voltar, clique em 📺 Lives no deck.',
+      });
+      if (r === 1) return;
+      e.preventDefault();
+      if (r === 0) win.hide();
+    });
+    win.on('closed', () => {
+      // Fechar a janela não fecha as páginas de dentro dela: sem isto, as lives seguiriam na memória.
+      for (const { s, i, k } of all()) { if (alive(s)) s.view.webContents.close(); slots[i][k] = null; }
+      if (!ui.webContents.isDestroyed()) ui.webContents.close();
+      loadQueue.length = 0;
+      if (warmer && !warmer.isDestroyed()) warmer.destroy();
+      warmer = null;
+      win = null;
+      ui = null;
+      changed();
+    });
+    layout();
+    if (data) applyQueue();
+  }
+
+  function setPaused(on) {
+    paused = on;
+    for (const { s, i, k } of all()) {
+      if (on) { drop(s); s.page = false; s.status = 'pausada'; } else enqueue(i, k);
+    }
+    if (on) loadQueue.length = 0;
+  }
+
+  const rect = (r) => (r && [r.x, r.y, r.width, r.height].every(Number.isFinite) && r.width > 40 && r.height > 40
+    ? { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) } : null);
+
+  async function action(m) {
+    const i = Number.isInteger(m.i) && m.i >= 0 && m.i < N ? m.i : selected;
+    const k = m.k === 1 ? 1 : 0;
+    const s = slots[i][k];
+    const key = typeof m.key === 'string' ? m.key.toLowerCase() : '';
+    const at = L.queue.indexOf(key);
+    switch (m.type) {
+      case 'layout': rects = [rect(m.a), rect(m.b), rect(m.full)]; layout(); return;
+      case 'select': selected = i; layout(); break;
+      case 'open': openLive(i, m.platform, String(m.login)); return;
+      case 'browser': { const url = lives.streamUrl(m.platform, m.login); if (url) shell.openExternal(url); return; }
+      case 'close': L.auto[i] = false; clear(i, k); layout(); break;
+      case 'reload': if (s) { drop(s); s.status = 'na fila para abrir'; enqueue(i, k); } break;
+      case 'sound': if (s) { s.sound = !s.sound; if (alive(s)) s.view.webContents.setAudioMuted(!s.sound); } break;
+      case 'page':
+        if (!s) return;
+        slots[i].forEach((x) => { if (x) x.page = x === s && !s.page; });
+        slots[i].forEach(dress);
+        layout();
+        break;
+      case 'pause': setPaused(!paused); break;
+      case 'eco':
+        L.eco = !L.eco;
+        for (const x of all()) if (x.s.view) { drop(x.s); x.s.status = 'na fila para abrir'; enqueue(x.i, x.k); }
+        break;
+      case 'queue-add': {
+        const [platform, login] = key.split(':');
+        if (at < 0 && lives.streamUrl(platform, login)) L.queue.push(key);
+        applyQueue();
+        break;
+      }
+      case 'queue-remove': if (at >= 0) L.queue.splice(at, 1); applyQueue(); break;
+      case 'queue-move': {
+        const to = at + (m.up ? -1 : 1);
+        if (at < 0 || to < 0 || to >= L.queue.length) return;
+        [L.queue[at], L.queue[to]] = [L.queue[to], L.queue[at]];
+        applyQueue();
+        break;
+      }
+      case 'auto': L.auto[i] = !L.auto[i]; applyQueue(); break;
+      case 'chest': if (L.chest || await accept()) L.chest = !L.chest; break;
+      case 'redeem': if (L.redeem || await accept()) L.redeem = !L.redeem; break;
+      case 'rule':
+        if (!bonus.KINDS.includes(m.kind)) return;
+        L.rules[i][m.kind] = bonus.HOURS.includes(m.hours) ? m.hours : 0;
+        blocked.delete(`${i}:${m.kind}`);
+        doubtful.delete(`${i}:${m.kind}`);
+        break;
+      default: return;
+    }
+    save();
+    send();
+  }
+
+  const fromUi = (e) => ui && !ui.webContents.isDestroyed() && e.sender === ui.webContents;
+  ipcMain.on('lives:action', (e, m) => { if (fromUi(e) && m && typeof m === 'object') action(m); });
+  ipcMain.on('slot:eco', (e) => { e.returnValue = !!(L.eco && all().some(({ s }) => alive(s) && s.view.webContents === e.sender)); });
+
+  return {
+    open: () => { openWindow(); refresh(); },
+    onData,
+    send,
+    fromUi,
+    /** Uma conta foi desligada: as lives dela fecham junto. */
+    accountsChanged: () => { applyQueue(); send(); },
+    destroy: () => { timers.forEach(clearInterval); clearTimeout(loadTimer); if (win && !win.isDestroyed()) { if (!win.isMinimized()) L.bounds = win.getBounds(); win.destroy(); } },
+  };
+}
+
+module.exports = { createLiveCenter };

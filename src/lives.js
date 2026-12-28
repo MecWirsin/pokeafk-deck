@@ -1,7 +1,6 @@
 // Lives dos streamers parceiros do pokeAFK (Twitch e Kick), só para ver.
 // O deck lê o que o próprio jogo mostra no painel dele de lives: quem está ao vivo, quantas pessoas assistem e quais
-// contas têm a Twitch e a Kick vinculadas. Assistir e resgatar o bônus é com a pessoa, na live, no navegador.
-// O deck não assiste, não pega baú e não resgata nada sozinho: isso vai contra as regras da Twitch e da Kick.
+// contas têm a Twitch e a Kick vinculadas. As lives em si tocam na janela do livecenter.js.
 
 const PLATFORMS = ['twitch', 'kick'];
 const LOGIN = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,39}$/;

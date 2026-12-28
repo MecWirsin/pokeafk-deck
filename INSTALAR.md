@@ -94,7 +94,7 @@ Depois abra o app de novo.
   fecha o app.
 - **Avisos das lives:** quando o streamer sai do ar, o Mac pode perguntar se o pokeAFK Deck pode mostrar
   notificações. Clique em **Permitir**. Se negou sem querer: **Ajustes do Sistema → Notificações → pokeAFK Deck**.
-- **Live minimizada:** minimize a janela da live com o botão amarelo (ela vai para o Dock) e ela continua tocando.
+- **Lives minimizadas:** minimize a janela de Lives com o botão amarelo (ela vai para o Dock) e elas continuam tocando.
 - **Pasta dos dados:** fica em `~/Library/Application Support/pokeAFK Deck` (o botão **Pasta dos dados** abre no
   Finder).
 
@@ -124,7 +124,7 @@ Depois abra o app de novo.
 | **⚡ ULTRA** | Liga o modo **Ultra economia** do jogo em todas as contas: o jogo sai da tela, fica só a caixa com XP, ₽, drops e shinies, e a caça continua. Gasta bem menos do computador. Clique de novo para voltar. |
 | **⇄ Eco** | Um clique numa conta se repete nas outras que estão à vista, no mesmo botão. O que você digita nunca é repetido. Só funciona dentro do jogo: nunca em telas de login. |
 | **Menos animações** | Corta as animações que ficam rodando sem parar. Deixe ligado em computador mais fraco. |
-| **📺 Lives** | Abre a lista dos **streamers parceiros** do pokeAFK na Twitch e na Kick: quem está ao vivo, quantas pessoas assistem e se cada conta tem a Twitch e a Kick vinculadas. O número vermelho é quantos estão ao vivo agora (atualiza a cada 2 min). **Assistir** abre a live no navegador ou numa janela do deck, com a conta que você escolher. |
+| **📺 Lives** | Abre a janela das lives: os **streamers parceiros** ao vivo na Twitch e na Kick, até 2 lives por conta, a fila e o bônus. O número vermelho é quantos estão ao vivo agora (atualiza a cada 2 min). |
 | **🧩 Scripts** | Os userscripts (`.user.js`, o mesmo formato do Tampermonkey) das 4 contas. O **pokeAFK Tools** já vem instalado. Veja [Scripts](#scripts-pokeafk-tools). |
 | **Tela cheia** | F11 no Windows, ⌃⌘F no Mac. |
 
@@ -136,20 +136,26 @@ comandos do script naquela conta.
 
 ## Bônus das lives
 
-O pokeAFK dá bônus de **XP**, **Drops** ou **Captura** para quem assiste aos streamers parceiros:
+O pokeAFK dá bônus de **XP**, **Drops** ou **Captura** para quem assiste aos streamers parceiros. Cada conta pode ter **2 lives
+tocando** ao mesmo tempo:
 
 1. Em cada conta, vincule a Twitch e/ou a Kick pelo **painel de lives do próprio jogo**.
-2. No deck, clique em **📺 Lives**, escolha um parceiro ao vivo, clique em **Assistir** e escolha:
-   - **no navegador**, ou
-   - **no deck com a Conta 1…4**: a live abre numa janela do deck, com o perfil daquela conta. Na primeira vez,
-     entre na Twitch/Kick nessa janela com a mesma conta vinculada no jogo (fica salvo).
-3. Pode **minimizar** a janela da live: ela continua tocando, como uma aba deixada aberta no navegador.
-4. Quando o streamer sai do ar, o deck avisa. Escolha outra live em **📺 Lives** (em "Assistindo no deck" ficam as
-   lives abertas, com **Mostrar** e **Fechar**).
-5. Pegue o baú e resgate o bônus **na própria live**.
+2. No deck, clique em **📺 Lives** e escolha a conta, em cima.
+3. Clique em **▶** ao lado de um parceiro ao vivo. A live abre com o perfil daquela conta.
+4. Na primeira vez, clique em **Página** e entre na Twitch/Kick com a conta vinculada no jogo (fica salvo). Clique de novo em
+   **Só o vídeo** para voltar.
 
-O deck não abre live sozinho, não pega baú e não resgata nada sozinho. Isso iria contra as regras da Twitch e da
-Kick e poderia banir a sua conta lá.
+**Fila:** com o **+**, ponha os parceiros na fila e ordene com ▲ e ▼. Nas contas com a fila ligada, as 2 primeiras que
+estiverem no ar ficam tocando, e o deck troca sozinho quando uma sai do ar. A fila funciona enquanto as lives estão abertas.
+
+**Para gastar menos do computador:**
+- Deixe a **Economia** ligada: menor qualidade e só o vídeo.
+- **Minimize** a janela, ou feche e escolha **Deixar tocando**: as lives seguem contando sem aparecer.
+- **Pausar tudo** libera a memória das lives, mas elas param de contar pontos.
+
+**Baú e resgate automáticos (só na Twitch):** vêm desligados. Se você ligar, o deck clica no baú de pontos e resgata os bônus
+que você escolher para cada conta, quando falta menos de 1 hora para o anterior acabar. Tudo aparece no **Registro**.
+**Atenção: isso é automação, e a Twitch pode punir a sua conta, até com banimento.** Na Kick, o resgate é com você.
 
 ## Voto no TopIdle com cada conta
 
@@ -223,8 +229,8 @@ confere se tem versão nova. Se tiver, aparece o aviso **Atualização disponív
 - **"Conta aberta em outro lugar":** a mesma conta não pode ficar aberta no deck e no navegador ao mesmo tempo.
   Feche uma das duas.
 - **O jogo não carrega:** clique com o botão direito no ⟳ do cabeçalho da conta (**recarregar limpo**).
-- **A live pede login ou não dá pontos:** entre na Twitch/Kick na própria janela da live, com a conta vinculada
-  no jogo naquela conta do deck. Cada conta do deck tem o seu login da Twitch/Kick.
+- **A live pede login ou não dá pontos:** em 📺 Lives, clique em **Página** e entre na Twitch/Kick com a conta vinculada no
+  jogo naquela conta do deck. Cada conta do deck tem o seu login.
 - **O script não aparece numa conta:** clique em **Recarregar as contas** na tela 🧩 Scripts (ou ⟳ na conta).
   Confira se o script está ligado.
 - **Computador lento:** ligue o **⚡ ULTRA** e o **Menos animações**, e desligue as contas que não está usando.

@@ -1,8 +1,10 @@
-// Janela de Lives: a lista dos parceiros ao vivo e o vínculo de cada conta. Só mostra; quem assiste é a pessoa.
+// A janela de Lives. As páginas das lives ficam por cima dos quadros .view; aqui só se diz onde elas vão.
 const $ = (s) => document.querySelector(s);
-const NAMES = { twitch: 'Twitch', kick: 'Kick' };
+const SITE = { twitch: 'Twitch', kick: 'Kick' };
+const KINDS = { xp: 'XP', loot: 'Drop', capture: 'Captura' };
+const COST = { xp: { 1: 300, 3: 800, 5: 1300, 10: 2500 }, loot: { 1: 200, 3: 550, 5: 900, 10: 1700 }, capture: { 1: 450, 3: 1250, 5: 2000, 10: 3800 } };
 let tab = 'twitch';
-let data = null;
+let d = null;
 
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
@@ -10,111 +12,164 @@ const el = (tag, cls, text) => {
   if (text != null) e.textContent = text;
   return e;
 };
-
-const fmt = (n) => n.toLocaleString('pt-BR');
-
-function partnerRow(p) {
-  const row = el('div', `row platform-${p.platform} ${p.live ? 'live' : 'offline'}`);
-  row.append(el('span', 'dot'), el('span', 'name', p.login));
-  if (p.live) {
-    row.append(el('span', 'viewers', `👁 ${fmt(p.viewers)}`));
-    const b = el('button', 'watch', 'Assistir');
-    b.title = `Assistir ${p.login} na ${NAMES[p.platform]}: no navegador ou numa janela do deck, com a conta que você escolher`;
-    b.addEventListener('click', () => lives.watch(p.platform, p.login));
-    row.append(b);
-  } else {
-    row.append(el('span', 'viewers', 'offline'));
-  }
-  return row;
-}
-
-function renderList() {
-  const box = $('#list');
-  box.replaceChildren();
-  if (!data || !data.partners) {
-    box.append(el('p', 'empty', data && data.message ? data.message : 'Carregando…'));
-    return;
-  }
-  const mine = data.partners.filter((p) => p.platform === tab);
-  const on = mine.filter((p) => p.live);
-  const off = mine.filter((p) => !p.live);
-  if (!mine.length) box.append(el('p', 'empty', `Nenhum parceiro na ${NAMES[tab]} ainda.`));
-  else if (!on.length) box.append(el('p', 'empty', 'Ninguém ao vivo agora.'));
-  for (const p of on) box.append(partnerRow(p));
-  if (off.length) {
-    box.append(el('div', 'offline-title', `Offline agora (${off.length})`));
-    for (const p of off) box.append(partnerRow(p));
-  }
-}
-
-function tag(platform, login) {
-  const t = el('span', `tag${login ? ' yes' : ''}`, login ? `${NAMES[platform]}: ${login}` : `${NAMES[platform]}: não vinculada`);
-  t.title = login ? `Twitch/Kick vinculada a esta conta no jogo` : 'Vincule no painel de lives do jogo, nesta conta';
-  return t;
-}
-
-const STATE_TEXT = {
-  off: 'conta desligada',
-  login: 'entre no jogo nesta conta para ver',
-  fora: 'abra o jogo nesta conta',
-  erro: 'o jogo não respondeu; tenta de novo em 2 min',
-  wait: 'carregando…',
+const btn = (text, title, fn, cls) => {
+  const b = el('button', cls, text);
+  b.title = title;
+  b.addEventListener('click', fn);
+  return b;
 };
+const num = (n) => n.toLocaleString('pt-BR');
+const keyOf = (p) => `${p.platform}:${p.login.toLowerCase()}`;
+const act = (type, msg) => lives.send(type, msg);
 
-function renderAccounts() {
-  const box = $('#accounts');
-  box.replaceChildren();
-  if (!data || !data.accounts) return;
-  for (const a of data.accounts) {
-    const row = el('div', 'acc');
-    const who = el('div', 'who');
-    who.append(el('b', '', a.name));
-    who.append(el('small', '', a.state === 'ok' ? (a.trainer ? `treinador ${a.trainer}` : '') : STATE_TEXT[a.state] || ''));
-    row.append(who);
-    if (a.state === 'ok') row.append(tag('twitch', a.links.twitch), tag('kick', a.links.kick));
-    else row.append(el('span'), el('span'));
-    box.append(row);
-  }
+function renderTop() {
+  $('#accounts').replaceChildren(...d.names.map((name, i) => {
+    const on = d.slots[i].filter(Boolean);
+    const b = btn('', d.off[i] ? 'Conta desligada no deck' : 'Mostrar as lives desta conta', () => act('select', { i }), i === d.selected ? 'on' : '');
+    b.append(el('b', '', name), el('small', '', d.off[i] ? 'desligada' : on.length ? on.map((s) => s.login).join(' + ') : 'sem live'));
+    return b;
+  }));
+  $('#eco').classList.toggle('on', d.eco);
+  $('#pause').textContent = d.paused ? 'Continuar' : 'Pausar tudo';
+  $('#pause').classList.toggle('on', d.paused);
+  $('#chest').classList.toggle('on', d.chest);
+  $('#redeem').classList.toggle('on', d.redeem);
+  $('#auto').textContent = d.auto[d.selected] ? 'Ligada nesta conta' : 'Desligada nesta conta';
+  $('#auto').classList.toggle('on', d.auto[d.selected]);
 }
 
-function renderWatching() {
-  const box = $('#watching');
-  box.replaceChildren();
-  const list = data && data.watching ? data.watching : [];
-  if (!list.length) return;
-  box.append(el('h2', 'first', 'Assistindo no deck'));
-  for (const w of list) {
-    const row = el('div', `row platform-${w.platform} ${w.live ? 'live' : 'offline'}`);
-    row.append(el('span', 'dot'), el('span', 'name', `${w.login} · ${w.account}`));
-    row.append(el('span', 'viewers', w.live ? NAMES[w.platform] : 'saiu do ar'));
-    const show = el('button', '', 'Mostrar');
-    show.addEventListener('click', () => lives.show(w.key));
-    const close = el('button', '', 'Fechar');
-    close.addEventListener('click', () => lives.close(w.key));
-    row.append(show, close);
-    box.append(row);
+function renderQueue() {
+  const by = new Map((d.partners || []).map((p) => [keyOf(p), p]));
+  $('#queue').replaceChildren(...(d.queue.length ? d.queue.map((key, n) => {
+    const p = by.get(key);
+    const [platform, login] = key.split(':');
+    const row = el('div', `row ${p && p.live ? 'live' : 'offline'}`);
+    row.append(el('span', 'dot'), el('span', 'name', p ? p.login : login));
+    if (platform === 'kick') row.append(el('small', '', 'Kick'));
+    const up = btn('▲', 'Subir na fila', () => act('queue-move', { key, up: true }), 'icon');
+    const down = btn('▼', 'Descer na fila', () => act('queue-move', { key, up: false }), 'icon');
+    up.disabled = n === 0;
+    down.disabled = n === d.queue.length - 1;
+    row.append(up, down, btn('✕', 'Tirar da fila', () => act('queue-remove', { key }), 'icon'));
+    return row;
+  }) : [el('p', 'empty', 'Vazia. Use o + ao lado de um parceiro.')]));
+}
+
+function renderPartners() {
+  const mine = (d.partners || []).filter((p) => p.platform === tab);
+  for (const b of document.querySelectorAll('#tabs button')) {
+    const n = (d.partners || []).filter((p) => p.platform === b.dataset.tab && p.live).length;
+    b.classList.toggle('on', b.dataset.tab === tab);
+    b.textContent = `${SITE[b.dataset.tab]} ${d.partners ? n : ''}`;
   }
-  box.append(el('h2', '', 'Parceiros'));
+  const rows = mine.map((p) => {
+    const row = el('div', `row ${p.live ? 'live' : 'offline'}`);
+    row.append(el('span', 'dot'), el('span', 'name', p.login));
+    if (p.live) row.append(el('small', '', num(p.viewers)));
+    const key = keyOf(p);
+    if (!d.queue.includes(key)) row.append(btn('+', 'Pôr na fila', () => act('queue-add', { key }), 'icon'));
+    if (p.live) {
+      const open = btn('▶', `Abrir na ${d.names[d.selected]}`, () => act('open', { i: d.selected, platform: p.platform, login: p.login }), 'icon');
+      open.disabled = d.off[d.selected];
+      row.append(open, btn('↗', 'Abrir no navegador', () => act('browser', { platform: p.platform, login: p.login }), 'icon'));
+    }
+    return row;
+  });
+  $('#partners').replaceChildren(...(rows.length ? rows : [el('p', 'empty', d.partners ? `Nenhum parceiro na ${SITE[tab]}.` : d.message || 'Carregando…')]));
+}
+
+function renderSlots() {
+  const pair = d.slots[d.selected];
+  const page = pair.findIndex((s) => s && s.page);
+  document.querySelectorAll('.slot').forEach((box, k) => {
+    const s = pair[k];
+    box.classList.toggle('gone', page >= 0 && page !== k);
+    const bar = box.querySelector('.bar');
+    const view = box.querySelector('.view');
+    if (!s) {
+      bar.replaceChildren(el('span', 'name', `Live ${k + 1}`));
+      view.textContent = d.off[d.selected] ? 'Ligue esta conta no deck para abrir lives nela.' : 'Escolha um parceiro ao vivo e clique em ▶, ou ligue a fila.';
+      return;
+    }
+    const i = d.selected;
+    const who = el('span', 'name', s.login);
+    who.append(el('small', '', ` ${s.status}${s.points !== null ? ` · ${num(s.points)} pontos` : ''}`));
+    bar.replaceChildren(
+      who,
+      btn(s.sound ? 'Som ligado' : 'Mudo', 'Ligar ou desligar o som', () => act('sound', { i, k }), s.sound ? 'on' : ''),
+      btn(s.page ? 'Só o vídeo' : 'Página', 'A página inteira, com login, chat e recompensas', () => act('page', { i, k }), s.page ? 'on' : ''),
+      btn('⟳', 'Recarregar a live', () => act('reload', { i, k }), 'icon'),
+      btn('✕', 'Fechar a live (desliga a fila nesta conta)', () => act('close', { i, k }), 'icon'),
+    );
+    view.textContent = d.paused ? 'Pausada' : s.status;
+  });
+}
+
+function left(ms) {
+  const m = Math.round((ms - Date.now()) / 60000);
+  return m <= 0 ? '' : m >= 60 ? `faltam ${Math.floor(m / 60)}h ${m % 60}min` : `faltam ${m} min`;
+}
+
+let rulesKey = '';
+function renderRules() {
+  const i = d.selected;
+  $('#rulesTitle').textContent = `Resgates da ${d.names[i]}`;
+  const key = JSON.stringify([i, d.rules[i], Object.values(d.until[i]).map(left)]);
+  if (key !== rulesKey) { // não refaz com o menu aberto
+    rulesKey = key;
+    $('#rules').replaceChildren(...Object.entries(KINDS).map(([kind, name]) => {
+      const row = el('label', 'rule');
+      const sel = el('select');
+      sel.append(new Option('não resgatar', 0), ...[1, 3, 5, 10].map((h) => new Option(`${h}h · ${num(COST[kind][h])} pts`, h)));
+      sel.value = d.rules[i][kind];
+      sel.addEventListener('change', () => act('rule', { i, kind, hours: Number(sel.value) }));
+      row.append(el('b', '', `+10% ${name}`), sel, el('small', '', left(d.until[i][kind])));
+      return row;
+    }));
+  }
+  const a = d.accounts && d.accounts[i];
+  $('#linked').textContent = !a ? '' : a.state !== 'ok' ? 'Entre no jogo nesta conta para receber o bônus.'
+    : a.links.twitch ? `Twitch vinculada no jogo: ${a.links.twitch}. Renova quando falta menos de 1 hora.`
+      : 'Sem Twitch vinculada: vincule no painel de lives do jogo. Sem isso, o deck não resgata.';
+}
+
+function renderLog() {
+  $('#log').replaceChildren(...(d.log.length ? d.log.map((x) => {
+    const row = el('div', 'entry');
+    row.append(el('small', '', `${new Date(x.at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${x.who ? ` · ${x.who}` : ''}`), el('span', '', x.text));
+    return row;
+  }) : [el('p', 'empty', 'Baús e resgates aparecem aqui.')]));
+}
+
+let lastRects = '';
+function sendRects() {
+  const of = (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; };
+  const c = of($('#center'));
+  const bar = 34;
+  const half = (c.width - 8) / 2;
+  const at = (x, w) => ({ x, y: c.y + bar, width: w, height: c.height - bar });
+  const m = { a: at(c.x, half), b: at(c.x + half + 8, half), full: at(c.x, c.width) };
+  const key = JSON.stringify(m);
+  if (key === lastRects) return;
+  lastRects = key;
+  act('layout', m);
 }
 
 function render() {
-  for (const p of ['twitch', 'kick']) {
-    const n = data && data.partners ? data.partners.filter((x) => x.platform === p && x.live).length : 0;
-    $(`#count-${p}`).textContent = data && data.partners ? `· ${n} ao vivo` : '';
-  }
-  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
-  $('#updated').textContent = data && data.at
-    ? `Atualizado às ${new Date(data.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
-    : (data && data.loading ? 'Atualizando…' : '');
-  renderWatching();
-  renderList();
-  renderAccounts();
+  if (!d || !d.names) return;
+  renderTop();
+  renderQueue();
+  renderPartners();
+  renderSlots();
+  renderRules();
+  renderLog();
+  sendRects();
 }
 
-document.querySelectorAll('#tabs button').forEach((b) => {
-  b.addEventListener('click', () => { tab = b.dataset.tab; render(); });
-});
+document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab; render(); }));
+for (const id of ['eco', 'pause', 'chest', 'redeem']) $(`#${id}`).addEventListener('click', () => act(id));
+$('#auto').addEventListener('click', () => act('auto', { i: d.selected }));
 $('#refresh').addEventListener('click', () => lives.refresh());
-lives.onData((d) => { data = d; render(); });
-render();
+new ResizeObserver(sendRects).observe($('#center'));
+lives.onData((x) => { d = x; render(); });
 lives.refresh();

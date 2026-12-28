@@ -41,14 +41,14 @@ selecione a área).
 
 ## 4. Lives
 
-1. Clique em **📺 Lives**: abre a janela com os parceiros ao vivo da Twitch e da Kick.
-2. Num parceiro ao vivo, clique em **Assistir → no navegador**: a live abre no Safari ou no Chrome.
-3. Em outro, clique em **Assistir → no deck com a Conta 1**: a live abre numa janela do deck, com som e vídeo.
-4. Com essa live aberta, nenhuma aba deve abrir sozinha no navegador.
-5. Minimize a janela da live (botão amarelo): o som continua, a live segue tocando.
-6. Em **📺 Lives**, a parte "Assistindo no deck" mostra a live. Teste **Mostrar** e **Fechar**.
-7. Se o streamer sair do ar enquanto a live está aberta, aparece uma notificação. Se o Mac perguntar sobre
-   notificações, clique em **Permitir**.
+1. Clique em **📺 Lives**: abre a janela com as 4 contas em cima, os parceiros à esquerda e 2 quadros no meio.
+2. Clique em **▶** em 2 parceiros da Twitch: as lives tocam nos 2 quadros, com o status "tocando · 160p".
+3. Clique em **Página**: aparece a página inteira. Entre na Twitch e volte em **Só o vídeo**.
+4. Escolha a **Conta 2**, abra uma live nela e volte para a Conta 1: as duas contas continuam tocando.
+5. Ponha 3 parceiros na fila com o **+** e ligue a fila: as 2 primeiras no ar ficam tocando.
+6. Minimize com o botão amarelo, espere 1 minuto e abra de novo: o status continua "tocando".
+7. Feche a janela e escolha **Deixar tocando**. Clique em **📺 Lives**: ela volta com as lives abertas.
+8. Clique no ↗ de um parceiro: a live abre no Safari ou no Chrome.
 
 ## 5. Scripts
 
