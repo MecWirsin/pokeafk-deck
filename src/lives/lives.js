@@ -1,4 +1,4 @@
-// A janela de Lives. As páginas das lives ficam por cima dos quadros .view; aqui só se diz onde elas vão.
+// A tela de Lives. As páginas das lives ficam por cima dos quadros .view; aqui só se diz onde elas vão.
 const $ = (s) => document.querySelector(s);
 const SITE = { twitch: 'Twitch', kick: 'Kick' };
 const KINDS = { xp: 'XP', loot: 'Drop', capture: 'Captura' };
@@ -30,6 +30,7 @@ function renderTop() {
     return b;
   }));
   $('#eco').classList.toggle('on', d.eco);
+  $('#noAds').classList.toggle('on', d.noAds);
   $('#pause').textContent = d.paused ? 'Continuar' : 'Pausar tudo';
   $('#pause').classList.toggle('on', d.paused);
   $('#chest').classList.toggle('on', d.chest);
@@ -168,7 +169,9 @@ function render() {
 }
 
 document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab; render(); }));
-for (const id of ['eco', 'pause', 'chest', 'redeem']) $(`#${id}`).addEventListener('click', () => act(id));
+for (const id of ['eco', 'noAds', 'pause', 'chest', 'redeem']) $(`#${id}`).addEventListener('click', () => act(id));
+$('#game').addEventListener('click', () => act('game'));
+$('#closeAll').addEventListener('click', () => act('close-all'));
 $('#auto').addEventListener('click', () => act('auto', { i: d.selected }));
 $('#refresh').addEventListener('click', () => lives.refresh());
 new ResizeObserver(sendRects).observe($('#center'));

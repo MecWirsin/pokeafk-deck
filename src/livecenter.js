@@ -1,11 +1,12 @@
-// A janela de Lives: até 2 lives da Twitch e 2 da Kick por conta, tocando de verdade com o login da Twitch/Kick daquela conta (o mesmo
+// A tela de Lives, dentro da janela do deck: até 2 lives da Twitch e 2 da Kick por conta, tocando de verdade com o login
+// da Twitch/Kick daquela conta (o mesmo
 // perfil da conta: persist:contaN). Só a conta escolhida aparece; as outras seguem tocando escondidas, sem desenhar.
 //
 // O consumo: uma live aberta "crua" chega a 26 processos, quase todos de quadros invisíveis de empresas de rastreamento
 // que a página carrega. Com a economia ligada, o deck corta esses quadros, põe a menor qualidade, mostra só o vídeo e
 // devolve memória de tempos em tempos. O vídeo, os anúncios em vídeo e a contagem da Twitch ficam como são.
 const path = require('path');
-const { BaseWindow, WebContentsView, Notification, dialog, ipcMain, screen, shell } = require('electron');
+const { BaseWindow, View, WebContentsView, Notification, dialog, ipcMain, screen, shell } = require('electron');
 const lives = require('./lives');
 const bonus = require('./bonus');
 
@@ -22,6 +23,16 @@ const WATCH_HOSTS = ['twitch.tv', 'kick.com'];
 const FRAME_HOSTS = [
   'twitch.tv', 'ttvnw.net', 'jtvnw.net', 'twitchcdn.net', 'live-video.net', 'kick.com', 'amazon-adsystem.com',
   'arkoselabs.com', 'hcaptcha.com', 'cloudflare.com', 'recaptcha.net',
+];
+// Anúncios e rastreadores de terceiros nas páginas das lives (botão "Sem anúncios"). Os endereços da própria Twitch e da
+// própria Kick ficam de fora: são os do vídeo, dos pontos e da contagem de quem assiste. O anúncio que a Twitch cola
+// dentro do vídeo vem pelo mesmo caminho da live, então continua passando.
+const AD_HOSTS = [
+  'doubleclick.net', 'googlesyndication.com', 'googleadservices.com', 'adtrafficquality.google', 'imasdk.googleapis.com',
+  'googletagmanager.com', 'googletagservices.com', 'google-analytics.com', 'amazon-adsystem.com', 'adnxs.com', 'adsrvr.org',
+  'criteo.com', 'criteo.net', 'rubiconproject.com', 'pubmatic.com', 'openx.net', 'casalemedia.com', 'taboola.com',
+  'outbrain.com', 'moatads.com', 'scorecardresearch.com', 'quantserve.com', 'connect.facebook.net', 'analytics.tiktok.com',
+  'hotjar.com', 'clarity.ms',
 ];
 const ECO_CSS = {
   twitch: `
@@ -50,14 +61,17 @@ const under = (url, hosts) => {
 };
 const within = (p, ms) => Promise.race([p.catch(() => null), new Promise((r) => { setTimeout(() => r(null), ms); })]);
 
-function createLiveCenter({ cfg, save, accounts: N, icon, isGoogleLogin, googleBlocked, refresh, changed }) {
+function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, googleBlocked, refresh, changed, toggled, onInput }) {
   const L = cfg.lives;
   /** slots[conta][0 a 3] = { platform, login, view, page, sound, live, status, points, … } ou null */
   const slots = Array.from({ length: N }, () => Array(PER_ACCOUNT).fill(null));
   const filtered = new Set(); // sessões que já têm o corte dos quadros
   const blocked = new Map();  // "conta:bônus" → até quando não tentar de novo
   const doubtful = new Map(); // "conta:bônus" → resgates seguidos sem confirmação
-  let win = null;
+  let win = null;     // a janela do deck
+  let panel = null;   // a tela de Lives, por cima do jogo; nasce na primeira vez que abre
+  let showing = false;
+  let area = null;    // onde ela fica na janela: o espaço das contas, vindo da interface do deck
   let ui = null;
   let warmer = null;
   let data = null;      // parceiros e contas, do main.js
@@ -83,7 +97,7 @@ function createLiveCenter({ cfg, save, accounts: N, icon, isGoogleLogin, googleB
       selected, paused,
       names: cfg.names,
       off: cfg.off,
-      eco: L.eco, queue: L.queue, auto: L.auto, chest: L.chest, redeem: L.redeem, rules: L.rules, until: L.until, log: L.log,
+      eco: L.eco, noAds: L.noAds, queue: L.queue, auto: L.auto, chest: L.chest, redeem: L.redeem, rules: L.rules, until: L.until, log: L.log,
       slots: slots.map((pair) => pair.map((s) => s && {
         platform: s.platform, login: s.login, page: s.page, sound: s.sound, live: s.live, status: s.status, points: s.points,
       })),
@@ -97,10 +111,12 @@ function createLiveCenter({ cfg, save, accounts: N, icon, isGoogleLogin, googleB
   }
 
   function layout() {
-    if (!win || win.isDestroyed()) return;
-    const [w, h] = win.getContentSize();
+    if (!panel || win.isDestroyed()) return;
+    const { width: w, height: h } = area || WARM;
+    if (area) panel.setBounds(area);
+    panel.setVisible(showing);
     ui.setBounds({ x: 0, y: 0, width: w, height: h });
-    const shown = win.isVisible() && !win.isMinimized();
+    const shown = showing && win.isVisible() && !win.isMinimized();
     const big = slots[selected].findIndex((s) => s && s.page);
     for (const { s, i, k } of all()) {
       if (!alive(s)) continue;
@@ -117,17 +133,17 @@ function createLiveCenter({ cfg, save, accounts: N, icon, isGoogleLogin, googleB
       // canto da janela; depois some de vez e segue tocando.
       const front = shown && mine && !!r;
       const nursery = !shown && !s.warm;
-      host(s, nursery ? warmWindow() : win);
+      host(s, nursery ? warmWindow().contentView : panel);
       if (!front && !s.warm) {
         const size = r || rects[k] || WARM;
         s.view.setBounds({ x: nursery ? 0 : w - 2, y: nursery ? 0 : h - 2, width: size.width, height: size.height });
       }
       s.view.setVisible(front || !s.warm);
     }
-    if (warmer && !all().some(({ s }) => alive(s) && s.host === warmer)) { warmer.destroy(); warmer = null; }
+    if (warmer && !all().some(({ s }) => alive(s) && s.host === warmer.contentView)) { warmer.destroy(); warmer = null; }
   }
 
-  /** Com a janela escondida ou minimizada, a live nova começa nesta janelinha de 2 pontos, no canto da tela. */
+  /** Com a tela de Lives escondida ou o deck minimizado, a live nova começa nesta janelinha de 2 pontos, no canto da tela. */
   function warmWindow() {
     if (warmer && !warmer.isDestroyed()) return warmer;
     const a = screen.getPrimaryDisplay().workArea;
@@ -141,8 +157,8 @@ function createLiveCenter({ cfg, save, accounts: N, icon, isGoogleLogin, googleB
 
   function host(s, to) {
     if (s.host === to) return;
-    if (s.host && !s.host.isDestroyed()) s.host.contentView.removeChildView(s.view);
-    to.contentView.addChildView(s.view);
+    if (s.host) s.host.removeChildView(s.view);
+    to.addChildView(s.view);
     s.host = to;
   }
 
@@ -151,10 +167,18 @@ function createLiveCenter({ cfg, save, accounts: N, icon, isGoogleLogin, googleB
   function filterSession(ses) {
     if (filtered.has(ses)) return;
     filtered.add(ses);
+    blockAds(ses);
     // Só vê pedidos de iframe, e só corta os das lives: o jogo, na mesma sessão, não é afetado.
     ses.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'], types: ['subFrame'] }, (d, cb) => {
       const mine = L.eco && all().some(({ s }) => alive(s) && s.view.webContents.id === d.webContentsId);
       cb({ cancel: mine && !under(d.url, FRAME_HOSTS) && !isGoogleLogin(d.url) });
+    });
+  }
+
+  /** O bloqueador: outro evento, só com os endereços de anúncio, para o jogo não passar por aqui. */
+  function blockAds(ses) {
+    ses.webRequest.onBeforeSendHeaders({ urls: AD_HOSTS.flatMap((h) => [`*://${h}/*`, `*://*.${h}/*`]) }, (d, cb) => {
+      cb({ cancel: L.noAds && all().some(({ s }) => alive(s) && s.view.webContents.id === d.webContentsId) });
     });
   }
 
@@ -168,7 +192,7 @@ function createLiveCenter({ cfg, save, accounts: N, icon, isGoogleLogin, googleB
 
   function load(i, k) {
     const s = slots[i][k];
-    if (!s || s.view || paused || !win) return;
+    if (!s || s.view || paused || !panel) return;
     const view = new WebContentsView({
       webPreferences: {
         partition: `persist:conta${i + 1}`,
@@ -236,7 +260,7 @@ function createLiveCenter({ cfg, save, accounts: N, icon, isGoogleLogin, googleB
     if (!view) return;
     s.view = null;
     s.css = null;
-    try { s.host.contentView.removeChildView(view); } catch { /* janela fechando */ }
+    try { s.host.removeChildView(view); } catch { /* janela fechando */ }
     s.host = null;
     if (!view.webContents.isDestroyed()) view.webContents.close();
   }
@@ -278,7 +302,6 @@ function createLiveCenter({ cfg, save, accounts: N, icon, isGoogleLogin, googleB
       put(i, free !== undefined ? free : places[PER_SITE - 1], platform, login);
     }
     selected = i;
-    openWindow();
     layout();
     send();
   }
@@ -286,7 +309,7 @@ function createLiveCenter({ cfg, save, accounts: N, icon, isGoogleLogin, googleB
   /** A fila: nas contas com ela ligada, ficam tocando as 2 lives mais altas de cada site que estão no ar. */
   function applyQueue() {
     const partners = data && data.partners;
-    if (!partners || !win) return;
+    if (!partners || !panel) return;
     const on = new Map(partners.filter((p) => p.live).map((p) => [keyOf(p), p]));
     const top = SITES.flatMap((site) => L.queue.filter((k) => on.has(k) && k.startsWith(`${site}:`)).slice(0, PER_SITE));
     for (let i = 0; i < N; i++) {
@@ -316,7 +339,7 @@ function createLiveCenter({ cfg, save, accounts: N, icon, isGoogleLogin, googleB
           log(i, `${s.login} saiu do ar`);
           if (!L.auto[i] && Notification.isSupported()) {
             const n = new Notification({ title: `${s.login} saiu do ar`, body: `A live que a ${cfg.names[i]} estava assistindo acabou. Escolha outra em 📺 Lives.` });
-            n.on('click', openWindow);
+            n.on('click', show);
             n.show();
           }
         }
@@ -415,53 +438,65 @@ function createLiveCenter({ cfg, save, accounts: N, icon, isGoogleLogin, googleB
     return L.accepted;
   }
 
-  // -------------------------------------------------------------- janela
+  // -------------------------------------------------------------- a tela
 
-  function openWindow() {
-    if (win && !win.isDestroyed()) {
-      if (win.isMinimized()) win.restore();
-      win.show();
-      win.focus();
-      return;
-    }
-    win = new BaseWindow({
-      width: 1240, height: 760, ...(L.bounds || {}), minWidth: 900, minHeight: 600,
-      title: 'Lives · pokeAFK Deck', backgroundColor: '#111117', autoHideMenuBar: true, icon,
-    });
-    ui = new WebContentsView({
-      webPreferences: { preload: path.join(__dirname, 'preload-lives.js'), contextIsolation: true, sandbox: true, nodeIntegration: false },
-    });
-    ui.setBackgroundColor('#111117');
-    win.contentView.addChildView(ui);
-    ui.webContents.loadFile(path.join(__dirname, 'lives', 'index.html'));
-    ui.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-    ui.webContents.on('will-navigate', (e) => e.preventDefault());
-    for (const ev of ['resize', 'minimize', 'restore', 'show', 'hide']) win.on(ev, layout);
-    win.on('close', (e) => {
-      if (!win.isMinimized()) { L.bounds = win.getBounds(); save(); }
-      if (!all().length || paused) return;
-      const r = dialog.showMessageBoxSync(win, {
-        type: 'question', title: 'Lives', buttons: ['Deixar tocando', 'Fechar as lives', 'Cancelar'], defaultId: 0, cancelId: 2,
-        message: 'Tem lives abertas nas contas.',
-        detail: 'Deixar tocando esconde esta janela e gasta menos. Para voltar, clique em 📺 Lives no deck.',
+  /** Mostra a tela de Lives no lugar do jogo, dentro da janela do deck. */
+  function show() {
+    const deck = getWindow();
+    if (!deck || deck.isDestroyed()) return;
+    if (!panel) {
+      win = deck;
+      panel = new View();
+      panel.setBackgroundColor('#111117');
+      ui = new WebContentsView({
+        webPreferences: { preload: path.join(__dirname, 'preload-lives.js'), contextIsolation: true, sandbox: true, nodeIntegration: false },
       });
-      if (r === 1) return;
-      e.preventDefault();
-      if (r === 0) win.hide();
-    });
-    win.on('closed', () => {
-      // Fechar a janela não fecha as páginas de dentro dela: sem isto, as lives seguiriam na memória.
-      for (const { s, i, k } of all()) { if (alive(s)) s.view.webContents.close(); slots[i][k] = null; }
-      if (!ui.webContents.isDestroyed()) ui.webContents.close();
-      loadQueue.length = 0;
-      if (warmer && !warmer.isDestroyed()) warmer.destroy();
-      warmer = null;
-      win = null;
-      ui = null;
-      changed();
-    });
+      ui.setBackgroundColor('#111117');
+      panel.addChildView(ui);
+      win.contentView.addChildView(panel);
+      ui.webContents.loadFile(path.join(__dirname, 'lives', 'index.html'));
+      ui.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+      ui.webContents.on('will-navigate', (e) => e.preventDefault());
+      ui.webContents.on('before-input-event', onInput);
+      for (const ev of ['minimize', 'restore', 'show', 'hide']) win.on(ev, layout);
+      if (data) applyQueue();
+    }
+    if (win.isMinimized()) win.restore();
+    win.show();
+    win.focus();
+    showing = true;
+    raise();
     layout();
-    if (data) applyQueue();
+    ui.webContents.focus();
+    toggled();
+  }
+
+  /** Volta ao jogo: as lives seguem tocando, sem desenhar. */
+  function hide() {
+    if (!showing) return;
+    showing = false;
+    layout();
+    toggled();
+  }
+
+  /** As contas do jogo vêm para a frente ao trocar de layout: com as Lives à mostra, elas voltam para cima. */
+  function raise() {
+    if (showing && win.contentView.children.at(-1) !== panel) win.contentView.addChildView(panel);
+  }
+
+  function destroy() {
+    timers.forEach(clearInterval);
+    clearTimeout(loadTimer);
+    loadQueue.length = 0;
+    // Fechar a janela não fecha as páginas de dentro dela: sem isto, as lives seguiriam na memória.
+    for (const { s, i, k } of all()) { if (alive(s)) s.view.webContents.close(); slots[i][k] = null; }
+    if (ui && !ui.webContents.isDestroyed()) ui.webContents.close();
+    if (warmer && !warmer.isDestroyed()) warmer.destroy();
+    warmer = null;
+    showing = false;
+    panel = null;
+    ui = null;
+    win = null;
   }
 
   function setPaused(on) {
@@ -496,8 +531,15 @@ function createLiveCenter({ cfg, save, accounts: N, icon, isGoogleLogin, googleB
         layout();
         break;
       case 'pause': setPaused(!paused); break;
+      case 'game': hide(); return;
+      case 'close-all':
+        L.auto.fill(false);
+        for (const x of all()) clear(x.i, x.k);
+        layout();
+        break;
       case 'eco':
-        L.eco = !L.eco;
+      case 'noAds':
+        L[m.type] = !L[m.type];
         for (const x of all()) if (x.s.view) { drop(x.s); x.s.status = 'na fila para abrir'; enqueue(x.i, x.k); }
         break;
       case 'queue-add': {
@@ -534,13 +576,18 @@ function createLiveCenter({ cfg, save, accounts: N, icon, isGoogleLogin, googleB
   ipcMain.on('slot:eco', (e) => { e.returnValue = !!(L.eco && all().some(({ s }) => alive(s) && s.view.webContents === e.sender)); });
 
   return {
-    open: () => { openWindow(); refresh(); },
+    /** O botão 📺 Lives: abre a tela ou volta ao jogo. */
+    toggle: () => { if (showing) hide(); else { show(); refresh(); } },
+    hide,
+    raise,
+    showing: () => showing,
+    setArea: (r) => { area = rect(r); layout(); },
     onData,
     send,
     fromUi,
     /** Uma conta foi desligada: as lives dela fecham junto. */
     accountsChanged: () => { applyQueue(); send(); },
-    destroy: () => { timers.forEach(clearInterval); clearTimeout(loadTimer); if (win && !win.isDestroyed()) { if (!win.isMinimized()) L.bounds = win.getBounds(); win.destroy(); } },
+    destroy,
   };
 }
 

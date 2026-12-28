@@ -58,3 +58,8 @@ h2 { font-size: 13px; margin: 0 0 6px; }
 .rule small:empty { display: none; }
 .entry { padding: 5px 0; border-bottom: 1px solid var(--border); }
 .entry small { display: block; }
+
+@media (max-width: 1000px) {
+  main { grid-template-columns: 200px minmax(0, 1fr) 200px; }
+  .rule { grid-template-columns: 1fr; }
+}

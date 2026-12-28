@@ -162,12 +162,12 @@
       const chip = chipBtns[i];
       $('.dot', chip).className = 'dot ' + dotClass(i);
       $('.label', chip).textContent = state.names[i];
-      chip.classList.toggle('active', state.layout === 'focus' && state.focused === i);
+      chip.classList.toggle('active', !state.livesShown && state.layout === 'focus' && state.focused === i);
       chip.classList.toggle('off', off);
     }
 
     document.querySelectorAll('#layouts button').forEach((b) => {
-      b.classList.toggle('active', b.dataset.layout === state.layout);
+      b.classList.toggle('active', !state.livesShown && b.dataset.layout === state.layout);
     });
     $('#zoomVal').textContent = `${Math.round(state.zoom * 100)}%`;
     $('#zoomVal').title = state.layout === 'focus'
@@ -181,6 +181,7 @@
     $('#scriptsUp').textContent = sc.updates ? '⬆' : '';
     $('#scriptsUp').title = sc.updates ? 'Tem versão nova de script' : '';
     slots.forEach((slot, k) => { $('.scriptmenu', slot).hidden = !sc.count || state.off[k]; });
+    $('#lives').classList.toggle('on', state.livesShown);
     $('#livesOn').textContent = state.livesOn ? String(state.livesOn) : '';
     $('#livesOn').title = state.livesOn ? `${state.livesOn} parceiros ao vivo agora` : '';
     $('#fullscreen').innerHTML = state.fullscreen ? ICONS.unfull : ICONS.full;
@@ -204,7 +205,8 @@
         const r = $('.body', slot).getBoundingClientRect();
         return { x: r.left, y: r.top, w: r.width, h: r.height, visible: slot.offsetParent !== null };
       });
-      deck.send('slots', { slots: rects });
+      const s = stage.getBoundingClientRect();
+      deck.send('slots', { slots: rects, stage: { x: s.left, y: s.top, width: s.width, height: s.height } });
     }, 0);
   }
 

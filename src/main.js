@@ -137,6 +137,7 @@ function sendState() {
     off: cfg.off,
     echo: cfg.echo,
     ultra: cfg.ultra,
+    livesShown: !!(liveCenter && liveCenter.showing()),
     livesOn: livesData && livesData.partners ? livesData.partners.filter((p) => p.live).length : null,
     reduceMotion: cfg.reduceMotion,
     scripts: scriptStore ? {
@@ -177,6 +178,8 @@ function layoutViews() {
     a.view.setVisible(shown(a.slot) || !!ref);
   }
   // A(s) conta(s) à vista por cima: addChildView de uma view que já está na janela só a traz para a frente.
+  // Com as Lives à mostra, a ordem espera: volta a ser arrumada quando o jogo reaparecer.
+  if (liveCenter && liveCenter.showing()) { liveCenter.raise(); return; }
   if (front.length < N && win) for (const v of front) win.contentView.addChildView(v);
 }
 
@@ -273,7 +276,7 @@ async function doUltra(i) {
     const onUltra = await hasVisible(wc, want ? ULTRA.screen : ULTRA.ultraMode);
     if (onUltra === want) { a.ultraDone = true; return; }
     // Uma conta coberta (atrás da ampliada, no foco) não recebe cliques: vem para a frente enquanto o deck clica.
-    if (!(a.slot && a.slot.visible) && win) {
+    if (win && (!(a.slot && a.slot.visible) || liveCenter.showing())) {
       win.contentView.addChildView(v);
       raised = true;
       await wait(300);
@@ -378,6 +381,7 @@ function startAccount(i) {
   a.status = '';
   a.retryDelay = 0;
   win.contentView.addChildView(view);
+  if (liveCenter) liveCenter.raise();
 
   const wc = view.webContents;
   wc.setAudioMuted(!!cfg.muted[i]);
@@ -597,7 +601,7 @@ function accountMenu(i) {
   return Menu.buildFromTemplate([
     { label: cfg.names[i], enabled: false },
     { type: 'separator' },
-    { label: 'Renomear…', click: () => ui.webContents.send('deck:rename', i) },
+    { label: 'Renomear…', click: () => { liveCenter.hide(); ui.webContents.send('deck:rename', i); } },
     { label: 'Ampliar', enabled: on, click: () => setLayout('focus', i) },
     { type: 'separator' },
     { label: 'Recarregar', enabled: !!a.view, click: () => a.view && a.view.webContents.reload() },
@@ -657,11 +661,13 @@ ipcMain.on('deck:action', (event, msg) => {
         msg.slots.slice(0, N).forEach((s, k) => { accounts[k].slot = s && typeof s === 'object' ? s : null; });
         layoutViews();
       }
+      if (liveCenter && msg.stage) liveCenter.setArea(msg.stage);
       break;
-    case 'layout': setLayout(msg.layout, msg.focused); break;
+    case 'layout': liveCenter.hide(); setLayout(msg.layout, msg.focused); break;
     case 'toggle-focus':
       if (i < 0) break;
-      if (cfg.layout === 'focus' && cfg.focused === i) setLayout(cfg.prevLayout || 'grid');
+      // Com as Lives à mostra, clicar numa conta leva ao jogo dela.
+      if (liveCenter.showing()) { liveCenter.hide(); setLayout('focus', i); } else if (cfg.layout === 'focus' && cfg.focused === i) setLayout(cfg.prevLayout || 'grid');
       else setLayout('focus', i);
       break;
     case 'zoom': setZoom(Number(msg.value)); break;
@@ -697,7 +703,7 @@ ipcMain.on('deck:action', (event, msg) => {
       sendState();
       break;
     case 'fullscreen': toggleFullscreen(); break;
-    case 'lives': if (liveCenter) liveCenter.open(); break;
+    case 'lives': if (liveCenter) liveCenter.toggle(); break;
     case 'scripts': openScriptsWindow(); break;
     case 'script-menu':
       if (i >= 0 && accounts[i].view) Menu.buildFromTemplate(scriptCommandsMenu(accounts[i].view.webContents)).popup({ window: win });
@@ -713,9 +719,9 @@ ipcMain.on('deck:action', (event, msg) => {
 // ---------------------------------------------------------------- lives
 
 // Os parceiros ao vivo e o vínculo de cada conta, como no painel de lives do jogo. A cada 2 min (o jogo consulta no
-// mesmo ritmo) e quando a janela de Lives abre ou pede. Aqui só lê; a janela e as lives ficam no livecenter.js.
+// mesmo ritmo) e quando a tela de Lives abre ou pede. Aqui só lê; a tela e as lives ficam no livecenter.js.
 let livesData = null;
-let liveCenter = null; // a janela com as lives (ver livecenter.js)
+let liveCenter = null; // a tela de Lives (ver livecenter.js)
 let livesBusy = false;
 let livesAskedAt = 0;
 
@@ -765,7 +771,7 @@ async function refreshLives() {
 
 ipcMain.on('lives:refresh', (event) => {
   if (!liveCenter || !liveCenter.fromUi(event)) return;
-  // A janela pede ao abrir e no ⟳: no máximo uma consulta a cada 10 s; antes disso, manda o que já tem.
+  // A tela pede ao abrir e no ⟳: no máximo uma consulta a cada 10 s; antes disso, manda o que já tem.
   if (Date.now() - livesAskedAt < 10000) { liveCenter.send(); return; }
   livesAskedAt = Date.now();
   refreshLives();
@@ -1303,9 +1309,11 @@ function createWindow() {
 
   liveCenter = createLiveCenter({
     cfg, save, accounts: N, isGoogleLogin, googleBlocked,
-    icon: path.join(__dirname, 'ui', 'icon.png'),
+    getWindow: () => win,
     refresh: refreshLives,
     changed: sendState,
+    toggled: () => { layoutViews(); sendState(); },
+    onInput: handleShortcut,
   });
 
   // O pokeAFK Tools vem instalado: na primeira vez, o deck baixa antes de abrir as contas (até 10 s), para o script

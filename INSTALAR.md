@@ -38,7 +38,7 @@ O que muda em relação aos perfis do navegador:
 | Login com Google | ✅ | ❌ (o Google não aceita login dentro de apps assim; use e-mail e senha) |
 | As 4 contas numa janela só, em grade | ❌ | ✅ |
 | Zoom, ⚡ ULTRA e ⇄ Eco para todas as contas | ❌ | ✅ |
-| Lista dos parceiros ao vivo (📺 Lives) e live de cada conta numa janela própria | ❌ | ✅ |
+| Lista dos parceiros ao vivo (📺 Lives) e lives de cada conta dentro do deck | ❌ | ✅ |
 | Userscripts do Tampermonkey (como o pokeAFK Tools) | ✅ (com o Tampermonkey em cada perfil) | ✅ (🧩 Scripts, sem instalar extensão; vale para as 4 contas) |
 | Conta escondida continua no ritmo normal | ❌ | ✅ |
 
@@ -94,7 +94,7 @@ Depois abra o app de novo.
   fecha o app.
 - **Avisos das lives:** quando o streamer sai do ar, o Mac pode perguntar se o pokeAFK Deck pode mostrar
   notificações. Clique em **Permitir**. Se negou sem querer: **Ajustes do Sistema → Notificações → pokeAFK Deck**.
-- **Lives minimizadas:** minimize a janela de Lives com o botão amarelo (ela vai para o Dock) e elas continuam tocando.
+- **Lives com o deck minimizado:** minimize o deck com o botão amarelo (ele vai para o Dock) e as lives continuam tocando.
 - **Pasta dos dados:** fica em `~/Library/Application Support/pokeAFK Deck` (o botão **Pasta dos dados** abre no
   Finder).
 
@@ -124,7 +124,7 @@ Depois abra o app de novo.
 | **⚡ ULTRA** | Liga o modo **Ultra economia** do jogo em todas as contas: o jogo sai da tela, fica só a caixa com XP, ₽, drops e shinies, e a caça continua. Gasta bem menos do computador. Clique de novo para voltar. |
 | **⇄ Eco** | Um clique numa conta se repete nas outras que estão à vista, no mesmo botão. O que você digita nunca é repetido. Só funciona dentro do jogo: nunca em telas de login. |
 | **Menos animações** | Corta as animações que ficam rodando sem parar. Deixe ligado em computador mais fraco. |
-| **📺 Lives** | Abre a janela das lives: os **streamers parceiros** ao vivo na Twitch e na Kick, até 2 lives da Twitch e 2 da Kick por conta, a fila e o bônus. O número vermelho é quantos estão ao vivo agora (atualiza a cada 2 min). |
+| **📺 Lives** | Troca entre o jogo e a tela das lives: os **streamers parceiros** ao vivo na Twitch e na Kick, até 2 lives da Twitch e 2 da Kick por conta, a fila e o bônus. O número vermelho é quantos estão ao vivo agora (atualiza a cada 2 min). |
 | **🧩 Scripts** | Os userscripts (`.user.js`, o mesmo formato do Tampermonkey) das 4 contas. O **pokeAFK Tools** já vem instalado. Veja [Scripts](#scripts-pokeafk-tools). |
 | **Tela cheia** | F11 no Windows, ⌃⌘F no Mac. |
 
@@ -150,8 +150,12 @@ as 2 primeiras no ar da Twitch e as 2 primeiras da Kick, e o deck troca sozinho 
 
 **Para gastar menos do computador:**
 - Deixe a **Economia** ligada: menor qualidade e só o vídeo.
-- **Minimize** a janela, ou feche e escolha **Deixar tocando**: as lives seguem contando sem aparecer.
+- Volte ao jogo (**← Jogo**, **📺 Lives** ou o nome de uma conta): as lives seguem tocando sem aparecer. Fechar o deck fecha
+  as lives.
 - **Pausar tudo** libera a memória das lives, mas elas param de contar pontos.
+
+**Sem anúncios:** vem ligado e corta os anúncios e rastreadores das páginas da Twitch e da Kick. Os anúncios que a Twitch põe
+dentro do próprio vídeo continuam passando. Se uma live der problema, desligue o botão para testar.
 
 **Baú e resgate automáticos (só na Twitch):** vêm desligados. Se você ligar, o deck clica no baú de pontos e resgata os bônus
 que você escolher para cada conta, quando falta menos de 1 hora para o anterior acabar. Tudo aparece no **Registro**.

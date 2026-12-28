@@ -58,11 +58,12 @@ Em resumo:
 - **Sem conexão:** página que não carregou é tentada de novo sozinha (15 s, 30 s, 1 min… até 5 min). Página que
   caiu é recarregada.
 - **Barra de baixo:** RAM e CPU do deck e a RAM de cada conta.
-- **📺 Lives:** uma janela com até 4 lives por conta (2 da Twitch e 2 da Kick), tocando de verdade com o login daquela conta. Tem a
+- **📺 Lives:** uma tela dentro do deck, no lugar do jogo, com até 4 lives por conta (2 da Twitch e 2 da Kick), tocando de verdade com o login daquela conta. Tem a
   lista dos parceiros, a fila de prioridade (as 2 primeiras no ar de cada site ficam tocando), som, página inteira e pausar tudo. Só a
   conta escolhida é desenhada. **Economia** (ligada de fábrica): 160p, só o vídeo, sem os quadros de rastreamento da página
   (uma live crua abre até 26 processos) as 2 lives de cada site da conta num processo só e o JavaScript delas em modo de pouca memória
-  (só nas lives, não no jogo). Os anúncios em vídeo continuam.
+  (só nas lives, não no jogo). **Sem anúncios** (ligado de fábrica): corta os anúncios e rastreadores de terceiros das
+  páginas; o anúncio que a Twitch põe dentro do vídeo continua.
   **Baú e resgate automáticos** (só Twitch, desligados de fábrica, com aviso do risco de punição): o deck clica no baú e
   resgata os bônus do pokeAFK pelo título e pelo preço exatos. Não há espectador falso: sem live tocando, não há ponto.
 - **🧩 Scripts:** userscripts (`.user.js`, o formato do Tampermonkey), como o pokeAFK Tools, sem extensão. Rodam nas
@@ -116,7 +117,7 @@ e o `.dmg` sozinho a cada tag `v*` (por exemplo `git tag v0.1.0 && git push --ta
 | `src/config.js` | O `deck.json` |
 | `src/echo.js`, `src/preload-game.js` | O eco de cliques |
 | `src/lives.js` | A lista dos parceiros e os vínculos, lidos do jogo |
-| `src/livecenter.js`, `src/lives/`, `src/preload-lives.js`, `src/preload-slot.js` | A janela de Lives, a fila e a economia |
+| `src/livecenter.js`, `src/lives/`, `src/preload-lives.js`, `src/preload-slot.js` | A tela de Lives, a fila, a economia e o corte de anúncios |
 | `src/bonus.js` | O baú e o resgate: preços, regras e os cliques na página |
 | `src/updater.js` | A atualização sozinha (Windows e Mac) |
 | `src/vote.js` | A janela de voto no TopIdle de cada conta (Windows e Mac) |

@@ -41,13 +41,13 @@ selecione a área).
 
 ## 4. Lives
 
-1. Clique em **📺 Lives**: abre a janela com as 4 contas em cima, os parceiros à esquerda e 4 quadros no meio (Twitch em cima, Kick embaixo).
+1. Clique em **📺 Lives**: a tela das lives aparece no lugar do jogo, com as 4 contas em cima, os parceiros à esquerda e 4 quadros no meio (Twitch em cima, Kick embaixo).
 2. Clique em **▶** em 2 parceiros da Twitch: as lives tocam nos 2 quadros de cima. Faça o mesmo com 2 da Kick, embaixo.
 3. Clique em **Página**: aparece a página inteira. Entre na Twitch e volte em **Só o vídeo**.
 4. Escolha a **Conta 2**, abra uma live nela e volte para a Conta 1: as duas contas continuam tocando.
 5. Ponha parceiros da Twitch e da Kick na fila com o **+** e ligue a fila: as 2 primeiras no ar de cada site ficam tocando.
 6. Minimize com o botão amarelo, espere 1 minuto e abra de novo: o status continua "tocando".
-7. Feche a janela e escolha **Deixar tocando**. Clique em **📺 Lives**: ela volta com as lives abertas.
+7. Clique em **← Jogo**: o jogo volta. Clique em **📺 Lives**: a tela volta com as lives ainda tocando.
 8. Clique no ↗ de um parceiro: a live abre no Safari ou no Chrome.
 
 ## 5. Scripts
