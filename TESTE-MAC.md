@@ -34,8 +34,8 @@ selecione a área).
 2. No **Foco**, clique em **−** até 50%: só a conta ampliada fica menor (cabe mais do mapa). Volte para a **Grade**:
    as contas voltam ao zoom de antes.
 3. Com contas logadas, clique em **⚡ ULTRA**: o jogo vai para a tela de Ultra economia. Clique de novo para voltar.
-4. Ligue o **⇄ Eco** na Grade e clique num botão do jogo numa conta: o clique se repete nas outras. Desligue depois.
-5. Ligue e desligue o **Menos animações**.
+4. Ligue o **Eco** no menu **⋯**, na Grade, e clique num botão do jogo numa conta: o clique se repete nas outras. Desligue depois.
+5. Ligue e desligue o **Menos animações** no menu **⋯**. Ligue o **🎮 Gamer**, espere 1 minuto e clique em **Voltar ao jogo**.
 6. Aperte **⌃⌘F** para entrar e sair da tela cheia.
 7. No mapa do jogo, role o painel de filtros das hunts (à direita) com o trackpad.
 

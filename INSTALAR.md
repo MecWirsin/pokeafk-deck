@@ -113,7 +113,7 @@ Depois abra o app de novo.
 3. **Desligue as contas que não usa.** O botão ⏻ no cabeçalho desliga a conta, e ela não gasta nada até ligar de novo.
 4. **Escolha o layout** na barra de cima: **Grade** (2×2), **Colunas** (as 4 lado a lado) ou **Foco** (uma conta
    grande; as outras continuam caçando escondidas). Clicar no nome da conta na barra de cima amplia ela.
-5. **Zoom:** os botões **− 100% +** na barra de cima mudam o tamanho do jogo em todas as contas (50% costuma caber
+5. **Zoom:** os botões **− 100% +** na barra de cima (em janela estreita, **⋯ → Zoom**) mudam o tamanho do jogo em todas as contas (50% costuma caber
    bem na grade). No **Foco**, eles mudam só a conta ampliada: em 50% cabe mais do mapa e os menus do jogo ficam
    menores. O deck guarda os dois zooms.
 
@@ -122,11 +122,12 @@ Depois abra o app de novo.
 | Botão | O que faz |
 |---|---|
 | **⚡ ULTRA** | Liga o modo **Ultra economia** do jogo em todas as contas: o jogo sai da tela, fica só a caixa com XP, ₽, drops e shinies, e a caça continua. Gasta bem menos do computador. Clique de novo para voltar. |
-| **⇄ Eco** | Um clique numa conta se repete nas outras que estão à vista, no mesmo botão. O que você digita nunca é repetido. Só funciona dentro do jogo: nunca em telas de login. |
-| **Menos animações** | Corta as animações que ficam rodando sem parar. Deixe ligado em computador mais fraco. |
+| **🎮 Gamer** | Para jogar ou usar outra coisa: as contas e as lives continuam rodando, mas o deck para de desenhá-las e gasta bem menos. Clique de novo para voltar. |
+| **⋯ → Eco** | Um clique numa conta se repete nas outras que estão à vista, no mesmo botão. O que você digita nunca é repetido. Só funciona dentro do jogo: nunca em telas de login. |
+| **⋯ → Menos animações** | Corta as animações que ficam rodando sem parar. Deixe ligado em computador mais fraco. |
 | **📺 Lives** | Troca entre o jogo e a tela das lives: os **streamers parceiros** ao vivo na Twitch e na Kick, até 2 lives da Twitch e 2 da Kick por conta, a fila e o bônus. O número vermelho é quantos estão ao vivo agora (atualiza a cada 2 min). |
 | **🧩 Scripts** | Os userscripts (`.user.js`, o mesmo formato do Tampermonkey) das 4 contas. O **pokeAFK Tools** já vem instalado. Veja [Scripts](#scripts-pokeafk-tools). |
-| **Tela cheia** | F11 no Windows, ⌃⌘F no Mac. |
+| **⋯ → Tela cheia** | F11 no Windows, ⌃⌘F no Mac. |
 
 O botão **⋯** no cabeçalho da conta (ou o botão direito nela) abre o resto: renomear, recarregar, recarregar
 limpo, apagar os dados da conta, som e ligar/desligar. Com um script instalado, o botão **🧩** do cabeçalho abre os
@@ -237,7 +238,7 @@ confere se tem versão nova. Se tiver, aparece o aviso **Atualização disponív
   jogo naquela conta do deck. Cada conta do deck tem o seu login.
 - **O script não aparece numa conta:** clique em **Recarregar as contas** na tela 🧩 Scripts (ou ⟳ na conta).
   Confira se o script está ligado.
-- **Computador lento:** ligue o **⚡ ULTRA** e o **Menos animações**, e desligue as contas que não está usando.
+- **Computador lento:** ligue o **⚡ ULTRA**, use o **Foco** ou o **🎮 Gamer**, e desligue as contas que não está usando.
 
 ## Segurança
 

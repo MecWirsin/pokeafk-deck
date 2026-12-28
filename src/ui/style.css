@@ -1,19 +1,21 @@
 :root {
-  --back: #111117;
-  --bar: #191921;
-  --hover: #2c2c3a;
-  --border: #30303e;
-  --accent: #7c5cff;
-  --accent-dim: #3a306e;
-  --text: #e4e4ee;
-  --muted: #8a8a9e;
-  --ok: #2ecc71;
-  --warn: #f1c40f;
-  --bad: #e74c3c;
-  --top-h: 40px;
-  --head-h: 28px;
-  --bottom-h: 24px;
-  --gap: 2px;
+  --back: #0f1115;
+  --bar: #161920;
+  --card: #1e222b;
+  --hover: #2a303c;
+  --border: #272c37;
+  --accent: #4c8dff;
+  --accent-dim: #1c2f52;
+  --text: #eef1f6;
+  --muted: #97a0b0;
+  --ok: #3ecf8e;
+  --warn: #f5b83d;
+  --bad: #e5484d;
+  --radius: 9px;
+  --top-h: 56px;
+  --head-h: 30px;
+  --bottom-h: 26px;
+  --gap: 6px;
 }
 
 * { box-sizing: border-box; }
@@ -49,7 +51,6 @@ button:active { background: var(--accent-dim); }
 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 .spacer { flex: 1; }
-.sep { width: 1px; height: 20px; background: var(--border); }
 
 /* ---------------------------------------------------------------- barra de cima */
 
@@ -64,49 +65,49 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   overflow: hidden;
 }
 
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-weight: 600;
-  letter-spacing: .2px;
-  margin-right: 4px;
-  white-space: nowrap;
-}
-.brand b { color: var(--accent); font-weight: 700; }
-
-/* Pokebola desenhada em CSS (sem imagem do jogo). */
-.ball {
-  width: 16px; height: 16px; border-radius: 50%;
-  border: 2px solid #e4e4ee;
-  background: linear-gradient(#e74c3c 0 45%, #e4e4ee 45% 55%, #f5f5fa 55%);
-  position: relative;
-}
-.ball::after {
-  content: ""; position: absolute; left: 50%; top: 50%;
-  width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%;
-  background: #f5f5fa; border: 1.5px solid #191921;
-}
-
-.group { display: flex; align-items: center; gap: 2px; }
-
+#chips { display: flex; gap: 6px; min-width: 0; }
 #chips button {
-  display: flex; align-items: center; gap: 6px;
-  max-width: 150px; overflow: hidden; text-overflow: ellipsis;
+  display: flex; align-items: center; gap: 9px; height: 40px; min-width: 0; max-width: 160px;
+  padding: 0 14px 0 11px; border-radius: var(--radius); background: var(--card); text-align: left;
 }
+#chips button:hover { background: var(--hover); }
+#chips .dot { width: 9px; height: 9px; }
+.who { min-width: 0; }
+.who b, .who small { display: block; overflow: hidden; text-overflow: ellipsis; }
+.who b { font-weight: 600; }
+.who small { margin-top: 1px; font-size: 11px; color: var(--muted); }
 #chips button.active { background: var(--accent-dim); border-color: var(--accent); }
+#chips button.active small { color: #b9cdf2; }
 #chips button.off { color: var(--muted); }
 
-.seg { background: var(--back); border: 1px solid var(--border); border-radius: 7px; padding: 1px; }
-.seg button { border-radius: 5px; padding: 2px 9px; }
-.seg button.active { background: var(--accent-dim); border-color: var(--accent); }
+.seg { display: flex; gap: 2px; padding: 3px; border-radius: var(--radius); background: var(--card); }
+.seg button { padding: 7px 11px; border-radius: 7px; color: var(--muted); }
+.seg button.active { background: var(--accent-dim); color: var(--text); }
 
-.zoom button { padding: 3px 7px; }
-#zoomVal { min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; }
+#zoomVal { min-width: 50px; padding: 7px 2px; color: var(--text); text-align: center; }
 
-.toggle { border-color: var(--border); }
-.toggle.on { background: var(--accent-dim); border-color: var(--accent); }
-#ultra.on { background: #4a3a08; border-color: var(--warn); color: #ffe27a; }
+.tool { height: 40px; padding: 0 12px; border-radius: var(--radius); background: var(--card); }
+.tool.on { background: var(--accent-dim); border-color: var(--accent); }
+.tool[hidden] { display: none; }
+#ultra.on { background: #3d3110; border-color: var(--warn); color: #ffe2a0; }
+
+@media (max-width: 1120px) {
+  #top { gap: 5px; padding: 0 6px; }
+  #chips { gap: 4px; }
+  #chips button { padding: 0 8px; gap: 6px; max-width: 92px; }
+  .seg button { padding: 7px 6px; }
+  .tool { padding: 0 7px; font-size: 12px; }
+}
+
+@media (max-width: 900px) {
+  #top { gap: 3px; padding: 0 4px; }
+  #chips { gap: 3px; }
+  #chips button { padding: 0 6px; gap: 5px; font-size: 12px; flex: none; }
+  .who small { display: none; }
+  #zoom { display: none; } /* sem espaço: fica no ⋯ */
+  .seg button { padding: 7px 4px; font-size: 12px; }
+  .tool { padding: 0 5px; }
+}
 
 .icon-btn {
   display: inline-flex; align-items: center; justify-content: center;
@@ -119,7 +120,8 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 #stage {
   display: grid;
   gap: var(--gap);
-  background: var(--border);
+  padding: var(--gap);
+  background: var(--back);
   min-height: 0;
 }
 #stage.grid { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
@@ -130,7 +132,9 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .slot {
   display: grid;
   grid-template-rows: var(--head-h) 1fr;
-  background: var(--back);
+  overflow: hidden;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--card);
   min-width: 0;
   min-height: 0;
 }
@@ -194,7 +198,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .primary {
   background: var(--accent); color: #fff; border-color: var(--accent); padding: 6px 18px; font-weight: 600;
 }
-.primary:hover { background: #8d71ff; }
+.primary:hover { background: #3a7af0; }
 
 /* ---------------------------------------------------------------- barra de baixo */
 
@@ -212,7 +216,6 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 }
 #metrics { font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; }
 #metrics b { color: var(--text); font-weight: 500; }
-.hint { overflow: hidden; text-overflow: ellipsis; }
 .link { padding: 1px 6px; color: var(--muted); }
 .link:hover { color: var(--text); }
 

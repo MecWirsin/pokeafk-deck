@@ -38,12 +38,13 @@ Em resumo:
   "sem conexão…"), ampliar, ⟳ recarregar (botão direito: recarregar limpo), som e ⋯ com o resto.
 - **Botão direito na conta** (na barra de cima ou no cabeçalho): renomear, ampliar, recarregar, recarregar limpo,
   apagar os dados da conta (entrar de novo), som, ligada, ferramentas do desenvolvedor.
-- **Zoom:** − 100% + na barra de cima muda todas as contas juntas (50% a 150%). No Foco, muda só a conta ampliada
+- **Zoom:** − 100% + na barra de cima (em janela estreita, no menu **⋯**) muda todas as contas juntas (50% a 150%). No Foco, muda só a conta ampliada
   (o deck guarda os dois zooms); ao voltar para a grade, volta o zoom de antes.
 - **Atualização sozinha:** o deck confere as releases do GitHub ao abrir e de 6 em 6 h e pergunta antes de instalar.
   No Windows baixa o `.exe` novo e troca o portátil no mesmo lugar (o atalho continua valendo); no Mac monta o `.dmg`,
   troca o `.app` e libera de novo (xattr + assinatura local). Clicar na versão, na barra de baixo, confere na hora.
-- **⇄ Eco:** ligado, um clique numa conta se repete nas outras à vista (grade e colunas), no mesmo botão (pelo
+- **🎮 Gamer:** para usar o computador em outra coisa: as contas e as lives seguem rodando, mas nada é desenhado.
+- **⇄ Eco** (no menu **⋯**; ligado, aparece um botão na barra): um clique numa conta se repete nas outras à vista (grade e colunas), no mesmo botão (pelo
   caminho e pelo texto dele, não pela posição na tela). Se a outra conta está numa tela sem esse botão, nada é
   clicado nela e o cabeçalho avisa. O que você digita nunca é repetido. Só vale dentro do jogo (pokeafk.io):
   nunca em telas de login do Google ou do Discord.
@@ -52,7 +53,7 @@ Em resumo:
   (⚙ Configurações → Desempenho → Ultra economia) em cada conta; uma conta escondida no foco aparece por um
   instante enquanto isso. Ligado, a conta que recarrega, é ligada ou entra no jogo volta ao ULTRA sozinha.
   Desligar volta todas ao modo de antes.
-- **Menos animações** (ligado de fábrica): o jogo vê o "reduzir movimento" do sistema. Gasta menos CPU e GPU.
+- **Menos animações** (no menu **⋯**, ligado de fábrica): o jogo vê o "reduzir movimento" do sistema. Gasta menos CPU e GPU.
 - **Mapa em janela baixa:** o painel da direita do mapa (busca e filtros das hunts) rola, para a lista de hunts
   não ficar fora da tela em notebooks.
 - **Sem conexão:** página que não carregou é tentada de novo sozinha (15 s, 30 s, 1 min… até 5 min). Página que
@@ -118,6 +119,7 @@ e o `.dmg` sozinho a cada tag `v*` (por exemplo `git tag v0.1.0 && git push --ta
 | `src/echo.js`, `src/preload-game.js` | O eco de cliques |
 | `src/lives.js` | A lista dos parceiros e os vínculos, lidos do jogo |
 | `src/livecenter.js`, `src/lives/`, `src/preload-lives.js`, `src/preload-slot.js` | A tela de Lives, a fila, a economia e o corte de anúncios |
+| `src/ultra.js` | Os cliques do ⚡ ULTRA no menu do jogo |
 | `src/bonus.js` | O baú e o resgate: preços, regras e os cliques na página |
 | `src/updater.js` | A atualização sozinha (Windows e Mac) |
 | `src/vote.js` | A janela de voto no TopIdle de cada conta (Windows e Mac) |

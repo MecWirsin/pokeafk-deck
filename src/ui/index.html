@@ -8,27 +8,24 @@
 </head>
 <body>
   <header id="top">
-    <div class="brand"><span class="ball"></span>pokeAFK <b>Deck</b></div>
-    <div id="chips" class="group"></div>
-    <div class="sep"></div>
-    <div class="group seg" id="layouts">
+    <div id="chips"></div>
+    <div class="spacer"></div>
+    <button id="echo" class="tool on" title="O Eco está ligado: um clique numa conta se repete nas outras. Clique para desligar." hidden>⇄ Eco</button>
+    <div class="seg" id="layouts">
       <button data-layout="grid" title="Grade 2×2">Grade</button>
       <button data-layout="columns" title="As 4 contas lado a lado">Colunas</button>
       <button data-layout="focus" title="Uma conta ampliada (as outras seguem rodando escondidas)">Foco</button>
     </div>
-    <div class="group zoom">
-      <button id="zoomOut" title="Diminuir o zoom de todas as contas">−</button>
-      <button id="zoomVal" title="Zoom de todas as contas">100%</button>
-      <button id="zoomIn" title="Aumentar o zoom de todas as contas">+</button>
+    <div class="seg" id="zoom">
+      <button id="zoomOut" title="Diminuir o zoom" aria-label="Diminuir o zoom">−</button>
+      <button id="zoomVal">100%</button>
+      <button id="zoomIn" title="Aumentar o zoom" aria-label="Aumentar o zoom">+</button>
     </div>
-    <button id="echo" class="toggle" title="Eco: um clique numa conta se repete nas outras, no mesmo botão. Digitação não se repete.">⇄ Eco</button>
-    <button id="ultra" class="toggle" title="⚡ ULTRA: liga o Modo ULTRA Economia do jogo em todas as contas (o jogo sai da tela e fica só a caixa com XP, ₽, drops e shinies; a caça continua). Ligar recarrega as contas. Ligado, a conta que recarrega volta a ele sozinha.">⚡ ULTRA</button>
-    <button id="gamer" class="toggle" title="Modo gamer: ligue quando for jogar ou usar outra coisa. As contas e as lives continuam rodando, mas o deck para de desenhá-las e gasta bem menos.">🎮 Modo gamer</button>
-    <button id="lives" class="toggle" title="Lives dos streamers parceiros do pokeAFK (Twitch e Kick): até 2 da Twitch e 2 da Kick por conta. Clique de novo para voltar ao jogo; as lives seguem tocando.">📺 Lives <span id="livesOn" class="badge"></span></button>
-    <button id="scripts" class="toggle" title="🧩 Scripts: userscripts (.user.js, o formato do Tampermonkey) que rodam nas 4 contas, como o pokeAFK Tools.">🧩 Scripts <span id="scriptsUp" class="badge"></span></button>
-    <button id="motion" class="toggle" title="Menos animações: o jogo vê o &quot;reduzir movimento&quot; do sistema. Gasta menos CPU e placa de vídeo.">Menos animações</button>
-    <div class="spacer"></div>
-    <button id="fullscreen" class="icon-btn" title="Tela cheia (F11)"></button>
+    <button id="ultra" class="tool" title="⚡ ULTRA: liga o Modo ULTRA Economia do jogo em todas as contas (o jogo sai da tela e fica só a caixa com XP, ₽, drops e shinies; a caça continua). Ligar recarrega as contas. Ligado, a conta que recarrega volta a ele sozinha.">⚡ ULTRA</button>
+    <button id="gamer" class="tool" title="Modo gamer: ligue quando for jogar ou usar outra coisa. As contas e as lives continuam rodando, mas o deck para de desenhá-las e gasta bem menos.">🎮 Gamer</button>
+    <button id="lives" class="tool" title="Lives dos streamers parceiros do pokeAFK (Twitch e Kick): até 2 da Twitch e 2 da Kick por conta. Clique de novo para voltar ao jogo; as lives seguem tocando.">📺 Lives <span id="livesOn" class="badge"></span></button>
+    <button id="scripts" class="tool" title="🧩 Scripts: userscripts (.user.js, o formato do Tampermonkey) que rodam nas 4 contas, como o pokeAFK Tools.">🧩 Scripts <span id="scriptsUp" class="badge"></span></button>
+    <button id="more" class="tool" title="Zoom, Eco, menos animações, tela cheia e mais" aria-label="Mais opções">⋯</button>
   </header>
 
   <main id="stage" class="grid"></main>
@@ -37,8 +34,6 @@
   <footer id="bottom">
     <span id="metrics">Medindo memória…</span>
     <div class="spacer"></div>
-    <span class="hint">O pokeAFK aceita até 4 contas por pessoa e 4 online na mesma rede.</span>
-    <button id="openData" class="link" title="A pasta com o deck.json e os logins das contas. Não compartilhe.">Pasta dos dados</button>
     <button id="version" class="link" title="Procurar versão nova do deck"></button>
   </footer>
 

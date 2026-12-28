@@ -10,8 +10,6 @@
     reload: '<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>',
     sound: '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>',
     muted: '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M22 9l-6 6"/><path d="M16 9l6 6"/></svg>',
-    full: '<svg viewBox="0 0 24 24"><path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/></svg>',
-    unfull: '<svg viewBox="0 0 24 24"><path d="M9 4v5H4"/><path d="M15 4v5h5"/><path d="M9 20v-5H4"/><path d="M15 20v-5h5"/></svg>',
   };
 
   const stage = $('#stage');
@@ -57,7 +55,7 @@
     input.addEventListener('blur', () => finishRename(i, true));
 
     const chip = document.createElement('button');
-    chip.innerHTML = '<span class="dot"></span><span class="label"></span>';
+    chip.innerHTML = '<span class="dot"></span><span class="who"><b class="label"></b><small></small></span>';
     chip.title = 'Clique: ampliar esta conta · botão direito: opções';
     chip.addEventListener('click', () => deck.send('toggle-focus', { i }));
     chip.addEventListener('contextmenu', (e) => { e.preventDefault(); deck.send('account-menu', { i }); });
@@ -74,16 +72,14 @@
   $('#zoomOut').addEventListener('click', () => deck.send('zoom-step', { value: -1 }));
   $('#zoomIn').addEventListener('click', () => deck.send('zoom-step', { value: 1 }));
   $('#zoomVal').addEventListener('click', () => deck.send('zoom-menu'));
+  $('#more').addEventListener('click', () => deck.send('more-menu'));
   $('#echo').addEventListener('click', () => deck.send('echo'));
-  $('#motion').addEventListener('click', () => deck.send('reduce-motion'));
   $('#gamer').addEventListener('click', () => deck.send('gamer'));
   $('#restOff').addEventListener('click', () => deck.send('gamer'));
   $('#ultra').addEventListener('click', () => deck.send('ultra'));
   $('#lives').addEventListener('click', () => deck.send('lives'));
   $('#scripts').addEventListener('click', () => deck.send('scripts'));
   $('#version').addEventListener('click', () => deck.send('check-update'));
-  $('#fullscreen').addEventListener('click', () => deck.send('fullscreen'));
-  $('#openData').addEventListener('click', () => deck.send('open-data'));
 
   // ------------------------------------------------------------ renomear
 
@@ -164,6 +160,7 @@
       const chip = chipBtns[i];
       $('.dot', chip).className = 'dot ' + dotClass(i);
       $('.label', chip).textContent = state.names[i];
+      $('small', chip).textContent = off ? 'desligada' : a.status || (a.loading ? 'abrindo…' : uptime(a.startedAt));
       chip.classList.toggle('active', !state.livesShown && state.layout === 'focus' && state.focused === i);
       chip.classList.toggle('off', off);
     }
@@ -172,11 +169,8 @@
       b.classList.toggle('active', !state.livesShown && b.dataset.layout === state.layout);
     });
     $('#zoomVal').textContent = `${Math.round(state.zoom * 100)}%`;
-    $('#zoomVal').title = state.layout === 'focus'
-      ? 'Zoom da conta ampliada (no Foco, o − e o + mudam só ela; as outras ficam como estão)'
-      : 'Zoom de todas as contas';
-    $('#echo').classList.toggle('on', state.echo);
-    $('#motion').classList.toggle('on', state.reduceMotion);
+    $('#zoomVal').title = state.layout === 'focus' ? 'Zoom da conta ampliada' : 'Zoom de todas as contas';
+    $('#echo').hidden = !state.echo; // ligado, fica à vista: ele repete cliques
     $('#gamer').classList.toggle('on', state.gamer);
     $('#rest').hidden = !state.gamer;
     $('#ultra').classList.toggle('on', state.ultra);
@@ -188,9 +182,7 @@
     $('#lives').classList.toggle('on', state.livesShown);
     $('#livesOn').textContent = state.livesOn ? String(state.livesOn) : '';
     $('#livesOn').title = state.livesOn ? `${state.livesOn} parceiros ao vivo agora` : '';
-    $('#fullscreen').innerHTML = state.fullscreen ? ICONS.unfull : ICONS.full;
     $('#version').textContent = `v${state.version}`;
-    $('#fullscreen').title = state.platform === 'darwin' ? 'Tela cheia (⌃⌘F)' : 'Tela cheia (F11)';
 
     reportSlots();
   }
@@ -230,7 +222,7 @@
       if (!p) return null;
       return `${escapeHtml(state.names[i])} <b>${p.mb} MB</b>`;
     }).filter(Boolean);
-    $('#metrics').innerHTML = `RAM total <b>${m.totalMb} MB</b> · CPU <b>${m.totalCpu}%</b>`
+    $('#metrics').innerHTML = `Memória <b>${(m.totalMb / 1024).toFixed(1).replace('.', ',')} GB</b> · Processador <b>${m.totalCpu}%</b>`
       + (parts.length ? ' · ' + parts.join(' · ') : '');
   });
 

@@ -367,7 +367,7 @@ function startAccount(i) {
       backgroundThrottling: false,
     },
   });
-  view.setBackgroundColor('#111117');
+  view.setBackgroundColor('#0f1115');
   view.setVisible(false);
   a.view = view;
   a.startedAt = Date.now();
@@ -387,7 +387,7 @@ function startAccount(i) {
       return {
         action: 'allow',
         overrideBrowserWindowOptions: {
-          width: 520, height: 720, autoHideMenuBar: true, backgroundColor: '#111117',
+          width: 520, height: 720, autoHideMenuBar: true, backgroundColor: '#0f1115',
           title: `${cfg.names[i]} · login`,
         },
       };
@@ -646,6 +646,32 @@ function zoomMenu() {
   })));
 }
 
+function toggleEcho() {
+  cfg.echo = !cfg.echo;
+  save();
+  sendState();
+}
+
+function toggleMotion() {
+  cfg.reduceMotion = !cfg.reduceMotion;
+  for (let k = 0; k < N; k++) applyReduceMotion(k);
+  save();
+  sendState();
+}
+
+/** O ⋯ da barra de cima: o que se usa de vez em quando. */
+function moreMenu() {
+  return Menu.buildFromTemplate([
+    { label: `Zoom ${cfg.layout === 'focus' ? 'da conta ampliada' : 'de todas as contas'}: ${Math.round(shownZoom() * 100)}%`, submenu: zoomMenu() },
+    { type: 'separator' },
+    { label: 'Eco: repetir meus cliques nas outras contas', type: 'checkbox', checked: cfg.echo, click: toggleEcho },
+    { label: 'Menos animações no jogo', type: 'checkbox', checked: cfg.reduceMotion, click: toggleMotion },
+    { type: 'separator' },
+    { label: `Tela cheia (${IS_MAC ? '⌃⌘F' : 'F11'})`, type: 'checkbox', checked: win.isFullScreen(), click: toggleFullscreen },
+    { label: 'Pasta dos dados (não compartilhe)', click: () => shell.openPath(app.getPath('userData')) },
+  ]);
+}
+
 function stepZoom(dir) {
   const cur = shownZoom();
   const steps = [0.5, 0.6, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5];
@@ -691,6 +717,7 @@ ipcMain.on('deck:action', (event, msg) => {
     case 'zoom': setZoom(Number(msg.value)); break;
     case 'zoom-step': stepZoom(msg.value > 0 ? 1 : -1); break;
     case 'zoom-menu': zoomMenu().popup({ window: win }); break;
+    case 'more-menu': moreMenu().popup({ window: win }); break;
     case 'power': if (i >= 0) setOff(i, !cfg.off[i]); break;
     case 'mute': if (i >= 0) setMuted(i, !cfg.muted[i]); break;
     case 'reload': if (i >= 0 && accounts[i].view) accounts[i].view.webContents.reload(); break;
@@ -704,7 +731,7 @@ ipcMain.on('deck:action', (event, msg) => {
         sendState();
       }
       break;
-    case 'echo': cfg.echo = !cfg.echo; save(); sendState(); break;
+    case 'echo': toggleEcho(); break;
     case 'ultra':
       cfg.ultra = !cfg.ultra;
       for (let k = 0; k < N; k++) {
@@ -716,22 +743,12 @@ ipcMain.on('deck:action', (event, msg) => {
       sendState();
       break;
     case 'gamer': setGamer(!gamer); break;
-    case 'reduce-motion':
-      cfg.reduceMotion = !cfg.reduceMotion;
-      for (let k = 0; k < N; k++) applyReduceMotion(k);
-      save();
-      sendState();
-      break;
-    case 'fullscreen': toggleFullscreen(); break;
     case 'lives': setGamer(false); if (liveCenter) liveCenter.toggle(); break;
     case 'scripts': openScriptsWindow(); break;
     case 'script-menu':
       if (i >= 0 && accounts[i].view) Menu.buildFromTemplate(scriptCommandsMenu(accounts[i].view.webContents)).popup({ window: win });
       break;
     case 'check-update': if (updater) updater.check(true); break;
-    case 'open-data':
-      shell.openPath(app.getPath('userData'));
-      break;
     default: break;
   }
 });
@@ -835,7 +852,7 @@ function openToolWindow(url) {
     minWidth: 480,
     minHeight: 360,
     title: 'Site do script',
-    backgroundColor: '#111117',
+    backgroundColor: '#0f1115',
     autoHideMenuBar: true,
     icon: path.join(__dirname, 'ui', 'icon.png'),
     webPreferences: {
@@ -1055,7 +1072,7 @@ function openScriptsWindow() {
     minWidth: 440,
     minHeight: 400,
     title: 'Scripts',
-    backgroundColor: '#111117',
+    backgroundColor: '#0f1115',
     autoHideMenuBar: true,
     icon: path.join(__dirname, 'ui', 'icon.png'),
     webPreferences: {
@@ -1303,7 +1320,7 @@ function createWindow() {
     minWidth: 800,
     minHeight: 500,
     title: 'pokeAFK Deck',
-    backgroundColor: '#111117',
+    backgroundColor: '#0f1115',
     autoHideMenuBar: true,
     icon: path.join(__dirname, 'ui', 'icon.png'),
   });
@@ -1319,7 +1336,7 @@ function createWindow() {
       backgroundThrottling: false,
     },
   });
-  ui.setBackgroundColor('#111117');
+  ui.setBackgroundColor('#0f1115');
   win.contentView.addChildView(ui);
   resizeUi();
   ui.webContents.loadFile(path.join(__dirname, 'ui', 'index.html'));

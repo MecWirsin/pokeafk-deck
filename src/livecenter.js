@@ -149,7 +149,7 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
     const a = screen.getPrimaryDisplay().workArea;
     warmer = new BaseWindow({
       x: a.x + a.width - 2, y: a.y + a.height - 2, width: 2, height: 2, minWidth: 1, minHeight: 1, show: false, frame: false,
-      resizable: false, focusable: false, skipTaskbar: true, alwaysOnTop: true, hasShadow: false, backgroundColor: '#111117',
+      resizable: false, focusable: false, skipTaskbar: true, alwaysOnTop: true, hasShadow: false, backgroundColor: '#0f1115',
     });
     warmer.showInactive();
     return warmer;
@@ -220,7 +220,7 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
     // Os anúncios tentam abrir janelas e redirecionar: nada disso sai daqui. Só a Twitch/Kick abre (o login delas).
     wc.setWindowOpenHandler(({ url: to }) => {
       if (isGoogleLogin(to)) { googleBlocked(i); return { action: 'deny' }; }
-      if (under(to, WATCH_HOSTS)) return { action: 'allow', overrideBrowserWindowOptions: { width: 520, height: 720, autoHideMenuBar: true, backgroundColor: '#111117' } };
+      if (under(to, WATCH_HOSTS)) return { action: 'allow', overrideBrowserWindowOptions: { width: 520, height: 720, autoHideMenuBar: true, backgroundColor: '#0f1115' } };
       return { action: 'deny' };
     });
     const stay = (e, to, main) => {
@@ -447,11 +447,11 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
     if (!panel) {
       win = deck;
       panel = new View();
-      panel.setBackgroundColor('#111117');
+      panel.setBackgroundColor('#0f1115');
       ui = new WebContentsView({
         webPreferences: { preload: path.join(__dirname, 'preload-lives.js'), contextIsolation: true, sandbox: true, nodeIntegration: false },
       });
-      ui.setBackgroundColor('#111117');
+      ui.setBackgroundColor('#0f1115');
       panel.addChildView(ui);
       win.contentView.addChildView(panel);
       ui.webContents.loadFile(path.join(__dirname, 'lives', 'index.html'));
