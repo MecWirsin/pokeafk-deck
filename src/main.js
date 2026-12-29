@@ -13,6 +13,7 @@ const echo = require('./echo');
 const link = require('./link');
 const lives = require('./lives');
 const { createLiveCenter } = require('./livecenter');
+const permissions = require('./permissions');
 const ultra = require('./ultra');
 const userscripts = require('./userscripts');
 const vote = require('./vote');
@@ -55,6 +56,8 @@ app.userAgentFallback = app.userAgentFallback
 
 // As lives do mesmo site numa conta dividem um processo (contas diferentes nunca dividem): gasta menos memória.
 app.commandLine.appendSwitch('process-per-site');
+
+permissions.guard(app, GAME_ORIGIN);
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -1194,6 +1197,7 @@ function reloadScriptPages() {
 
 async function checkScriptUpdates() {
   if (!scriptStore) return;
+  const ask = [];
   for (const sc of [...scriptStore.list]) {
     const url = sc.meta.updateURL || sc.meta.downloadURL || sc.sourceUrl;
     if (!url || !/^https:\/\//i.test(url)) continue;
@@ -1201,17 +1205,18 @@ async function checkScriptUpdates() {
       const code = await fetchText(url);
       const meta = userscripts.parseMeta(code);
       if (!meta || meta.name !== sc.meta.name) continue;
-      // O pokeAFK Tools se atualiza sozinho: a versão nova vale quando cada conta carregar de novo (o deck não
-      // recarrega ninguém no meio do jogo). Os outros scripts só avisam (⬆ no 🧩 Scripts).
-      if (isBundled(sc) && userscripts.newer(meta.version, sc.meta.version) && /\.user\.js(\?|#|$)/i.test(url)) {
-        scriptStore.install(code, sc.sourceUrl);
-      } else {
-        sc.remoteVersion = meta.version || '';
+      sc.remoteVersion = meta.version || '';
+      // Código de outra pessoa nunca entra nas contas sem a pessoa deixar. O pokeAFK Tools pergunta uma vez por versão;
+      // depois, e nos outros scripts, fica o ⬆ no 🧩 Scripts.
+      if (isBundled(sc) && sc.enabled && sc.askedVersion !== sc.remoteVersion && userscripts.newer(meta.version, sc.meta.version)) {
+        sc.askedVersion = sc.remoteVersion;
+        ask.push([code, sc.sourceUrl]);
       }
     } catch { /* sem internet: tenta na próxima */ }
   }
   scriptStore.saveIndex();
   sendScripts();
+  for (const [code, url] of ask) if (win) await installCode(code, url).catch(() => {});
 }
 
 // Scripts que vêm com o deck. Cada um é instalado uma vez só: se a pessoa remover, o deck não põe de volta.
@@ -1219,14 +1224,14 @@ const BUNDLED_SCRIPTS = [
   'https://raw.githubusercontent.com/keter45/pokeafk-tools/main/poke-tools.user.js',
 ];
 
-/** Um script que vem com o deck (o pokeAFK Tools): ele se atualiza sozinho, como no Tampermonkey. */
+/** Um script que vem com o deck (o pokeAFK Tools): quando sai versão nova, o deck pergunta se atualiza. */
 const isBundled = (sc) => BUNDLED_SCRIPTS.includes(sc.sourceUrl);
 
 const withLimit = (p, ms) => Promise.race([p, new Promise((_, reject) => setTimeout(() => reject(new Error('demorou')), ms))]);
 
 /**
- * Ao abrir, antes das contas: instala os scripts incluídos na primeira vez e põe a versão nova deles, se saiu. Um
- * script incluído que a pessoa removeu não volta (incluidos.json guarda os que já foram instalados uma vez).
+ * Na primeira vez, antes das contas: instala os scripts incluídos. Um que a pessoa removeu não volta (incluidos.json
+ * guarda os que já foram instalados uma vez). As versões novas ficam com o checkScriptUpdates.
  */
 async function installBundledScripts() {
   const fsx = require('fs');
@@ -1234,17 +1239,13 @@ async function installBundledScripts() {
   let done = [];
   try { done = JSON.parse(fsx.readFileSync(file, 'utf8')) || []; } catch { /* primeira vez */ }
   for (const url of BUNDLED_SCRIPTS) {
+    if (done.includes(url)) continue;
     try {
       const code = await withLimit(fetchText(url), 8000);
       const meta = userscripts.parseMeta(code);
       if (!meta) continue;
-      const old = scriptStore.get(userscripts.ScriptStore.idFor(meta));
-      if (!old) {
-        if (!done.includes(url)) scriptStore.install(code, url);
-      } else if (userscripts.newer(meta.version, old.meta.version)) {
-        scriptStore.install(code, old.sourceUrl || url); // fica ligado ou desligado como estava
-      }
-      if (!done.includes(url)) done.push(url);
+      if (!scriptStore.get(userscripts.ScriptStore.idFor(meta))) scriptStore.install(code, url);
+      done.push(url);
     } catch { /* sem internet: as contas abrem com o que já tem; tenta de novo depois */ }
   }
   try { fsx.writeFileSync(file, JSON.stringify(done, null, 2)); } catch { /* tenta de novo depois */ }
@@ -1408,7 +1409,7 @@ function createWindow() {
   setInterval(() => { if (turn++ % 4 === 0 || (cfg.ultra && accounts.some((a) => a.view && !a.ultraDone))) watchLogin(); }, 2500);
   setTimeout(refreshLives, 20000);
   setInterval(refreshLives, 120000);
-  // Versão nova dos scripts: confere ao abrir e de 6 em 6 h (só avisa; atualizar é com a pessoa).
+  // Versão nova dos scripts: confere ao abrir e de 6 em 6 h (atualizar é com a pessoa).
   setTimeout(checkScriptUpdates, 30000);
   setInterval(checkScriptUpdates, 6 * 3600 * 1000);
   // O tempo rodando no cabeçalho de cada conta.

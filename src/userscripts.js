@@ -108,8 +108,8 @@ class ScriptStore {
   }
 
   saveIndex() {
-    const plain = this.list.map(({ id, enabled, sourceUrl, installedAt, remoteVersion }) =>
-      ({ id, enabled, sourceUrl, installedAt, remoteVersion }));
+    const plain = this.list.map(({ id, enabled, sourceUrl, installedAt, remoteVersion, askedVersion }) =>
+      ({ id, enabled, sourceUrl, installedAt, remoteVersion, askedVersion }));
     fs.writeFileSync(this.indexPath, JSON.stringify(plain, null, 2));
   }
 

@@ -13,7 +13,7 @@ Lá embaixo, em **Assets**, ficam os arquivos:
 | Seu computador | Arquivo |
 |---|---|
 | Windows 10 ou 11 | `pokeAFK-Deck.exe` ([baixar direto](https://github.com/MecWirsin/pokeafk-deck/releases/latest/download/pokeAFK-Deck.exe)) |
-| Mac (Intel ou chip Apple M1/M2/M3/M4), macOS 11 ou mais novo | `pokeAFK-Deck.dmg` ([baixar direto](https://github.com/MecWirsin/pokeafk-deck/releases/latest/download/pokeAFK-Deck.dmg)) |
+| Mac (Intel ou chip Apple M1/M2/M3/M4), macOS 13 (Ventura) ou mais novo | `pokeAFK-Deck.dmg` ([baixar direto](https://github.com/MecWirsin/pokeafk-deck/releases/latest/download/pokeAFK-Deck.dmg)) |
 
 Só precisa baixar uma vez: a partir da versão 0.1.6, o deck se atualiza sozinho (veja [Atualizar](#atualizar-para-uma-versão-nova)).
 
@@ -72,7 +72,6 @@ O deck abre com as 4 contas na tela de login do pokeAFK. Veja [Primeiros passos]
    verificar o desenvolvedor. Clique em **OK** (ou **Concluído**). **Não** clique em "Mover para o Lixo".
 6. Abra **Ajustes do Sistema** (no menu  → Ajustes do Sistema) → **Privacidade e Segurança**. Role até o fim: vai
    aparecer *"O pokeAFK Deck foi bloqueado…"*. Clique em **Abrir Mesmo Assim**.
-   (No macOS 12 ou mais antigo: **Preferências do Sistema → Segurança e Privacidade → Geral → Abrir Mesmo Assim**.)
 7. Digite a **senha do Mac** (ou use o Touch ID) e clique em **Abrir**.
 
 Isso só precisa ser feito **na primeira vez**. Depois o app abre normalmente pelo Launchpad ou por Aplicativos.
@@ -220,8 +219,8 @@ Depois:
   janela do deck, já no treinador daquela conta, e os dados chegam sozinhos. Abra sempre por essa janela: no seu
   navegador o site não recebe os dados do deck (lá, use **Copiar para Liga** e cole).
 - **Widget do OBS:** funciona como no navegador (o deck deixa o script falar com o OBS no seu computador).
-- **Versão nova do pokeAFK Tools:** o deck atualiza sozinho, sem perguntar (confere ao abrir e de 6 em 6 horas). A
-  versão nova vale quando a conta carregar de novo: ao abrir o deck ou no ⟳ da conta.
+- **Versão nova do pokeAFK Tools:** o deck avisa uma vez (confere ao abrir e de 6 em 6 horas) e só atualiza se
+  você deixar. Se escolher **Cancelar**, a versão que você tem continua, e o **⬆** fica na tela 🧩 Scripts.
 - **Versão nova de outros scripts:** aparece **⬆** no botão 🧩 Scripts. Atualize pela tela 🧩 Scripts.
 - **Ligar, desligar e remover** cada script: na tela 🧩 Scripts. A mudança vale quando as contas recarregam.
 

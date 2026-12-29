@@ -74,8 +74,10 @@ Em resumo:
   (arquivo na pasta `scripts` dos dados), o `GM_xmlhttpRequest` só fala com os sites do `@connect`, os comandos do
   menu ficam no botão 🧩 de cada conta, e o site do script (por exemplo o Guia da Liga) abre numa janela do deck
   com o script rodando nele. O deck confere versões novas e avisa; instalar e atualizar pedem confirmação. O pokeAFK Tools vem incluído: o deck
-  baixa e instala uma vez, na primeira vez que abre (`BUNDLED_SCRIPTS` no `main.js`), e ele se atualiza sozinho
-  (ao abrir, antes das contas, e de 6 em 6 h); os outros scripts só avisam.
+  baixa e instala uma vez, na primeira vez que abre (`BUNDLED_SCRIPTS` no `main.js`), e pergunta uma vez
+  a cada versão nova (confere ao abrir e de 6 em 6 h); os outros scripts só avisam.
+- **Permissões dos sites:** câmera, microfone, localização, tela e USB são sempre negados. Só o jogo pode mostrar avisos e
+  falar com o próprio computador (o widget do OBS) (`src/permissions.js`).
 - **Tela cheia:** F11 no Windows, ⌃⌘F no Mac.
 - **Voto no TopIdle:** o da Conta 1 abre no navegador normal; o das outras, cada um numa janela de app do Brave, Chrome ou
   Edge com perfil só daquela conta (`src/vote.js`). O deck só abre a página: login e voto são da pessoa.
@@ -122,6 +124,7 @@ e o `.dmg` sozinho a cada tag `v*` (por exemplo `git tag v0.1.0 && git push --ta
 | `src/lives.js` | A lista dos parceiros e os vínculos, lidos do jogo |
 | `src/livecenter.js`, `src/lives/`, `src/preload-lives.js`, `src/preload-slot.js` | A tela de Lives, a fila, a economia e o corte de anúncios |
 | `src/ultra.js` | Os cliques do ⚡ ULTRA no menu do jogo |
+| `src/permissions.js` | O que os sites abertos no deck podem pedir |
 | `src/link.js` | O vínculo da Twitch e da Kick com o treinador, numa janela por conta |
 | `src/bonus.js` | O baú e o resgate: preços, regras e os cliques na página |
 | `src/updater.js` | A atualização sozinha (Windows e Mac) |
