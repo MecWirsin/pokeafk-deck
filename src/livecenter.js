@@ -627,6 +627,8 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
     hide,
     raise,
     showing: () => showing,
+    /** A página da tela de Lives e o canto dela na janela, para o tutorial apontar os botões. */
+    page: () => ui && showing && { wc: ui.webContents, x: area ? area.x : 0, y: area ? area.y : 0 },
     setArea: (r) => { area = rect(r); layout(); },
     onData,
     send,

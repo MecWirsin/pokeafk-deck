@@ -24,6 +24,8 @@ function defaults() {
     reduceMotion: true,
     windowBounds: null,
     maximized: true,
+    tour: false,             // já viu o tutorial do deck
+    tourLives: false,        // e o da tela de Lives
     lives: cleanLives({}),
   };
 }
@@ -57,8 +59,10 @@ function fill(list, fallback) {
 function load(file) {
   const d = defaults();
   let raw = {};
+  let known = false; // quem já usava o deck antes do tutorial não precisa dele na abertura
   try {
     raw = JSON.parse(fs.readFileSync(file, 'utf8')) || {};
+    known = !('tour' in raw);
   } catch {
     raw = {};
   }
@@ -78,6 +82,8 @@ function load(file) {
   const b = cfg.windowBounds;
   cfg.windowBounds = b && [b.x, b.y, b.width, b.height].every(Number.isFinite) ? b : null;
   cfg.lives = cleanLives(raw.lives);
+  cfg.tour = known || cfg.tour === true;
+  cfg.tourLives = known || cfg.tourLives === true;
   return cfg;
 }
 

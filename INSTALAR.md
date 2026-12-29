@@ -103,6 +103,8 @@ Depois abra o app de novo.
 
 ## Primeiros passos
 
+Na primeira vez que o deck abre, um **tutorial** mostra para que serve cada botão. Para ver de novo: **⋯ → Tutorial**.
+
 1. **Entre no jogo em cada conta.** Cada quadro é uma conta, com o próprio login. Entre com **e-mail e senha** (ou
    crie o treinador com e-mail e senha).
    **O login com Google não abre no deck:** o Google não aceita login de conta Google dentro de apps assim, e

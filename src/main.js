@@ -14,6 +14,7 @@ const link = require('./link');
 const lives = require('./lives');
 const { createLiveCenter } = require('./livecenter');
 const permissions = require('./permissions');
+const { createTour } = require('./tour');
 const ultra = require('./ultra');
 const userscripts = require('./userscripts');
 const vote = require('./vote');
@@ -230,6 +231,7 @@ function layoutViews() {
   const top = win.contentView.children.slice(-front.length || Infinity);
   if (front.length && !front.every((v) => top.includes(v))) for (const v of front) win.contentView.addChildView(v);
   if (liveCenter) liveCenter.raise();
+  if (tour) tour.raise();
 }
 
 /** Traz a conta escondida para a janela (por baixo da que está à vista) enquanto precisar, ou a devolve. */
@@ -243,6 +245,7 @@ function resizeUi() {
   if (!win || !ui) return;
   const [width, height] = win.getContentSize();
   ui.setBounds({ x: 0, y: 0, width, height });
+  if (tour) tour.fit();
 }
 
 // ---------------------------------------------------------------- contas
@@ -697,6 +700,7 @@ function moreMenu() {
     { label: 'Menos animações no jogo', type: 'checkbox', checked: cfg.reduceMotion, click: toggleMotion },
     { type: 'separator' },
     { label: `Tela cheia (${IS_MAC ? '⌃⌘F' : 'F11'})`, type: 'checkbox', checked: win.isFullScreen(), click: toggleFullscreen },
+    { label: 'Tutorial', click: () => { setGamer(false); tour.start(liveCenter.showing() ? 'lives' : 'deck'); } },
     { label: 'Pasta dos dados (não compartilhe)', click: () => shell.openPath(app.getPath('userData')) },
   ]);
 }
@@ -788,6 +792,7 @@ ipcMain.on('deck:action', (event, msg) => {
 // mesmo ritmo) e quando a tela de Lives abre ou pede. Aqui só lê; a tela e as lives ficam no livecenter.js.
 let livesData = null;
 let liveCenter = null; // a tela de Lives (ver livecenter.js)
+let tour = null; // o tutorial (ver tour.js)
 let livesBusy = false;
 let livesAskedAt = 0;
 
@@ -1376,9 +1381,25 @@ function createWindow() {
     getWindow: () => win,
     refresh: refreshLives,
     changed: sendState,
-    toggled: () => { layoutViews(); sendState(); },
+    toggled: () => {
+      layoutViews();
+      sendState();
+      // Na primeira vez, um instante depois de a tela de Lives aparecer.
+      if (liveCenter.showing() && !cfg.tourLives) setTimeout(() => { if (win && liveCenter.showing() && !cfg.tourLives) tour.start('lives'); }, 700);
+    },
     onInput: handleShortcut,
   });
+
+  tour = createTour({
+    getWindow: () => win,
+    page: (kind) => (kind === 'lives' ? liveCenter.page() : ui && { wc: ui.webContents, x: 0, y: 0 }),
+    done: (kind) => {
+      cfg[kind === 'lives' ? 'tourLives' : 'tour'] = true;
+      save();
+    },
+    onInput: handleShortcut,
+  });
+  if (!cfg.tour) ui.webContents.once('did-finish-load', () => setTimeout(() => tour.start('deck'), 700));
 
   // O pokeAFK Tools vem instalado: na primeira vez, o deck baixa antes de abrir as contas (até 10 s), para o script
   // já rodar nelas. Sem internet, as contas abrem assim mesmo e o deck tenta de novo na próxima vez.
@@ -1393,6 +1414,7 @@ function createWindow() {
   win.on('close', () => {
     quitting = true;
     liveCenter.destroy();
+    tour.close();
     link.closeAll();
     for (const w of [scriptsWin, toolWin, parking]) if (w && !w.isDestroyed()) w.destroy();
     scriptStore.flushAll();

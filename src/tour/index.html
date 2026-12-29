@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'">
+  <title>Tutorial · pokeAFK Deck</title>
+  <link rel="stylesheet" href="tour.css">
+</head>
+<body>
+  <div id="spot"></div>
+  <section id="card" role="dialog" aria-modal="true" aria-labelledby="title" aria-describedby="text">
+    <i id="arrow"></i>
+    <img id="logo" src="../ui/icon.png" alt="" hidden>
+    <header><span id="icon" aria-hidden="true"></span><h1 id="title"></h1></header>
+    <p id="text"></p>
+    <ul id="list"></ul>
+    <p id="tip"></p>
+    <footer>
+      <button id="skip">Pular tutorial</button>
+      <span id="count"></span>
+      <button id="back">Voltar</button>
+      <button id="next" class="primary"></button>
+    </footer>
+    <div id="bar"><i></i></div>
+  </section>
+  <script src="tour.js"></script>
+</body>
+</html>

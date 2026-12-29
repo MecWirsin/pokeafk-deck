@@ -76,6 +76,8 @@ Em resumo:
   com o script rodando nele. O deck confere versões novas e avisa; instalar e atualizar pedem confirmação. O pokeAFK Tools vem incluído: o deck
   baixa e instala uma vez, na primeira vez que abre (`BUNDLED_SCRIPTS` no `main.js`), e pergunta uma vez
   a cada versão nova (confere ao abrir e de 6 em 6 h); os outros scripts só avisam.
+- **Tutorial:** no primeiro acesso, balões mostram para que serve cada botão; a tela de Lives tem o dela, na primeira vez que abre.
+  Para rever: **⋯ → Tutorial**. É uma camada que só existe enquanto está aberta (`src/tour.js`, textos em `src/tour/tour.js`).
 - **Permissões dos sites:** câmera, microfone, localização, tela e USB são sempre negados. Só o jogo pode mostrar avisos e
   falar com o próprio computador (o widget do OBS) (`src/permissions.js`).
 - **Tela cheia:** F11 no Windows, ⌃⌘F no Mac.
@@ -125,6 +127,7 @@ e o `.dmg` sozinho a cada tag `v*` (por exemplo `git tag v0.1.0 && git push --ta
 | `src/livecenter.js`, `src/lives/`, `src/preload-lives.js`, `src/preload-slot.js` | A tela de Lives, a fila, a economia e o corte de anúncios |
 | `src/ultra.js` | Os cliques do ⚡ ULTRA no menu do jogo |
 | `src/permissions.js` | O que os sites abertos no deck podem pedir |
+| `src/tour.js`, `src/tour/`, `src/preload-tour.js` | O tutorial do primeiro acesso |
 | `src/link.js` | O vínculo da Twitch e da Kick com o treinador, numa janela por conta |
 | `src/bonus.js` | O baú e o resgate: preços, regras e os cliques na página |
 | `src/updater.js` | A atualização sozinha (Windows e Mac) |

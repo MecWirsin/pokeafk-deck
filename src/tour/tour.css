@@ -1,0 +1,62 @@
+:root {
+  color-scheme: dark;
+  --back: #0f1115; --bar: #161920; --card: #1e222b; --hover: #2a303c; --border: #343b49;
+  --accent: #4c8dff; --accent-dim: #1c2f52; --text: #eef1f6; --muted: #a9b2c2;
+  --ok: #3ecf8e; --warn: #f5b83d; --bad: #e5484d; --shade: rgba(8, 10, 14, .76);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; color: var(--text); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; user-select: none; -webkit-user-select: none; }
+
+/* O recorte claro é a borda de fora do próprio quadro: uma cor lisa, sem desfoque, que não pesa para desenhar. */
+#spot { position: fixed; border-radius: 12px; outline: 2px solid var(--accent); outline-offset: 0; box-shadow: 0 0 0 9999px var(--shade); }
+#spot.none { left: 50%; top: 50%; width: 0; height: 0; outline: 0; }
+
+#card { position: fixed; width: 372px; max-width: calc(100vw - 24px); padding: 18px 18px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); }
+#card.big { width: 440px; padding: 28px 28px 18px; text-align: center; }
+#card.enter { animation: enter .16s ease-out; }
+@keyframes enter { from { opacity: 0; transform: translateY(6px); } }
+
+#arrow { position: absolute; width: 14px; height: 14px; background: var(--card); border: solid var(--border); border-width: 1px 0 0 1px; }
+.below #arrow { top: -8px; transform: rotate(45deg); }
+.above #arrow { bottom: -8px; transform: rotate(225deg); }
+.right #arrow { left: -8px; transform: rotate(-45deg); }
+.left #arrow { right: -8px; transform: rotate(135deg); }
+.big #arrow, .over #arrow { display: none; }
+
+#logo { width: 76px; height: 76px; margin-bottom: 14px; border-radius: 16px; }
+header { display: flex; align-items: center; gap: 12px; }
+.big header { justify-content: center; }
+#icon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--accent-dim); font-size: 18px; line-height: 1; }
+#icon:empty { display: none; }
+h1 { margin: 0; font-size: 17px; line-height: 1.25; font-weight: 650; text-wrap: balance; }
+.big h1 { font-size: 22px; }
+p { margin: 10px 0 0; color: #cfd6e2; text-wrap: pretty; }
+
+ul { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 7px; }
+ul:empty, #tip:empty { display: none; }
+li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: center; color: #cfd6e2; line-height: 1.35; }
+li b { color: var(--text); font-weight: 600; }
+.big ul { text-align: left; }
+.mark { display: grid; place-items: center; width: 26px; height: 24px; border-radius: 6px; background: var(--hover); color: var(--text); font-size: 13px; line-height: 1; }
+.mark svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mark.dot { background: none; }
+.mark.dot::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+.ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); } .load { color: var(--accent); }
+
+#tip { padding: 9px 12px; border-radius: 9px; background: #2c2715; color: #ffe2a0; font-size: 13px; line-height: 1.4; text-align: left; }
+
+footer { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
+#count { margin-left: auto; margin-right: 4px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+button { font: inherit; font-size: 13px; color: var(--text); background: var(--hover); border: 1px solid transparent; border-radius: 8px; padding: 6px 14px; cursor: pointer; white-space: nowrap; }
+button:hover { background: #353d4c; }
+button:focus-visible { outline: 2px solid #a9c7ff; outline-offset: 2px; }
+#skip { padding: 6px 4px; background: none; color: var(--muted); }
+#skip:hover { color: var(--text); }
+.primary { background: #2f6fe4; color: #fff; font-weight: 600; }
+.primary:hover { background: #3a7af0; }
+button[hidden] { display: none; }
+
+#bar { height: 3px; margin-top: 14px; border-radius: 2px; background: var(--hover); overflow: hidden; }
+#bar i { display: block; height: 100%; background: var(--accent); transform-origin: left; }
+
+@media (prefers-reduced-motion: reduce) { #card.enter { animation: none; } }
