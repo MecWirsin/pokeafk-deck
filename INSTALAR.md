@@ -143,7 +143,8 @@ da Twitch e 2 da Kick tocando** ao mesmo tempo:
 1. Em cada conta, vincule a Twitch e/ou a Kick pelo **painel de lives do próprio jogo**.
 2. No deck, clique em **📺 Lives** e escolha a conta, em cima.
 3. Clique em **▶** ao lado de um parceiro ao vivo. A live abre com o perfil daquela conta.
-4. Na primeira vez, clique em **Página** e entre na Twitch/Kick com a conta vinculada no jogo (fica salvo). Clique de novo em
+4. Na primeira vez, clique em **Página** e entre na Twitch/Kick com a conta vinculada no jogo, usando **usuário e senha** (o login
+   com o Google não abre no deck). Fica salvo. Clique de novo em
    **Só o vídeo** para voltar.
 
 **Mais espaço para as lives:** os botões **☰ Fila e parceiros** e **Bônus ☰** recolhem e abrem as colunas do lado, e o deck lembra
@@ -158,8 +159,20 @@ as 2 primeiras no ar da Twitch e as 2 primeiras da Kick, e o deck troca sozinho 
 - Volte ao jogo (**← Jogo**, **📺 Lives** ou o nome de uma conta): as lives seguem tocando sem aparecer. Fechar o deck fecha
   as lives.
 - **Pausar tudo** libera a memória das lives, mas elas param de contar pontos.
+- Abra só as lives de que precisa. Cada uma gasta memória e internet.
 
-**Sem anúncios:** vem ligado e corta os anúncios e rastreadores das páginas da Twitch e da Kick. Os anúncios que a Twitch põe
+Quanto o deck gastou num PC de teste, com as 4 contas e o **⚡ ULTRA** ligado (no seu pode variar):
+
+| Lives no total | Processador | Processador com 🎮 Gamer | Memória |
+|---|---|---|---|
+| Nenhuma | ~11% | ~7% | 2,6 GB |
+| 4 | ~17% | ~13% | 3,1 a 3,6 GB |
+| 16 (4 por conta) | ~32% | ~30% | 6 GB |
+
+Para jogar outra coisa ao mesmo tempo, use até 4 lives no total. As 16 são para quando você não estiver usando o computador.
+Enquanto uma live abre, o consumo sobe por uns segundos.
+
+**Menos anúncios:** vem ligado e corta os anúncios e rastreadores das páginas da Twitch e da Kick. Os anúncios que a Twitch põe
 dentro do próprio vídeo continuam passando. Se uma live der problema, desligue o botão para testar.
 
 **Baú e resgate automáticos (só na Twitch):** vêm desligados. Se você ligar, o deck clica no baú de pontos e resgata os bônus

@@ -24,7 +24,7 @@ const FRAME_HOSTS = [
   'twitch.tv', 'ttvnw.net', 'jtvnw.net', 'twitchcdn.net', 'live-video.net', 'kick.com', 'amazon-adsystem.com',
   'arkoselabs.com', 'hcaptcha.com', 'cloudflare.com', 'recaptcha.net',
 ];
-// Anúncios e rastreadores de terceiros nas páginas das lives (botão "Sem anúncios"). Os endereços da própria Twitch e da
+// Anúncios e rastreadores de terceiros nas páginas das lives (botão "Menos anúncios"). Os endereços da própria Twitch e da
 // própria Kick ficam de fora: são os do vídeo, dos pontos e da contagem de quem assiste. O anúncio que a Twitch cola
 // dentro do vídeo vem pelo mesmo caminho da live, então continua passando.
 const AD_HOSTS = [

@@ -63,7 +63,7 @@ Em resumo:
   lista dos parceiros, a fila de prioridade (as 2 primeiras no ar de cada site ficam tocando), som, página inteira (720p, sem as colunas do lado) e pausar tudo. As colunas da fila e do bônus recolhem. Só a
   conta escolhida é desenhada. **Economia** (ligada de fábrica): 160p, só o vídeo, sem os quadros de rastreamento da página
   (uma live crua abre até 26 processos) as 2 lives de cada site da conta num processo só e o JavaScript delas em modo de pouca memória
-  (só nas lives, não no jogo). **Sem anúncios** (ligado de fábrica): corta os anúncios e rastreadores de terceiros das
+  (só nas lives, não no jogo). **Menos anúncios** (ligado de fábrica): corta os anúncios e rastreadores de terceiros das
   páginas; o anúncio que a Twitch põe dentro do vídeo continua.
   **Baú e resgate automáticos** (só Twitch, desligados de fábrica, com aviso do risco de punição): o deck clica no baú e
   resgata os bônus do pokeAFK pelo título e pelo preço exatos. Não há espectador falso: sem live tocando, não há ponto.
