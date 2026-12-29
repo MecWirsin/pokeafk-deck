@@ -44,9 +44,11 @@
   const spot = $('#spot');
   let at = 0;
   let turn = 0;
+  let last = '';
 
   /** Põe o balão do lado do alvo que tiver espaço; se nenhum tiver, por cima dele. */
   function place(r) {
+    last = JSON.stringify(r);
     const gap = 16;
     const edge = 12;
     const { offsetWidth: w, offsetHeight: h } = card;
@@ -56,6 +58,7 @@
     arrow.left = arrow.top = '';
     if (!r) {
       spot.className = 'none';
+      spot.style.cssText = '';
       card.style.left = `${Math.round((innerWidth - w) / 2)}px`;
       card.style.top = `${Math.round(Math.max(edge, (innerHeight - h) / 2))}px`;
       return;
@@ -125,6 +128,15 @@
   // O deck se arruma um instante depois de a janela mudar de tamanho.
   let timer = 0;
   addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(() => show(at, false), 120); });
+
+  // Os botões podem andar com o balão aberto (o número das lives aparece, o estado da conta muda): o destaque vai atrás.
+  setInterval(async () => {
+    const { at: target } = steps[at];
+    const mine = turn;
+    if (!target) return;
+    const r = await tour.rect(target);
+    if (mine === turn && JSON.stringify(r) !== last) place(r);
+  }, 500);
 
   card.style.visibility = 'hidden';
   show(0);
