@@ -34,7 +34,7 @@ Em resumo:
 
 - **Layouts:** grade 2×2, colunas (as 4 lado a lado) ou foco (uma conta ampliada; as outras seguem rodando
   escondidas, no ritmo normal). Duplo clique no cabeçalho ou clique no nome da conta na barra de cima amplia e volta.
-- **Cabeçalho de cada conta:** ⏻ ligar/desligar, há quanto tempo está rodando, avisos ("na tela de login",
+- **Cabeçalho de cada conta:** ⏻ ligar/desligar, há quanto tempo está aberta no deck, avisos ("na tela de login",
   "sem conexão…"), ampliar, ⟳ recarregar (botão direito: recarregar limpo), som e ⋯ com o resto.
 - **Botão direito na conta** (na barra de cima ou no cabeçalho): renomear, ampliar, recarregar, recarregar limpo,
   apagar os dados da conta (entrar de novo), som, ligada, ferramentas do desenvolvedor.

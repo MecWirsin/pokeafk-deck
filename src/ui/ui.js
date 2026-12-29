@@ -56,7 +56,6 @@
 
     const chip = document.createElement('button');
     chip.innerHTML = '<span class="dot"></span><span class="who"><b class="label"></b><small></small></span>';
-    chip.title = 'Clique: ampliar esta conta · botão direito: opções';
     chip.addEventListener('click', () => deck.send('toggle-focus', { i }));
     chip.addEventListener('contextmenu', (e) => { e.preventDefault(); deck.send('account-menu', { i }); });
     chips.appendChild(chip);
@@ -144,7 +143,10 @@
 
       $('.dot', slot).className = 'dot ' + dotClass(i);
       $('.name', slot).textContent = state.names[i];
-      $('.uptime', slot).textContent = off ? '' : uptime(a.startedAt);
+      const up = off ? '' : uptime(a.startedAt);
+      const open = up && (up === 'agora' ? 'Aberta agora há pouco' : `Aberta no deck há ${up}`);
+      $('.uptime', slot).textContent = up;
+      $('.uptime', slot).title = open;
       $('.status', slot).textContent = off ? 'desligada' : a.status;
       $('.status', slot).title = a.status;
 
@@ -160,7 +162,8 @@
       const chip = chipBtns[i];
       $('.dot', chip).className = 'dot ' + dotClass(i);
       $('.label', chip).textContent = state.names[i];
-      $('small', chip).textContent = off ? 'desligada' : a.status || (a.loading ? 'abrindo…' : uptime(a.startedAt));
+      $('small', chip).textContent = off ? 'desligada' : a.status || (a.loading ? 'abrindo…' : up);
+      chip.title = `${open ? `${open}\n` : ''}Clique: ampliar esta conta · botão direito: opções`;
       chip.classList.toggle('active', !state.livesShown && state.layout === 'focus' && state.focused === i);
       chip.classList.toggle('off', off);
     }
