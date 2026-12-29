@@ -10,6 +10,7 @@ const {
 const path = require('path');
 const config = require('./config');
 const echo = require('./echo');
+const link = require('./link');
 const lives = require('./lives');
 const { createLiveCenter } = require('./livecenter');
 const ultra = require('./ultra');
@@ -96,6 +97,29 @@ function isInsideHost(url) {
 
 function openExternal(url) {
   if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+}
+
+const LINK_ERRORS = {
+  taken: 'Essa conta já está vinculada a outro treinador.',
+  has_link: 'Este treinador já tem uma conta vinculada.',
+  denied: 'O vínculo foi cancelado.',
+  fail: 'O site não respondeu. Tente de novo.',
+  state: 'O pedido expirou. Tente de novo pelo painel de lives do jogo.',
+};
+
+/** O vínculo da Twitch/Kick pedido pelo jogo: abre numa janela com o login daquela conta do deck (ver link.js). */
+function openLink(i, url) {
+  if (!win) return;
+  link.openLink({
+    i, url, name: cfg.names[i], near: win, origin: GAME_ORIGIN, isGoogleLogin, onGoogle: () => googleBlocked(i),
+    onDone: (r, site) => {
+      if (!r || !win) return;
+      if (r.linked) refreshLives();
+      dialog.showMessageBox(win, r.linked
+        ? { type: 'info', title: 'Vínculo', buttons: ['OK'], message: `${site} vinculada na ${cfg.names[i]}.`, detail: 'O painel de lives do jogo se atualiza sozinho em até 2 minutos.' }
+        : { type: 'warning', title: 'Vínculo', buttons: ['OK'], message: `Não deu para vincular a ${site} na ${cfg.names[i]}.`, detail: LINK_ERRORS[r.err] || LINK_ERRORS.state });
+    },
+  });
 }
 
 /**
@@ -383,6 +407,7 @@ function startAccount(i) {
     if (isGoogleLogin(url)) { googleBlocked(i); return { action: 'deny' }; }
     if (isToolUrl(url)) { openToolWindow(url); return { action: 'deny' }; }
     if (vote.isVoteUrl(url)) { openVote(i, url); return { action: 'deny' }; }
+    if (link.isLinkUrl(url, GAME_ORIGIN)) { openLink(i, url); return { action: 'deny' }; }
     if (isInsideHost(url)) {
       return {
         action: 'allow',
@@ -409,6 +434,7 @@ function startAccount(i) {
       e.preventDefault();
       if (isToolUrl(url)) openToolWindow(url);
       else if (vote.isVoteUrl(url)) openVote(i, url);
+      else if (link.isLinkUrl(url, GAME_ORIGIN)) openLink(i, url);
       else openExternal(url);
     }
   });
@@ -1366,6 +1392,7 @@ function createWindow() {
   win.on('close', () => {
     quitting = true;
     liveCenter.destroy();
+    link.closeAll();
     for (const w of [scriptsWin, toolWin, parking]) if (w && !w.isDestroyed()) w.destroy();
     scriptStore.flushAll();
     updater.stop();

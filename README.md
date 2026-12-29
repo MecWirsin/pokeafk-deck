@@ -67,6 +67,8 @@ Em resumo:
   páginas; o anúncio que a Twitch põe dentro do vídeo continua.
   **Baú e resgate automáticos** (só Twitch, desligados de fábrica, com aviso do risco de punição): o deck clica no baú e
   resgata os bônus do pokeAFK pelo título e pelo preço exatos. Não há espectador falso: sem live tocando, não há ponto.
+- **Vínculo da Twitch e da Kick:** o pedido do painel de lives do jogo abre numa janela com o login daquela conta do deck
+  (`src/link.js`), e não no navegador da pessoa. Quem autoriza é a pessoa.
 - **🧩 Scripts:** userscripts (`.user.js`, o formato do Tampermonkey), como o pokeAFK Tools, sem extensão. Rodam nas
   contas pelo preload, num mundo isolado; as funções `GM_*` são do deck: o armazenamento é um só para as 4 contas
   (arquivo na pasta `scripts` dos dados), o `GM_xmlhttpRequest` só fala com os sites do `@connect`, os comandos do
@@ -120,6 +122,7 @@ e o `.dmg` sozinho a cada tag `v*` (por exemplo `git tag v0.1.0 && git push --ta
 | `src/lives.js` | A lista dos parceiros e os vínculos, lidos do jogo |
 | `src/livecenter.js`, `src/lives/`, `src/preload-lives.js`, `src/preload-slot.js` | A tela de Lives, a fila, a economia e o corte de anúncios |
 | `src/ultra.js` | Os cliques do ⚡ ULTRA no menu do jogo |
+| `src/link.js` | O vínculo da Twitch e da Kick com o treinador, numa janela por conta |
 | `src/bonus.js` | O baú e o resgate: preços, regras e os cliques na página |
 | `src/updater.js` | A atualização sozinha (Windows e Mac) |
 | `src/vote.js` | A janela de voto no TopIdle de cada conta (Windows e Mac) |

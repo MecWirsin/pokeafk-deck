@@ -140,7 +140,9 @@ comandos do script naquela conta.
 O pokeAFK dá bônus de **XP**, **Drops** ou **Captura** para quem assiste aos streamers parceiros. Cada conta pode ter **2 lives
 da Twitch e 2 da Kick tocando** ao mesmo tempo:
 
-1. Em cada conta, vincule a Twitch e/ou a Kick pelo **painel de lives do próprio jogo**.
+1. Em cada conta, vincule a Twitch e/ou a Kick pelo **painel de lives do próprio jogo**. A autorização abre numa janela só daquela
+   conta (o nome aparece no título), sem usar o login do seu navegador. **Confira o nome da conta antes de autorizar:** cada uma só
+   pode ser ligada a um treinador, e o jogo só deixa desvincular dias depois.
 2. No deck, clique em **📺 Lives** e escolha a conta, em cima.
 3. Clique em **▶** ao lado de um parceiro ao vivo. A live abre com o perfil daquela conta.
 4. Na primeira vez, clique em **Página** e entre na Twitch/Kick com a conta vinculada no jogo, usando **usuário e senha** (o login
