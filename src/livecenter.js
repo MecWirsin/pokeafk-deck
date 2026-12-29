@@ -38,15 +38,23 @@ const ECO_CSS = {
   twitch: `
     .persistent-player, .video-player { position: fixed !important; inset: 0 !important; width: 100vw !important;
       height: 100vh !important; max-height: none !important; z-index: 9000 !important; transform: none !important; }
+    .video-player :has(video), .video-player video { width: 100% !important; height: 100% !important; max-width: none !important;
+      max-height: 100vh !important; aspect-ratio: auto !important; object-fit: contain !important; }
     .right-column, .right-column *, .top-nav, .top-nav * { visibility: hidden !important; }
     .side-nav, .channel-root__info, .chat-scrollable-area__message-container { display: none !important; }
     *, *::before, *::after { animation: none !important; transition: none !important; }`,
   kick: `
     #injected-channel-player { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important;
       max-height: none !important; z-index: 9000 !important; }
+    #injected-channel-player :has(video), #injected-channel-player video { width: 100% !important; height: 100% !important;
+      max-height: 100vh !important; aspect-ratio: auto !important; object-fit: contain !important; }
     #channel-chatroom, #sidebar-wrapper, nav, aside, #onetrust-consent-sdk { display: none !important; }
     *, *::before, *::after { animation: none !important; transition: none !important; }`,
 };
+// Na página inteira, só sai a lista de canais recomendados, para o vídeo e o chat ficarem maiores.
+const PAGE_CSS = { twitch: '.side-nav { display: none !important; }', kick: '#sidebar-wrapper { display: none !important; }' };
+const SLOT_WIDTH = 1250; // a largura que a página da live "vê", nos quadros e na página inteira
+const PAGE_WIDTH = 1280;
 const WARM = { width: 480, height: 300 };
 const TICK = 20000;
 const LOAD_GAP = 4000; // uma live por vez, para abrir várias não travar o computador
@@ -110,6 +118,32 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
     save();
   }
 
+  /**
+   * Tamanho e zoom das lives de um site numa conta. O zoom é um só para as duas, e elas precisam "ver" sempre uma janela
+   * larga: é assim que a Twitch mostra o chat (com os pontos e o baú), e a Kick refaz o player, que não volta a tocar,
+   * se a página passar por uma largura de celular. Por isso a escondida acompanha o zoom da que está em página inteira.
+   */
+  function fit(i, site, big) {
+    const places = placesOf(site);
+    const mine = places.filter((k) => alive(slots[i][k]));
+    const r = big >= 0 ? rects[PER_ACCOUNT] : rects[places[0]];
+    if (!mine.length || !r || (big >= 0 && !places.includes(big))) return;
+    const zoom = Math.min(1, Math.max(0.25, r.width / (big >= 0 ? PAGE_WIDTH : SLOT_WIDTH)));
+    const size = () => {
+      for (const k of mine) {
+        const to = k === big ? r : big < 0 ? rects[k] : rects[k] && {
+          x: r.x, y: r.y, width: Math.round(SLOT_WIDTH * zoom), height: Math.round(rects[k].height * SLOT_WIDTH * zoom / rects[k].width),
+        };
+        if (to) slots[i][k].view.setBounds(to);
+      }
+    };
+    // Nesta ordem, nem no meio da troca a página fica estreita.
+    const grows = zoom > slots[i][mine[0]].view.webContents.getZoomFactor();
+    if (grows) size();
+    for (const k of mine) slots[i][k].view.webContents.setZoomFactor(zoom);
+    if (!grows) size();
+  }
+
   function layout() {
     if (!panel || win.isDestroyed()) return;
     const { width: w, height: h } = area || WARM;
@@ -118,24 +152,19 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
     ui.setBounds({ x: 0, y: 0, width: w, height: h });
     const shown = showing && win.isVisible() && !win.isMinimized();
     const big = slots[selected].findIndex((s) => s && s.page);
+    for (let i = 0; i < N; i++) for (const site of SITES) fit(i, site, i === selected ? big : -1);
     for (const { s, i, k } of all()) {
       if (!alive(s)) continue;
       const mine = i === selected;
       const r = mine && big >= 0 ? (k === big ? rects[PER_ACCOUNT] : null) : rects[k];
       // As escondidas guardam o tamanho, mas não são desenhadas: é onde está a maior parte da economia de processador.
-      if (r) {
-        s.view.setBounds(r);
-        // O zoom é um só por site em cada conta: a página da Twitch precisa "ver" uma janela larga para ter o chat,
-        // que é onde ficam os pontos e o baú.
-        s.view.webContents.setZoomFactor(Math.min(1, Math.max(0.25, r.width / (mine && big >= 0 ? 1000 : 1250))));
-      }
       // Uma página que nunca apareceu não toca. Até o vídeo começar, a live escondida deixa 2 pontinhos à vista no
       // canto da janela; depois some de vez e segue tocando.
       const front = shown && mine && !!r;
       const nursery = !shown && !s.warm;
       host(s, nursery ? warmWindow().contentView : panel);
       if (!front && !s.warm) {
-        const size = r || rects[k] || WARM;
+        const size = s.view.getBounds();
         s.view.setBounds({ x: nursery ? 0 : w - 2, y: nursery ? 0 : h - 2, width: size.width, height: size.height });
       }
       s.view.setVisible(front || !s.warm);
@@ -185,9 +214,23 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
   async function dress(s) {
     if (!alive(s)) return;
     const wc = s.view.webContents;
-    const want = L.eco && !s.page;
+    const css = s.page ? PAGE_CSS : L.eco && ECO_CSS;
     if (s.css) { const k = s.css; s.css = null; await wc.removeInsertedCSS(k).catch(() => {}); }
-    if (want && alive(s)) s.css = await wc.insertCSS(ECO_CSS[s.platform]).catch(() => null);
+    if (css && alive(s)) s.css = await wc.insertCSS(css[s.platform]).catch(() => null);
+  }
+
+  /** Abre a página inteira de uma live da conta, ou fecha (null). */
+  function setPage(i, open) {
+    for (const s of slots[i]) {
+      if (!s || s.page === (s === open)) continue;
+      s.page = s === open;
+      if (!L.eco || !alive(s)) { dress(s); continue; }
+      // Com a economia, a página inteira usa uma qualidade boa de ver, e o player só lê a qualidade ao abrir.
+      s.status = 'carregando';
+      s.seen = { time: -1, still: 0 };
+      s.reloadedAt = Date.now();
+      s.view.webContents.loadURL(lives.streamUrl(s.platform, s.login)).catch(() => {});
+    }
   }
 
   function load(i, k) {
@@ -526,8 +569,7 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
       case 'sound': if (s) { s.sound = !s.sound; if (alive(s)) s.view.webContents.setAudioMuted(!s.sound); } break;
       case 'page':
         if (!s) return;
-        slots[i].forEach((x) => { if (x) x.page = x === s && !s.page; });
-        slots[i].forEach(dress);
+        setPage(i, s.page ? null : s);
         layout();
         break;
       case 'pause': setPaused(!paused); break;
@@ -573,7 +615,11 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
 
   const fromUi = (e) => ui && !ui.webContents.isDestroyed() && e.sender === ui.webContents;
   ipcMain.on('lives:action', (e, m) => { if (fromUi(e) && m && typeof m === 'object') action(m); });
-  ipcMain.on('slot:eco', (e) => { e.returnValue = !!(L.eco && all().some(({ s }) => alive(s) && s.view.webContents === e.sender)); });
+  /** A qualidade em que o player da live começa: a menor na economia, uma boa na página inteira, livre sem economia. */
+  ipcMain.on('slot:quality', (e) => {
+    const x = L.eco && all().find(({ s }) => alive(s) && s.view.webContents === e.sender);
+    e.returnValue = !x ? 0 : x.s.page ? 720 : 160;
+  });
 
   return {
     /** O botão 📺 Lives: abre a tela ou volta ao jogo. */

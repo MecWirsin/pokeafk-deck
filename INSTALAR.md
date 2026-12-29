@@ -146,6 +146,10 @@ da Twitch e 2 da Kick tocando** ao mesmo tempo:
 4. Na primeira vez, clique em **Página** e entre na Twitch/Kick com a conta vinculada no jogo (fica salvo). Clique de novo em
    **Só o vídeo** para voltar.
 
+**Mais espaço para as lives:** os botões **☰ Fila e parceiros** e **Bônus ☰** recolhem e abrem as colunas do lado, e o deck lembra
+como você deixou. Em **Página**, as colunas somem sozinhas, a imagem fica melhor (720p, quando o canal tem) e o chat aparece ao lado.
+A live recarrega ao entrar e ao sair da página inteira. Volte em **Só o vídeo** quando terminar, para gastar menos.
+
 **Fila:** com o **+**, ponha os parceiros na fila e ordene com ▲ e ▼. Nas contas com a fila ligada, ficam tocando
 as 2 primeiras no ar da Twitch e as 2 primeiras da Kick, e o deck troca sozinho quando uma sai do ar. A fila funciona enquanto as lives estão abertas.
 

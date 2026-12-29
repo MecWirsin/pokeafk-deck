@@ -43,7 +43,8 @@ selecione a área).
 
 1. Clique em **📺 Lives**: a tela das lives aparece no lugar do jogo, com as 4 contas em cima, os parceiros à esquerda e 4 quadros no meio (Twitch em cima, Kick embaixo).
 2. Clique em **▶** em 2 parceiros da Twitch: as lives tocam nos 2 quadros de cima. Faça o mesmo com 2 da Kick, embaixo.
-3. Clique em **Página**: aparece a página inteira. Entre na Twitch e volte em **Só o vídeo**.
+3. Clique em **Página**: a página ocupa a tela toda, com o chat ao lado. Entre na Twitch e volte em **Só o vídeo**: as outras lives continuam tocando.
+   Clique em **☰ Fila e parceiros** e em **Bônus ☰**: as colunas recolhem e as lives crescem.
 4. Escolha a **Conta 2**, abra uma live nela e volte para a Conta 1: as duas contas continuam tocando.
 5. Ponha parceiros da Twitch e da Kick na fila com o **+** e ligue a fila: as 2 primeiras no ar de cada site ficam tocando.
 6. Minimize com o botão amarelo, espere 1 minuto e abra de novo: o status continua "tocando".

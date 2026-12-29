@@ -60,7 +60,7 @@ Em resumo:
   caiu é recarregada.
 - **Barra de baixo:** RAM e CPU do deck e a RAM de cada conta.
 - **📺 Lives:** uma tela dentro do deck, no lugar do jogo, com até 4 lives por conta (2 da Twitch e 2 da Kick), tocando de verdade com o login daquela conta. Tem a
-  lista dos parceiros, a fila de prioridade (as 2 primeiras no ar de cada site ficam tocando), som, página inteira e pausar tudo. Só a
+  lista dos parceiros, a fila de prioridade (as 2 primeiras no ar de cada site ficam tocando), som, página inteira (720p, sem as colunas do lado) e pausar tudo. As colunas da fila e do bônus recolhem. Só a
   conta escolhida é desenhada. **Economia** (ligada de fábrica): 160p, só o vídeo, sem os quadros de rastreamento da página
   (uma live crua abre até 26 processos) as 2 lives de cada site da conta num processo só e o JavaScript delas em modo de pouca memória
   (só nas lives, não no jogo). **Sem anúncios** (ligado de fábrica): corta os anúncios e rastreadores de terceiros das

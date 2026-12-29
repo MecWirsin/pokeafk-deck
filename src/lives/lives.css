@@ -22,7 +22,11 @@ header { display: flex; gap: 8px; padding: 8px 10px; background: var(--bar); bor
 #accounts button { text-align: left; padding: 3px 10px; }
 #accounts b, #accounts small { display: block; overflow: hidden; text-overflow: ellipsis; }
 
-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px minmax(0, 1fr) 240px; }
+main { flex: 1; min-height: 0; display: flex; }
+#left { width: 250px; flex: none; }
+#right { width: 240px; flex: none; }
+/* Na página inteira, a barra das contas e as colunas do lado saem: sem a largura toda, a Twitch e a Kick mostram a versão de tela pequena. */
+.page header, .page aside, .no-left #left, .no-right #right { display: none; }
 aside { display: flex; flex-direction: column; gap: 12px; padding: 10px; min-height: 0; overflow-y: auto; }
 #left { border-right: 1px solid var(--border); }
 #right { border-left: 1px solid var(--border); }
@@ -45,7 +49,7 @@ h2 { font-size: 13px; margin: 0 0 6px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); flex: none; }
 .row.live .dot { background: var(--live); }
 
-#center { display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); gap: 8px; min-height: 0; }
+#center { flex: 1; display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); gap: 8px; min-height: 0; }
 #center:has(.gone) { display: flex; }
 .slot { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .slot.gone { display: none; }
@@ -60,6 +64,9 @@ h2 { font-size: 13px; margin: 0 0 6px; }
 .entry small { display: block; }
 
 @media (max-width: 1000px) {
-  main { grid-template-columns: 200px minmax(0, 1fr) 200px; }
+  #left, #right { width: 200px; }
+  header { gap: 5px; }
+  header button { padding: 5px 8px; }
+  header .toggle span { display: none; }
   .rule { grid-template-columns: 1fr; }
 }

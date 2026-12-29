@@ -82,6 +82,7 @@ function renderPartners() {
 function renderSlots() {
   const pair = d.slots[d.selected];
   const page = pair.findIndex((s) => s && s.page);
+  document.body.classList.toggle('page', page >= 0);
   document.querySelectorAll('.slot').forEach((box, k) => {
     const s = pair[k];
     box.classList.toggle('gone', page >= 0 && page !== k);
@@ -174,6 +175,20 @@ $('#game').addEventListener('click', () => act('game'));
 $('#closeAll').addEventListener('click', () => act('close-all'));
 $('#auto').addEventListener('click', () => act('auto', { i: d.selected }));
 $('#refresh').addEventListener('click', () => lives.refresh());
+// As colunas do lado recolhem para as lives ocuparem o espaço. O deck lembra como ficaram.
+for (const [id, cls] of [['showLeft', 'no-left'], ['showRight', 'no-right']]) {
+  const set = (closed) => {
+    document.body.classList.toggle(cls, closed);
+    $(`#${id}`).classList.toggle('on', !closed);
+    $(`#${id}`).setAttribute('aria-expanded', String(!closed));
+  };
+  set(localStorage.getItem(cls) === '1');
+  $(`#${id}`).addEventListener('click', () => {
+    const closed = !document.body.classList.contains(cls);
+    localStorage.setItem(cls, closed ? '1' : '0');
+    set(closed);
+  });
+}
 new ResizeObserver(sendRects).observe($('#center'));
 lives.onData((x) => { d = x; render(); });
 lives.refresh();
