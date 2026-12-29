@@ -39,6 +39,9 @@ selecione a área).
 6. Aperte **⌃⌘F** para entrar e sair da tela cheia.
 7. No mapa do jogo, role o painel de filtros das hunts (à direita) com o trackpad.
 
+8. No menu **⋯**, clique em **Tutorial**: aparecem balões sobre os botões. Avance com **Próximo** até o fim. Abra de novo e feche com **Esc**.
+   (Num Mac onde o deck nunca foi aberto, o tutorial aparece sozinho.)
+
 ## 4. Lives
 
 1. Clique em **📺 Lives**: a tela das lives aparece no lugar do jogo, com as 4 contas em cima, os parceiros à esquerda e 4 quadros no meio (Twitch em cima, Kick embaixo).
@@ -49,8 +52,9 @@ selecione a área).
 5. Ponha parceiros da Twitch e da Kick na fila com o **+** e ligue a fila: as 2 primeiras no ar de cada site ficam tocando.
 6. Minimize com o botão amarelo, espere 1 minuto e abra de novo: o status continua "tocando".
 7. Clique em **← Jogo**: o jogo volta. Clique em **📺 Lives**: a tela volta com as lives ainda tocando.
-8. Clique no ↗ de um parceiro: a live abre no Safari ou no Chrome.
-9. No painel de lives **do próprio jogo**, peça para vincular a Twitch: abre uma janela separada com o nome da conta no título, e não o Safari.
+8. Com a tela de Lives aberta, clique em **⋯ → Tutorial**: aparece o tutorial das lives, com 6 passos.
+9. Clique no ↗ de um parceiro: a live abre no Safari ou no Chrome.
+10. No painel de lives **do próprio jogo**, peça para vincular a Twitch: abre uma janela separada com o nome da conta no título, e não o Safari.
    Confira o nome da conta antes de autorizar. Se não quiser vincular agora, feche a janela.
 
 ## 5. Scripts
@@ -86,7 +90,7 @@ O **pokeAFK Tools** (o script do Tampermonkey) já vem instalado no deck. Não p
 ## 7. Fechar e abrir de novo
 
 1. Saia do deck com **⌘Q** e abra de novo: as contas continuam logadas, com os mesmos nomes e o mesmo layout.
-2. Clique em **Pasta dos dados**, na barra de baixo: a pasta abre no Finder.
+2. No menu **⋯**, clique em **Pasta dos dados (não compartilhe)**: a pasta abre no Finder.
 
 Pronto! Se tudo funcionou, avise também, junto com o modelo do Mac (Apple M1/M2… ou Intel, em  → **Sobre Este
 Mac**) e a versão do macOS.
