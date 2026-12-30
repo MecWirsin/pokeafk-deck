@@ -65,8 +65,10 @@ Em resumo:
   (uma live crua abre até 26 processos) as 2 lives de cada site da conta num processo só e o JavaScript delas em modo de pouca memória
   (só nas lives, não no jogo). **Menos anúncios** (ligado de fábrica): corta os anúncios e rastreadores de terceiros das
   páginas; o anúncio que a Twitch põe dentro do vídeo continua.
-  **Baú e resgate automáticos** (só Twitch, desligados de fábrica, com aviso do risco de punição): o deck clica no baú e
-  resgata os bônus do pokeAFK pelo título e pelo preço exatos. Não há espectador falso: sem live tocando, não há ponto.
+  **Baú e resgate automáticos** (desligados de fábrica, com aviso do risco de punição): o deck clica no baú (só Twitch) e
+  resgata os bônus do pokeAFK (Twitch e, se ligada, Kick) pelo título e pelo preço exatos. Com **Usar outros canais**, os
+  pontos parados em parceiros que não estão tocando também servem: o deck abre o chat do canal, sem vídeo, um por vez, só
+  quando um bônus está acabando. Não há espectador falso: sem live tocando, não há ponto novo.
 - **Vínculo da Twitch e da Kick:** o pedido do painel de lives do jogo abre numa janela com o login daquela conta do deck
   (`src/link.js`), e não no navegador da pessoa. Quem autoriza é a pessoa.
 - **🧩 Scripts:** userscripts (`.user.js`, o formato do Tampermonkey), como o pokeAFK Tools, sem extensão. Rodam nas
@@ -130,6 +132,7 @@ e o `.dmg` sozinho a cada tag `v*` (por exemplo `git tag v0.1.0 && git push --ta
 | `src/tour.js`, `src/tour/`, `src/preload-tour.js` | O tutorial do primeiro acesso |
 | `src/link.js` | O vínculo da Twitch e da Kick com o treinador, numa janela por conta |
 | `src/bonus.js` | O baú e o resgate: preços, regras e os cliques na página |
+| `src/visits.js` | Os pontos parados nos canais que não estão abertos: qual ver e a visita ao chat |
 | `src/updater.js` | A atualização sozinha (Windows e Mac) |
 | `src/vote.js` | A janela de voto no TopIdle de cada conta (Windows e Mac) |
 | `src/userscripts.js`, `src/scripts/`, `src/preload-scripts.js` | Os userscripts e a tela 🧩 Scripts (o executor fica no `src/preload-game.js`) |

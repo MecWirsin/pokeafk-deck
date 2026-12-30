@@ -178,9 +178,13 @@ Enquanto uma live abre, o consumo sobe por uns segundos.
 **Menos anúncios:** vem ligado e corta os anúncios e rastreadores das páginas da Twitch e da Kick. Os anúncios que a Twitch põe
 dentro do próprio vídeo continuam passando. Se uma live der problema, desligue o botão para testar.
 
-**Baú e resgate automáticos (só na Twitch):** vêm desligados. Se você ligar, o deck clica no baú de pontos e resgata os bônus
+**Baú (só na Twitch) e resgate automáticos:** vêm desligados. Se você ligar, o deck clica no baú de pontos e resgata os bônus
 que você escolher para cada conta, quando falta menos de 1 hora para o anterior acabar. Tudo aparece no **Registro**.
-**Atenção: isso é automação, e a Twitch pode punir a sua conta, até com banimento.** Na Kick, o resgate é com você.
+- **Resgatar na Kick:** usa também os pontos dos canais da Kick, onde os bônus são mais baratos.
+- **Usar outros canais:** usa os pontos que você já tem em parceiros que não estão tocando, mesmo fora do ar. O deck abre
+  o chat deles escondido, um por vez e sem vídeo, só quando um bônus está acabando. Isso não conta como assistir.
+
+**Atenção: isso é automação, e a Twitch e a Kick podem punir a sua conta, até com banimento.**
 
 ## Voto no TopIdle com cada conta
 

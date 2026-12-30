@@ -1,15 +1,23 @@
-// O bônus das lives (só Twitch): a tabela do próprio jogo, o baú de pontos e o resgate, feitos na página da live que
-// está tocando, nos mesmos botões que a pessoa usaria. Desligado de fábrica: automatizar pontos pode dar punição na
-// Twitch, e a pessoa confirma isso ao ligar. O deck não finge espectador: sem a live tocando, não há baú nem ponto.
+// O bônus das lives (Twitch e Kick): a tabela do próprio jogo, o baú de pontos (só Twitch) e o resgate, feitos nos mesmos
+// botões que a pessoa usaria, na página da live que está tocando ou na do chat do canal (ver visits.js). Desligado de
+// fábrica: automatizar pontos pode dar punição, e a pessoa confirma isso ao ligar. O deck não finge espectador: sem a
+// live tocando, não há baú nem ponto novo.
 
 const KINDS = ['xp', 'loot', 'capture'];
 const HOURS = [1, 3, 5, 10];
 const NAMES = { xp: 'XP', loot: 'Drop', capture: 'Captura' };
 const MAX_MS = 48 * 3600000; // o jogo guarda até 48 h de cada bônus
 const COST = {
-  loot: { 1: 200, 3: 550, 5: 900, 10: 1700 },
-  xp: { 1: 300, 3: 800, 5: 1300, 10: 2500 },
-  capture: { 1: 450, 3: 1250, 5: 2000, 10: 3800 },
+  twitch: {
+    loot: { 1: 200, 3: 550, 5: 900, 10: 1700 },
+    xp: { 1: 300, 3: 800, 5: 1300, 10: 2500 },
+    capture: { 1: 450, 3: 1250, 5: 2000, 10: 3800 },
+  },
+  kick: {
+    loot: { 1: 110, 3: 300, 5: 500, 10: 950 },
+    xp: { 1: 170, 3: 450, 5: 700, 10: 1400 },
+    capture: { 1: 250, 3: 700, 5: 1100, 10: 2100 },
+  },
 };
 
 /** O título exato da recompensa no canal: é por ele que o deck acha a certa e nunca clica em outra. */
@@ -25,15 +33,20 @@ function parseBalance(text) {
   return Number.isFinite(n) ? Math.round(n * (unit === 'mi' || unit === 'm' ? 1e6 : 1e3)) : null;
 }
 
-/** O próximo bônus a resgatar numa conta: só o que falta menos de 1 h para acabar, e que os pontos pagam. */
-function nextRedeem({ rules, until, balance, now, blocked }) {
-  for (const kind of KINDS) {
+/** Os bônus que uma conta precisa agora: os escolhidos que acabaram ou que acabam em menos de 1 h, o mais urgente antes. */
+function wanted({ rules, until, now, blocked }) {
+  const left = (kind) => Math.max(0, (until[kind] || 0) - now);
+  return KINDS.filter((kind) => HOURS.includes(rules[kind]) && !(blocked && blocked(kind))
+    && left(kind) <= 3600000 && left(kind) + rules[kind] * 3600000 <= MAX_MS).sort((a, b) => left(a) - left(b));
+}
+
+/** O próximo bônus a resgatar num canal: um dos que a conta precisa e que os pontos de lá pagam. */
+function nextRedeem({ platform, rules, until, balance, now, blocked }) {
+  if (balance === null || !COST[platform]) return null;
+  for (const kind of wanted({ rules, until, now, blocked })) {
     const hours = rules[kind];
-    if (!HOURS.includes(hours) || (blocked && blocked(kind))) continue;
-    const left = Math.max(0, (until[kind] || 0) - now);
-    if (left > 3600000 || left + hours * 3600000 > MAX_MS) continue;
-    if (balance === null || balance < COST[kind][hours]) continue;
-    return { kind, hours, cost: COST[kind][hours], title: rewardTitle(kind, hours) };
+    const cost = COST[platform][kind][hours];
+    if (balance >= cost) return { kind, hours, cost, title: rewardTitle(kind, hours) };
   }
   return null;
 }
@@ -49,9 +62,10 @@ const pollScript = (chest) => `(() => {
     height: Math.max(0, ...vids.map((v) => v.videoHeight)),
     logged: q('[data-a-target="login-button"], [data-testid="login"]') ? false : (q('[data-a-target="user-menu-toggle"]') ? true : null),
     gate: !!q('[data-a-target*="content-classification-gate"]'),
-    balance: (q('[data-test-selector="copo-balance-string"]') || {}).textContent || '',
+    balance: (q('[data-test-selector="copo-balance-string"], [data-testid="channel-points-value"]') || {}).textContent || '',
     chest: false,
   };
+  if (out.logged === null && q('[data-testid="channel-points-button"]')) out.logged = true; // na Kick, o botão só existe com login
   if (out.playing) out.gate = false;
   if (${!!chest}) {
     const icon = q('.claimable-bonus__icon');
@@ -101,9 +115,52 @@ const redeemScript = (title, cost) => `(async () => {
   return { state: done ? 'ok' : 'sem-confirmacao' };
 })()`;
 
+/** O mesmo na Kick: o painel de pontos do canal, a recompensa do título exato e o botão de resgatar dela. */
+const kickRedeemScript = (title, cost) => `(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const until = async (fn, ms) => { for (let t = 0; t < ms; t += 200) { const r = fn(); if (r) return r; await wait(200); } return null; };
+  const norm = (s) => String(s || '').toLowerCase().replace(/\\s+/g, ' ').trim();
+  const price = ${parseBalance.toString()};
+  const want = norm(${JSON.stringify(title)});
+  const opener = () => document.querySelector('[data-testid="channel-points-button"]');
+  const panel = () => document.querySelector('#rewards-panel');
+  const titled = (e) => [...e.querySelectorAll('[title]')].some((x) => norm(x.getAttribute('title')) === want);
+  const tiles = () => (panel() ? [...panel().querySelectorAll('button')].filter((b) => !b.closest('form') && b.querySelector('p[title]')) : []);
+  const form = () => panel() && panel().querySelector('form');
+  const priced = (e) => [...e.querySelectorAll('div')].some((x) => !x.children.length && price(x.textContent) === ${Number(cost)});
+  const balance = () => (document.querySelector('[data-testid="channel-points-value"]') || {}).textContent || '';
+  const close = async () => { if (opener() && (tiles().length || form())) { opener().click(); await wait(700); } };
+  if (!opener()) return { state: 'sem-pontos-na-pagina' };
+  if (form()) await close();
+  if (!tiles().length) opener().click();
+  if (!await until(() => tiles().length, 8000)) return { state: panel() ? 'nao-achei' : 'nao-abriu' };
+  const tile = tiles().find(titled);
+  if (!tile) { await close(); return { state: 'nao-achei' }; }
+  if (!priced(tile)) { await close(); return { state: 'preco-diferente' }; }
+  tile.click();
+  const box = await until(form, 5000);
+  if (!box) { await close(); return { state: 'indisponivel' }; }
+  if (!titled(panel())) { await close(); return { state: 'titulo-diferente' }; }
+  if (!priced(box)) { await close(); return { state: 'preco-diferente' }; }
+  if (box.querySelector('textarea, input:not([type="hidden"])')) { await close(); return { state: 'pede-texto' }; }
+  const buy = box.querySelector('button[type="submit"]');
+  // Sem pontos, o botão vira "faltam N pontos": com número no texto, não é o de resgatar.
+  if (!buy || buy.disabled || /\\d/.test(buy.textContent)) { await close(); return { state: 'sem-saldo' }; }
+  const before = balance();
+  buy.click();
+  // Deu certo: a Kick fecha o painel sozinha e tira os pontos. Se der errado, o painel fica aberto.
+  const done = await until(() => balance() !== before || (!form() && !buy.isConnected), 10000);
+  const ok = !!done;
+  await close();
+  return { state: ok ? 'ok' : 'sem-confirmacao' };
+})()`;
+
+/** O resgate certo para cada site. */
+const redeemFor = (platform, job) => (platform === 'kick' ? kickRedeemScript : redeemScript)(job.title, job.cost);
+
 const REDEEM_TEXT = {
   'ok': 'resgatado',
-  'sem-confirmacao': 'cliquei, mas a Twitch não confirmou; confira na live',
+  'sem-confirmacao': 'cliquei, mas o site não confirmou; confira na live',
   'sem-pontos-na-pagina': 'os pontos do canal não apareceram na página',
   'nao-abriu': 'as recompensas não abriram; abra uma vez na página da live',
   'nao-achei': 'este canal não tem essa recompensa',
@@ -114,4 +171,4 @@ const REDEEM_TEXT = {
   'sem-saldo': 'faltam pontos',
 };
 
-module.exports = { KINDS, HOURS, NAMES, COST, MAX_MS, rewardTitle, parseBalance, nextRedeem, pollScript, redeemScript, REDEEM_TEXT };
+module.exports = { KINDS, HOURS, NAMES, COST, MAX_MS, rewardTitle, parseBalance, wanted, nextRedeem, pollScript, redeemFor, REDEEM_TEXT };

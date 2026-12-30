@@ -16,6 +16,7 @@ button.icon { padding: 2px 7px; }
 button.wide { width: 100%; margin-bottom: 6px; text-align: left; }
 button.toggle.wide::after { content: 'desligado'; float: right; color: var(--muted); }
 button.toggle.wide.on::after { content: 'ligado'; color: var(--text); }
+button.toggle.wide.sub { width: calc(100% - 14px); margin-left: 14px; }
 
 header { display: flex; gap: 8px; padding: 8px 10px; background: var(--bar); border-bottom: 1px solid var(--border); }
 #accounts { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 190px)); gap: 6px; }
@@ -58,7 +59,8 @@ h2 { font-size: 13px; margin: 0 0 6px; }
 .view { flex: 1; display: grid; place-items: center; padding: 20px; text-align: center; color: var(--muted); background: #0b0b10; }
 
 .rule { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--border); }
-.rule small { grid-column: 1 / -1; }
+.rule small { order: 1; }
+.rule select { order: 2; grid-column: 1 / -1; width: 100%; }
 .rule small:empty { display: none; }
 .entry { padding: 5px 0; border-bottom: 1px solid var(--border); }
 .entry small { display: block; }

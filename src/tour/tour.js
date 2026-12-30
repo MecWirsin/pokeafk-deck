@@ -33,7 +33,7 @@
       { at: ['#left', '#showLeft'], icon: '⭐', title: 'Parceiros e fila', text: 'Aqui aparecem os streamers que dão bônus.', list: [['', '▶', '<b>Abrir</b> a live nesta conta'], ['', '+', '<b>Pôr na fila:</b> o deck troca sozinho quando uma live sai do ar']] },
       { at: ['#center'], icon: '📺', title: 'As lives tocam aqui', text: 'Na primeira vez, clique em Página e entre na Twitch ou na Kick com usuário e senha. Depois, volte em Só o vídeo.' },
       { at: ['#eco, #noAds'], icon: '🍃', title: 'Para gastar menos', list: [['', '↓', '<b>Economia:</b> qualidade menor e só o vídeo'], ['', '✂', '<b>Menos anúncios:</b> corta os das páginas. Os de dentro do vídeo continuam']] },
-      { at: ['#right', '#showRight'], icon: '🎁', title: 'Baú e bônus automáticos', text: 'O deck pode pegar o baú e resgatar os bônus por você, só na Twitch. Vem desligado.', tip: 'É automação, e a Twitch pode punir a conta, até com banimento. Ligue só se aceitar esse risco.' },
+      { at: ['#right', '#showRight'], icon: '🎁', title: 'Baú e bônus automáticos', text: 'O deck pode pegar o baú e resgatar os bônus da Twitch e da Kick por você. Vem desligado.', tip: 'É automação, e a Twitch e a Kick podem punir a conta, até com banimento. Ligue só se aceitar esse risco.' },
       { at: ['#game'], icon: '🎮', title: 'Voltar ao jogo', text: 'As lives continuam tocando enquanto você joga. Para parar tudo, use Pausar tudo ou Fechar todas.', next: 'Entendi' },
     ],
   };

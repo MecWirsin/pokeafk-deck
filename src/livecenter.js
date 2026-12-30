@@ -9,8 +9,10 @@ const path = require('path');
 const { BaseWindow, View, WebContentsView, Notification, dialog, ipcMain, screen, shell } = require('electron');
 const lives = require('./lives');
 const bonus = require('./bonus');
+const visits = require('./visits');
 
 const SITES = ['twitch', 'kick'];
+const SITE_NAME = { twitch: 'Twitch', kick: 'Kick' };
 const PER_SITE = 2; // a Twitch só conta pontos em 2 lives ao mesmo tempo por conta; na Kick, o mesmo número
 const PER_ACCOUNT = SITES.length * PER_SITE;
 /** Os quadros de cada site numa conta: Twitch em cima (0 e 1), Kick embaixo (2 e 3). */
@@ -76,6 +78,9 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
   const filtered = new Set(); // sessões que já têm o corte dos quadros
   const blocked = new Map();  // "conta:bônus" → até quando não tentar de novo
   const doubtful = new Map(); // "conta:bônus" → resgates seguidos sem confirmação
+  const skips = Array.from({ length: N }, () => new Map()); // por conta: "site:canal" → até quando não tentar lá
+  const visiting = Array(N).fill('');  // o canal que está sendo verificado agora em cada conta
+  let nextVisit = 0;                   // a conta da vez na verificação dos outros canais
   let win = null;     // a janela do deck
   let panel = null;   // a tela de Lives, por cima do jogo; nasce na primeira vez que abre
   let showing = false;
@@ -105,11 +110,27 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
       selected, paused,
       names: cfg.names,
       off: cfg.off,
-      eco: L.eco, noAds: L.noAds, queue: L.queue, auto: L.auto, chest: L.chest, redeem: L.redeem, rules: L.rules, until: L.until, log: L.log,
+      eco: L.eco, noAds: L.noAds, queue: L.queue, auto: L.auto, chest: L.chest, redeem: L.redeem, kick: L.kick, elsewhere: L.elsewhere,
+      checks: L.points.map((o, i) => checked(i, o)), rules: L.rules, until: L.until, log: L.log,
       slots: slots.map((pair) => pair.map((s) => s && {
         platform: s.platform, login: s.login, page: s.page, sound: s.sound, live: s.live, status: s.status, points: s.points,
       })),
     });
+  }
+
+  /** Para a tela: quantos canais já têm o saldo conhecido nesta conta, o maior deles e o que está sendo visto agora. */
+  function checked(i, o) {
+    const total = ((data && data.partners) || []).filter((p) => sitesOf(i).includes(p.platform)).length;
+    const known = Object.entries(o).filter(([k]) => sitesOf(i).includes(k.split(':')[0]));
+    const best = known.filter(([, v]) => v.n > 0).sort((a, b) => b[1].n - a[1].n)[0];
+    return { total, seen: Math.min(total, known.length), best: best ? { key: best[0], n: best[1].n } : null, now: visiting[i] };
+  }
+
+  /** Os sites onde esta conta pode resgatar: vinculados no jogo, e a Kick só com a opção dela ligada. */
+  function sitesOf(i) {
+    const acc = data && data.accounts && data.accounts[i];
+    if (!acc || acc.state !== 'ok') return []; // sem vínculo no jogo, o bônus não chegaria
+    return SITES.filter((p) => acc.links[p] && (p !== 'kick' || L.kick));
   }
 
   function log(i, text) {
@@ -199,7 +220,7 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
     blockAds(ses);
     // Só vê pedidos de iframe, e só corta os das lives: o jogo, na mesma sessão, não é afetado.
     ses.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'], types: ['subFrame'] }, (d, cb) => {
-      const mine = L.eco && all().some(({ s }) => alive(s) && s.view.webContents.id === d.webContentsId);
+      const mine = visitor.owns(d.webContentsId) || (L.eco && all().some(({ s }) => alive(s) && s.view.webContents.id === d.webContentsId));
       cb({ cancel: mine && !under(d.url, FRAME_HOSTS) && !isGoogleLogin(d.url) });
     });
   }
@@ -207,9 +228,13 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
   /** O bloqueador: outro evento, só com os endereços de anúncio, para o jogo não passar por aqui. */
   function blockAds(ses) {
     ses.webRequest.onBeforeSendHeaders({ urls: AD_HOSTS.flatMap((h) => [`*://${h}/*`, `*://*.${h}/*`]) }, (d, cb) => {
-      cb({ cancel: L.noAds && all().some(({ s }) => alive(s) && s.view.webContents.id === d.webContentsId) });
+      cb({ cancel: visitor.owns(d.webContentsId) || (L.noAds && all().some(({ s }) => alive(s) && s.view.webContents.id === d.webContentsId)) });
     });
   }
+
+  const visitor = visits.createVisitor({
+    world: WORLD, args: LEAN, prepare: (wc) => filterSession(wc.session), allowed: (url) => under(url, WATCH_HOSTS),
+  });
 
   async function dress(s) {
     if (!alive(s)) return;
@@ -401,6 +426,7 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
     if (!r || !alive(s)) return;
     if (r.chest) log(i, `baú coletado em ${s.login}`);
     s.points = bonus.parseBalance(r.balance);
+    if (s.points !== null) note(i, keyOf(s), { n: s.points });
     s.logged = r.logged;
     const moved = r.playing && r.time !== s.seen.time;
     s.seen.still = moved ? 0 : s.seen.still + 1;
@@ -422,34 +448,87 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
     }
   }
 
+  /** Guarda o saldo visto num canal. O zero de um canal em que a conta nunca juntou pontos também vale: não volta lá à toa. */
+  function note(i, key, { n = null, none = false }) {
+    L.points[i][key] = { at: Date.now(), n, none };
+  }
+
+  const isBlocked = (i) => (kind) => (blocked.get(`${i}:${kind}`) || 0) > Date.now();
+
+  /** O que fazer depois de uma tentativa de resgate, na live aberta ou na visita. */
+  function settle(i, key, where, job, state) {
+    const now = Date.now();
+    const id = `${i}:${job.kind}`;
+    if (state === 'ok') {
+      L.until[i][job.kind] = Math.max(now, L.until[i][job.kind]) + job.hours * 3600000;
+      doubtful.delete(id);
+    } else if (state === 'sem-confirmacao') {
+      // Pode ter dado certo: espera, e na segunda dúvida para, para não gastar pontos à toa.
+      const n = (doubtful.get(id) || 0) + 1;
+      doubtful.set(id, n);
+      blocked.set(id, n >= 2 ? Infinity : now + 3600000);
+    } else if (state === 'nao-achei') {
+      note(i, key, { none: true });
+      skips[i].set(key, now + 24 * 3600000);
+    } else {
+      skips[i].set(key, now + 15 * 60000); // só este canal espera: outro pode ter a recompensa
+    }
+    log(i, `+10% ${bonus.NAMES[job.kind]} por ${job.hours}h em ${where}: ${bonus.REDEEM_TEXT[state] || state}`);
+  }
+
+  /** Resgata numa live aberta no deck, se alguma paga o que a conta precisa. */
   async function redeem(i) {
-    const acc = data && data.accounts && data.accounts[i];
-    if (!acc || acc.state !== 'ok' || !acc.links.twitch) return; // sem vínculo no jogo, o bônus não chegaria
+    const sites = sitesOf(i);
     for (const s of slots[i]) {
-      if (!alive(s) || s.platform !== 'twitch' || !s.live || s.page || s.logged !== true) continue;
+      if (!alive(s) || !sites.includes(s.platform) || !s.live || s.page || s.logged !== true) continue;
       const now = Date.now();
-      const id = (kind) => `${i}:${kind}`;
+      if ((skips[i].get(keyOf(s)) || 0) > now) continue;
       const job = bonus.nextRedeem({
-        rules: L.rules[i], until: L.until[i], balance: s.points, now,
-        blocked: (kind) => (blocked.get(id(kind)) || 0) > now,
+        platform: s.platform, rules: L.rules[i], until: L.until[i], balance: s.points, now, blocked: isBlocked(i),
       });
       if (!job) continue;
-      const label = `+10% ${bonus.NAMES[job.kind]} por ${job.hours}h em ${s.login}`;
-      const r = (await run(s, bonus.redeemScript(job.title, job.cost), 40000)) || { state: 'sem-confirmacao' };
-      const key = id(job.kind);
-      if (r.state === 'ok') {
-        L.until[i][job.kind] = Math.max(now, L.until[i][job.kind]) + job.hours * 3600000;
-        doubtful.delete(key);
-      } else if (r.state === 'sem-confirmacao') {
-        // Pode ter dado certo: espera, e na segunda dúvida para, para não gastar pontos à toa.
-        const n = (doubtful.get(key) || 0) + 1;
-        doubtful.set(key, n);
-        blocked.set(key, n >= 2 ? Infinity : now + 3600000);
-      } else {
-        blocked.set(key, now + 15 * 60000);
-      }
-      log(i, `${label}: ${bonus.REDEEM_TEXT[r.state] || r.state}`);
+      const r = (await run(s, bonus.redeemFor(s.platform, job), 45000)) || { state: 'sem-confirmacao' };
+      settle(i, keyOf(s), `${s.login} (${SITE_NAME[s.platform]})`, job, r.state);
       return; // um resgate por vez em cada conta
+    }
+  }
+
+  /**
+   * Os pontos parados: se um bônus está acabando e nenhuma live aberta paga, visita um canal fechado (ver visits.js).
+   * Uma página por vez no deck todo, e nenhuma se nada precisa ser renovado.
+   */
+  async function lookElsewhere() {
+    if (visitor.busy() || paused || !L.redeem || !L.elsewhere || !data || !data.partners) return;
+    for (let n = 0; n < N; n++) {
+      const i = (nextVisit + n) % N;
+      if (off(i)) continue;
+      const kinds = bonus.wanted({ rules: L.rules[i], until: L.until[i], now: Date.now(), blocked: isBlocked(i) });
+      if (!kinds.length) continue;
+      const ses = visits.sessionOf(i);
+      const sites = [];
+      for (const p of sitesOf(i)) if (await visits.hasLogin(ses, p)) sites.push(p);
+      const open = new Set(slots[i].filter((s) => s && s.points !== null).map(keyOf));
+      const to = visits.pickChannel({
+        partners: data.partners, sites, kinds, rules: L.rules[i], points: L.points[i], open, skip: skips[i], now: Date.now(),
+      });
+      if (!to) continue;
+      nextVisit = i + 1;
+      visiting[i] = to.login;
+      send();
+      try {
+        const r = await visitor.visit(i, to, (balance) => (paused || !L.redeem || !L.elsewhere || off(i) ? null : bonus.nextRedeem({
+          platform: to.platform, rules: L.rules[i], until: L.until[i], balance, now: Date.now(), blocked: isBlocked(i),
+        })));
+        if (!r) return;
+        if (r.points !== undefined) note(i, to.key, { n: r.points });
+        else skips[i].set(to.key, Date.now() + visits.FAIL_AGAIN);
+        if (r.job) settle(i, to.key, `${to.login} (${SITE_NAME[to.platform]}, sem abrir a live)`, r.job, r.state);
+        save();
+      } finally {
+        visiting[i] = '';
+        send();
+      }
+      return;
     }
   }
 
@@ -463,6 +542,7 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
       ticking = false;
       send();
     }
+    lookElsewhere().catch(() => {}); // não espera: as lives seguem vigiadas enquanto um canal é visto
   }
   const timers = [setInterval(tick, TICK), setInterval(async () => { for (const { s } of all()) await trim(s); }, 10 * 60000)];
 
@@ -472,7 +552,7 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
     const { response } = await dialog.showMessageBox(win, {
       type: 'warning', title: 'Baú e resgate automáticos', buttons: ['Entendi, ligar', 'Cancelar'], defaultId: 1, cancelId: 1,
       message: 'O deck vai clicar no baú e nas recompensas por você.',
-      detail: 'Isso é automação, e a Twitch pode punir a conta por isso, até com banimento. A live toca de verdade, mas o '
+      detail: 'Isso é automação, e a Twitch e a Kick podem punir a conta por isso, até com banimento. A live toca de verdade, mas o '
         + 'risco existe e é seu.\n\nO resgate gasta os pontos do canal. Ele só escolhe as recompensas do pokeAFK, pelo nome '
         + 'e pelo preço, e só quando falta menos de 1 hora do bônus anterior feito pelo deck.',
     });
@@ -529,6 +609,7 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
 
   function destroy() {
     timers.forEach(clearInterval);
+    visitor.close();
     clearTimeout(loadTimer);
     loadQueue.length = 0;
     // Fechar a janela não fecha as páginas de dentro dela: sem isto, as lives seguiriam na memória.
@@ -547,7 +628,7 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
     for (const { s, i, k } of all()) {
       if (on) { drop(s); s.page = false; s.status = 'pausada'; } else enqueue(i, k);
     }
-    if (on) loadQueue.length = 0;
+    if (on) { loadQueue.length = 0; visitor.close(); }
   }
 
   const rect = (r) => (r && [r.x, r.y, r.width, r.height].every(Number.isFinite) && r.width > 40 && r.height > 40
@@ -601,6 +682,7 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
       case 'auto': L.auto[i] = !L.auto[i]; applyQueue(); break;
       case 'chest': if (L.chest || await accept()) L.chest = !L.chest; break;
       case 'redeem': if (L.redeem || await accept()) L.redeem = !L.redeem; break;
+      case 'kick': case 'elsewhere': L[m.type] = !L[m.type]; if (!L.elsewhere) visitor.close(); break;
       case 'rule':
         if (!bonus.KINDS.includes(m.kind)) return;
         L.rules[i][m.kind] = bonus.HOURS.includes(m.hours) ? m.hours : 0;

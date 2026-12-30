@@ -2,7 +2,10 @@
 const $ = (s) => document.querySelector(s);
 const SITE = { twitch: 'Twitch', kick: 'Kick' };
 const KINDS = { xp: 'XP', loot: 'Drop', capture: 'Captura' };
-const COST = { xp: { 1: 300, 3: 800, 5: 1300, 10: 2500 }, loot: { 1: 200, 3: 550, 5: 900, 10: 1700 }, capture: { 1: 450, 3: 1250, 5: 2000, 10: 3800 } };
+const COST = {
+  twitch: { xp: { 1: 300, 3: 800, 5: 1300, 10: 2500 }, loot: { 1: 200, 3: 550, 5: 900, 10: 1700 }, capture: { 1: 450, 3: 1250, 5: 2000, 10: 3800 } },
+  kick: { xp: { 1: 170, 3: 450, 5: 700, 10: 1400 }, loot: { 1: 110, 3: 300, 5: 500, 10: 950 }, capture: { 1: 250, 3: 700, 5: 1100, 10: 2100 } },
+};
 let tab = 'twitch';
 let d = null;
 
@@ -35,6 +38,7 @@ function renderTop() {
   $('#pause').classList.toggle('on', d.paused);
   $('#chest').classList.toggle('on', d.chest);
   $('#redeem').classList.toggle('on', d.redeem);
+  for (const id of ['kick', 'elsewhere']) { $(`#${id}`).classList.toggle('on', d[id]); $(`#${id}`).disabled = !d.redeem; }
   $('#auto').textContent = d.auto[d.selected] ? 'Ligada nesta conta' : 'Desligada nesta conta';
   $('#auto').classList.toggle('on', d.auto[d.selected]);
 }
@@ -112,17 +116,30 @@ function left(ms) {
   return m <= 0 ? '' : m >= 60 ? `faltam ${Math.floor(m / 60)}h ${m % 60}min` : `faltam ${m} min`;
 }
 
+function linkText(links) {
+  const on = Object.keys(SITE).filter((p) => links[p] && (p === 'twitch' || d.kick)).map((p) => `${SITE[p]} (${links[p]})`);
+  return on.length ? `Resgata com ${on.join(' e ')}. Renova quando falta menos de 1 hora.`
+    : `Sem ${d.kick ? 'Twitch nem Kick' : 'Twitch'} vinculada: vincule no painel de lives do jogo. Sem isso, o deck não resgata.`;
+}
+
+/** Como está a verificação dos canais que não estão abertos. */
+function checkText(c) {
+  if (!d.redeem || !d.elsewhere || !c || !c.total) return '';
+  const best = c.best ? ` Maior saldo: ${num(c.best.n)} em ${c.best.key.split(':')[1]} (${SITE[c.best.key.split(':')[0]]}).` : '';
+  return ` Outros canais: ${c.seen} de ${c.total} verificados${c.now ? `, vendo ${c.now} agora` : ''}.${best}`;
+}
+
 let rulesKey = '';
 function renderRules() {
   const i = d.selected;
   $('#rulesTitle').textContent = `Resgates da ${d.names[i]}`;
-  const key = JSON.stringify([i, d.rules[i], Object.values(d.until[i]).map(left)]);
+  const key = JSON.stringify([i, d.kick, d.rules[i], Object.values(d.until[i]).map(left)]);
   if (key !== rulesKey) { // não refaz com o menu aberto
     rulesKey = key;
     $('#rules').replaceChildren(...Object.entries(KINDS).map(([kind, name]) => {
       const row = el('label', 'rule');
       const sel = el('select');
-      sel.append(new Option('não resgatar', 0), ...[1, 3, 5, 10].map((h) => new Option(`${h}h · ${num(COST[kind][h])} pts`, h)));
+      sel.append(new Option('não resgatar', 0), ...[1, 3, 5, 10].map((h) => new Option(`${h}h · ${num(COST.twitch[kind][h])}${d.kick ? ` (Kick ${num(COST.kick[kind][h])})` : ''} pts`, h)));
       sel.value = d.rules[i][kind];
       sel.addEventListener('change', () => act('rule', { i, kind, hours: Number(sel.value) }));
       row.append(el('b', '', `+10% ${name}`), sel, el('small', '', left(d.until[i][kind])));
@@ -131,8 +148,7 @@ function renderRules() {
   }
   const a = d.accounts && d.accounts[i];
   $('#linked').textContent = !a ? '' : a.state !== 'ok' ? 'Entre no jogo nesta conta para receber o bônus.'
-    : a.links.twitch ? `Twitch vinculada no jogo: ${a.links.twitch}. Renova quando falta menos de 1 hora.`
-      : 'Sem Twitch vinculada: vincule no painel de lives do jogo. Sem isso, o deck não resgata.';
+    : linkText(a.links) + checkText(d.checks[i]);
 }
 
 function renderLog() {
@@ -170,7 +186,7 @@ function render() {
 }
 
 document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab; render(); }));
-for (const id of ['eco', 'noAds', 'pause', 'chest', 'redeem']) $(`#${id}`).addEventListener('click', () => act(id));
+for (const id of ['eco', 'noAds', 'pause', 'chest', 'redeem', 'kick', 'elsewhere']) $(`#${id}`).addEventListener('click', () => act(id));
 $('#game').addEventListener('click', () => act('game'));
 $('#closeAll').addEventListener('click', () => act('close-all'));
 $('#auto').addEventListener('click', () => act('auto', { i: d.selected }));

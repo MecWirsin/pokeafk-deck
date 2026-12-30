@@ -30,6 +30,13 @@ function defaults() {
   };
 }
 
+/** O último saldo visto em cada canal: { "kick:canal": { at, n, none } } (none: o canal não tem as recompensas do jogo). */
+function cleanPoints(o) {
+  const list = Object.entries(o && typeof o === 'object' ? o : {})
+    .filter(([k, v]) => /^(twitch|kick):[a-z0-9_][a-z0-9_.-]{0,39}$/.test(k) && v && Number.isFinite(v.at));
+  return Object.fromEntries(list.slice(0, 200).map(([k, v]) => [k, { at: v.at, n: Number.isFinite(v.n) ? v.n : null, none: v.none === true }]));
+}
+
 /** A janela de Lives: a fila, a economia e o bônus automático (desligado de fábrica). */
 function cleanLives(raw) {
   const r = raw && typeof raw === 'object' ? raw : {};
@@ -43,9 +50,12 @@ function cleanLives(raw) {
     auto: per(r.auto, Boolean),
     chest: r.chest === true,
     redeem: r.redeem === true,
+    kick: r.kick === true,        // resgatar também na Kick
+    elsewhere: r.elsewhere === true, // usar os pontos parados nos canais que não estão abertos
     accepted: r.accepted === true,
     rules: per(r.rules, (o) => kinds(o, (h) => ([1, 3, 5, 10].includes(h) ? h : 0))),
     until: per(r.until, (o) => kinds(o, (t) => (Number.isFinite(t) ? t : 0))),
+    points: per(r.points, cleanPoints),
     log: Array.isArray(r.log) ? r.log.filter((x) => x && Number.isFinite(x.at) && typeof x.text === 'string').slice(0, 100) : [],
   };
 }
