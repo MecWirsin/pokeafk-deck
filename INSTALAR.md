@@ -164,7 +164,7 @@ mandou renovar.
 - **Pontos e bônus** e **Consumo:** baú, resgate, economia e menos anúncios.
 
 **Abrir sozinho:** nas contas com ele ligado, ficam tocando os primeiros da lista que estão no ar, e o deck troca sozinho quando
-um sai do ar.
+um sai do ar. Abrir uma live no **▶** ou fechar no **✕** desliga essa opção na conta: ligue de novo para o deck voltar a trocar.
 
 **Para gastar menos do computador:**
 - Deixe a **Economia** ligada (em **⚙ Configurar**): menor qualidade e só o vídeo.
