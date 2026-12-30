@@ -9,29 +9,20 @@
 <body>
   <header>
     <button id="game" title="As lives seguem tocando">← Jogo</button>
-    <button id="showLeft" class="toggle" aria-controls="left" title="Abrir ou recolher a fila e os parceiros">☰<span> Fila e parceiros</span></button>
+    <button id="showLeft" class="toggle" aria-controls="left" title="Abrir ou recolher a lista de quem está ao vivo">☰<span> Ao vivo</span></button>
     <nav id="accounts" aria-label="Contas"></nav>
-    <button id="eco" class="toggle" title="Menor qualidade (160p), só o vídeo na tela e sem os quadros de rastreamento da página. Gasta bem menos memória e processador.">Economia</button>
-    <button id="noAds" class="toggle" title="Corta os anúncios e rastreadores das páginas da Twitch e da Kick. O anúncio que a Twitch põe dentro do vídeo continua passando.">Menos anúncios</button>
+    <button id="config" title="A ordem dos canais, os bônus de cada conta e o consumo">⚙ Configurar</button>
     <button id="pause" title="Fecha as páginas das lives sem perder a lista. Pausada, a live não conta pontos.">Pausar tudo</button>
-    <button id="closeAll" title="Fecha todas as lives e desliga a fila nas 4 contas">Fechar todas</button>
+    <button id="closeAll" title="Fecha todas as lives e deixa de abrir sozinho nas 4 contas">Fechar todas</button>
     <button id="refresh" title="Ver agora quem está ao vivo">⟳</button>
-    <button id="showRight" class="toggle" aria-controls="right" title="Abrir ou recolher o bônus, os resgates e o registro"><span>Bônus </span>☰</button>
+    <button id="showRight" class="toggle" aria-controls="right" title="Abrir ou recolher os bônus e o registro"><span>Bônus </span>☰</button>
   </header>
 
   <main>
     <aside id="left">
-      <section>
-        <div class="head"><h2>Fila</h2><button id="auto" class="toggle"></button></div>
-        <p class="how">Nas contas com a fila ligada, ficam tocando as 2 primeiras no ar da Twitch e as 2 primeiras da Kick.</p>
-        <div id="queue"></div>
-      </section>
-      <section class="grow">
-        <div class="head"><h2>Parceiros</h2>
-          <span id="tabs"><button data-tab="twitch">Twitch</button><button data-tab="kick">Kick</button></span>
-        </div>
-        <div id="partners"></div>
-      </section>
+      <button id="auto" class="toggle wide" title="Abre os primeiros da sua lista que estão ao vivo e troca quando um sai do ar. A ordem fica em Configurar.">Abrir sozinho</button>
+      <section class="site twitch"><h2><span class="tag">Twitch</span><small></small></h2><div class="partners"></div></section>
+      <section class="site kick"><h2><span class="tag">Kick</span><small></small></h2><div class="partners"></div></section>
     </aside>
 
     <section id="center">
@@ -43,20 +34,12 @@
 
     <aside id="right">
       <section>
-        <h2>Bônus automático</h2>
-        <button id="chest" class="toggle wide">Pegar o baú</button>
-        <button id="redeem" class="toggle wide">Resgatar o bônus</button>
-        <button id="kick" class="toggle wide sub" title="Usa também os pontos dos canais da Kick, com os preços de lá">Resgatar na Kick</button>
-        <button id="elsewhere" class="toggle wide sub" title="Quando um bônus está acabando, abre escondido o chat dos parceiros que não estão tocando, um por vez e sem vídeo, e usa os pontos que você já tem lá. Vale para canal fora do ar.">Usar outros canais</button>
-        <p class="how">Valem para todas as contas. O baú é só da Twitch. Risco: a Twitch e a Kick podem punir automação.</p>
-      </section>
-      <section>
         <h2 id="rulesTitle"></h2>
         <div id="rules"></div>
         <p class="how" id="linked"></p>
       </section>
       <section class="grow">
-        <h2>Registro</h2>
+        <h2>Registro de resgates</h2>
         <div id="log"></div>
       </section>
     </aside>

@@ -30,10 +30,10 @@
     ],
     lives: [
       { at: ['#accounts'], icon: '🔑', title: 'Escolha a conta', text: 'Cada conta tem as próprias lives: até 2 da Twitch e 2 da Kick.', tip: 'Antes, vincule a Twitch ou a Kick de cada conta no painel de lives do próprio jogo.' },
-      { at: ['#left', '#showLeft'], icon: '⭐', title: 'Parceiros e fila', text: 'Aqui aparecem os streamers que dão bônus.', list: [['', '▶', '<b>Abrir</b> a live nesta conta'], ['', '+', '<b>Pôr na fila:</b> o deck troca sozinho quando uma live sai do ar']] },
+      { at: ['#left', '#showLeft'], icon: '⭐', title: 'Quem está ao vivo', text: 'Os streamers que dão bônus, com a Twitch e a Kick separadas.', list: [['', '▶', '<b>Abrir</b> a live nesta conta'], ['', '●', '<b>Abrir sozinho:</b> o deck abre os primeiros da sua lista e troca quando um sai do ar']] },
       { at: ['#center'], icon: '📺', title: 'As lives tocam aqui', text: 'Na primeira vez, clique em Página e entre na Twitch ou na Kick com usuário e senha. Depois, volte em Só o vídeo.' },
-      { at: ['#eco, #noAds'], icon: '🍃', title: 'Para gastar menos', list: [['', '↓', '<b>Economia:</b> qualidade menor e só o vídeo'], ['', '✂', '<b>Menos anúncios:</b> corta os das páginas. Os de dentro do vídeo continuam']] },
-      { at: ['#right', '#showRight'], icon: '🎁', title: 'Baú e bônus automáticos', text: 'O deck pode pegar o baú e resgatar os bônus da Twitch e da Kick por você. Vem desligado.', tip: 'É automação, e a Twitch e a Kick podem punir a conta, até com banimento. Ligue só se aceitar esse risco.' },
+      { at: ['#config'], icon: '⚙', title: 'Configurar', text: 'Abre uma janela com tudo num lugar só:', list: [['', '⠿', '<b>A ordem dos canais:</b> é só arrastar'], ['', '🎁', '<b>Os bônus</b> de cada conta'], ['', '🍃', '<b>Economia e menos anúncios</b>, para gastar menos']] },
+      { at: ['#right', '#showRight'], icon: '🎁', title: 'Baú e bônus automáticos', text: 'O deck pode pegar o baú e resgatar os bônus da Twitch e da Kick por você. Vem desligado: você liga em Configurar.', tip: 'É automação, e a Twitch e a Kick podem punir a conta, até com banimento. Ligue só se aceitar esse risco.' },
       { at: ['#game'], icon: '🎮', title: 'Voltar ao jogo', text: 'As lives continuam tocando enquanto você joga. Para parar tudo, use Pausar tudo ou Fechar todas.', next: 'Entendi' },
     ],
   };

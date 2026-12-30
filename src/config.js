@@ -49,14 +49,16 @@ function cleanLives(raw) {
       ? [...new Set(r.queue.filter((x) => typeof x === 'string' && /^(twitch|kick):[a-z0-9_][a-z0-9_.-]{0,39}$/.test(x)))].slice(0, 100) : [],
     auto: per(r.auto, Boolean),
     chest: r.chest === true,
+    open: Object.fromEntries(['twitch', 'kick'].map((k) => [k, [0, 1, 2].includes(r.open && r.open[k]) ? r.open[k] : 2])), // lives por conta
     redeem: r.redeem === true,
-    kick: r.kick === true,        // resgatar também na Kick
+    kick: r.kick !== false,        // resgatar também na Kick
     elsewhere: r.elsewhere === true, // usar os pontos parados nos canais que não estão abertos
     accepted: r.accepted === true,
     rules: per(r.rules, (o) => kinds(o, (h) => ([1, 3, 5, 10].includes(h) ? h : 0))),
     until: per(r.until, (o) => kinds(o, (t) => (Number.isFinite(t) ? t : 0))),
     points: per(r.points, cleanPoints),
-    log: Array.isArray(r.log) ? r.log.filter((x) => x && Number.isFinite(x.at) && typeof x.text === 'string').slice(0, 100) : [],
+    log: Array.isArray(r.log) ? r.log.filter((x) => x && Number.isFinite(x.at) && typeof x.text === 'string' && x.text.endsWith(': resgatado')).slice(0, 100) : [],
+    diag: Array.isArray(r.diag) ? r.diag.slice(0, 40) : [], // o que não deu certo: não aparece na tela, fica para investigar
   };
 }
 

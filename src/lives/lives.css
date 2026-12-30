@@ -1,74 +1,76 @@
 :root {
   color-scheme: dark;
   --back: #0f1115; --bar: #161920; --card: #1e222b; --hover: #2a303c; --border: #272c37;
-  --accent: #4c8dff; --accent-dim: #1c2f52; --text: #eef1f6; --muted: #97a0b0; --live: #ff5a4a;
+  --accent: #4c8dff; --accent-dim: #1c2f52; --text: #eef1f6; --muted: #97a0b0; --live: #ff5a4a; --tw: #b48cff; --ki: #6be33f;
 }
 * { box-sizing: border-box; min-width: 0; }
 html, body { margin: 0; height: 100%; background: var(--back); color: var(--text); font: 13px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 body { display: flex; flex-direction: column; }
 
-button, select { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 5px 10px; font: inherit; cursor: pointer; white-space: nowrap; }
+button, select { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 3px 9px; font: inherit; cursor: pointer; white-space: nowrap; }
+/* Nas barras os botões não têm caixa: ela só aparece com o mouse em cima ou quando estão ligados. */
+header button:not(.on), .bar button:not(.on), .row button { background: none; border-color: transparent; }
 button:hover:not(:disabled) { background: var(--hover); }
 button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 button:disabled { opacity: .35; cursor: default; }
 button.on { background: var(--accent-dim); border-color: var(--accent); }
-button.icon { padding: 2px 7px; }
+button.icon { padding: 0 6px; font-size: 11px; line-height: 20px; }
 button.wide { width: 100%; margin-bottom: 6px; text-align: left; }
 button.toggle.wide::after { content: 'desligado'; float: right; color: var(--muted); }
 button.toggle.wide.on::after { content: 'ligado'; color: var(--text); }
-button.toggle.wide.sub { width: calc(100% - 14px); margin-left: 14px; }
 
-header { display: flex; gap: 8px; padding: 8px 10px; background: var(--bar); border-bottom: 1px solid var(--border); }
-#accounts { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 190px)); gap: 6px; }
-#accounts button { text-align: left; padding: 3px 10px; }
-#accounts b, #accounts small { display: block; overflow: hidden; text-overflow: ellipsis; }
+header { display: flex; align-items: center; gap: 4px; height: 36px; padding: 0 8px; background: var(--bar); border-bottom: 1px solid var(--border); }
+#accounts { flex: 1; display: flex; gap: 2px; }
+#accounts button { overflow: hidden; text-overflow: ellipsis; }
+#accounts b { font-weight: 500; }
+#accounts small { margin-left: 6px; }
 
 main { flex: 1; min-height: 0; display: flex; }
-#left { width: 250px; flex: none; }
-#right { width: 240px; flex: none; }
+#left { width: 215px; flex: none; }
+#right { width: 225px; flex: none; }
 /* Na página inteira, a barra das contas e as colunas do lado saem: sem a largura toda, a Twitch e a Kick mostram a versão de tela pequena. */
 .page header, .page aside, .no-left #left, .no-right #right { display: none; }
-aside { display: flex; flex-direction: column; gap: 12px; padding: 10px; min-height: 0; overflow-y: auto; }
+* { scrollbar-width: thin; }
+aside { display: flex; flex-direction: column; gap: 10px; padding: 8px; min-height: 0; overflow-y: auto; }
 #left { border-right: 1px solid var(--border); }
 #right { border-left: 1px solid var(--border); }
 section.grow { flex: 1; min-height: 140px; display: flex; flex-direction: column; }
-#partners, #log { flex: 1; overflow-y: auto; }
-#queue { max-height: 200px; overflow-y: auto; }
+.partners, #log { flex: 1; overflow-y: auto; }
+#left .site { flex: 1; min-height: 110px; display: flex; flex-direction: column; }
+#left h2 { display: flex; align-items: center; justify-content: space-between; }
+.tag { border: 1px solid; border-radius: 20px; padding: 0 9px; font-size: 12px; }
+.twitch .tag { color: var(--tw); }
+.kick .tag { color: var(--ki); }
+#auto { margin: 0; }
 
 h2 { font-size: 13px; margin: 0 0 6px; }
-.head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
-.head h2 { margin: 0; }
-.head button { padding: 2px 8px; font-size: 12px; }
-#tabs { display: flex; gap: 4px; }
 .how, .empty, small { color: var(--muted); font-size: 12px; }
 .how { margin: 0 0 6px; }
 .empty { margin: 6px 0; }
 
-.row { display: flex; align-items: center; gap: 5px; padding: 4px 0; border-bottom: 1px solid var(--border); }
+.row { display: flex; align-items: center; gap: 3px; padding: 2px 4px 2px 2px; border-radius: 5px; }
+.row:hover { background: var(--card); }
 .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.row.offline .name { color: var(--muted); }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); flex: none; }
-.row.live .dot { background: var(--live); }
+.row.open .name { color: var(--accent); }
 
-#center { flex: 1; display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); gap: 8px; min-height: 0; }
+#center { flex: 1; display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); gap: 4px; min-height: 0; }
 #center:has(.gone) { display: flex; }
 .slot { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .slot.gone { display: none; }
-.bar { height: 34px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 6px; background: var(--bar); }
-.bar button { padding: 2px 7px; font-size: 12px; }
+.bar { height: 28px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 6px; background: var(--bar); }
+.bar button { padding: 1px 6px; font-size: 12px; }
 .view { flex: 1; display: grid; place-items: center; padding: 20px; text-align: center; color: var(--muted); background: #0b0b10; }
 
-.rule { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--border); }
-.rule small { order: 1; }
-.rule select { order: 2; grid-column: 1 / -1; width: 100%; }
-.rule small:empty { display: none; }
+.rule { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--border); }
+.rule.off b { color: var(--muted); font-weight: 400; }
+#linked { margin-top: 8px; }
 .entry { padding: 5px 0; border-bottom: 1px solid var(--border); }
 .entry small { display: block; }
 
 @media (max-width: 1000px) {
   #left, #right { width: 200px; }
-  header { gap: 5px; }
-  header button { padding: 5px 8px; }
+  header { gap: 2px; }
+  header button { padding: 3px 6px; }
+  #accounts small { display: none; }
   header .toggle span { display: none; }
-  .rule { grid-template-columns: 1fr; }
 }

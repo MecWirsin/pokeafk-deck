@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'">
+  <title>Configurar lives</title>
+  <link rel="stylesheet" href="config.css">
+</head>
+<body>
+  <main>
+    <p class="lead">Arraste para mudar a ordem. O deck abre os primeiros de cada lista que estiverem ao vivo.</p>
+    <div class="cols">
+      <section class="site twitch" data-site="twitch"></section>
+      <section class="site kick" data-site="kick"></section>
+    </div>
+
+    <section>
+      <div class="head"><h2>Por conta</h2><small>Preços em pontos: <b class="tw">Twitch</b> / <b class="ki">Kick</b></small></div>
+      <table>
+        <thead><tr><th>Conta</th><th>Abrir as lives da lista</th><th>+10% XP</th><th>+10% Drop</th><th>+10% Captura</th></tr></thead>
+        <tbody id="accounts"></tbody>
+      </table>
+      <p class="how">Cada bônus renova quando falta menos de 1 hora. Vincule a Twitch e a Kick no painel de lives do jogo em cada conta que resgata.</p>
+    </section>
+
+    <div class="cols">
+      <section>
+        <h2>Pontos e bônus</h2>
+        <label class="opt"><input type="checkbox" id="chest"><span>Pegar o baú sozinho<small>Só na Twitch</small></span></label>
+        <label class="opt"><input type="checkbox" id="redeem"><span>Resgatar os bônus sozinho<small>Os que você escolher por conta</small></span></label>
+        <label class="opt sub"><input type="checkbox" id="kick"><span>Usar também os pontos da Kick<small>Lá os bônus custam menos</small></span></label>
+        <label class="opt sub"><input type="checkbox" id="elsewhere"><span>Usar pontos de canais que não estão abertos<small>Mesmo fora do ar. Abre o chat escondido, sem vídeo</small></span></label>
+        <p class="how">É automação: a Twitch e a Kick podem punir a conta.</p>
+      </section>
+      <section>
+        <h2>Consumo</h2>
+        <label class="opt"><input type="checkbox" id="eco"><span>Economia<small>Qualidade menor (160p) e só o vídeo</small></span></label>
+        <label class="opt"><input type="checkbox" id="noAds"><span>Menos anúncios<small>O anúncio dentro do vídeo da Twitch continua</small></span></label>
+        <p class="how">Mudar uma destas duas recarrega as lives abertas.</p>
+      </section>
+    </div>
+  </main>
+  <footer><span id="note"></span><button id="cancel">Cancelar</button><button id="save" class="main">Salvar</button></footer>
+  <script src="config.js"></script>
+</body>
+</html>

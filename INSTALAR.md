@@ -126,7 +126,7 @@ Na primeira vez que o deck abre, um **tutorial** mostra para que serve cada bot�
 | **🎮 Gamer** | Para jogar ou usar outra coisa: as contas e as lives continuam rodando, mas o deck para de desenhá-las e gasta bem menos. Clique de novo para voltar. |
 | **⋯ → Eco** | Um clique numa conta se repete nas outras que estão à vista, no mesmo botão. O que você digita nunca é repetido. Só funciona dentro do jogo: nunca em telas de login. |
 | **⋯ → Menos animações** | Corta as animações que ficam rodando sem parar. Deixe ligado em computador mais fraco. |
-| **📺 Lives** | Troca entre o jogo e a tela das lives: os **streamers parceiros** ao vivo na Twitch e na Kick, até 2 lives da Twitch e 2 da Kick por conta, a fila e o bônus. O número vermelho é quantos estão ao vivo agora (atualiza a cada 2 min). |
+| **📺 Lives** | Troca entre o jogo e a tela das lives: os **streamers parceiros** ao vivo na Twitch e na Kick, até 2 lives da Twitch e 2 da Kick por conta, e o bônus. O número vermelho é quantos estão ao vivo agora (atualiza a cada 2 min). |
 | **🧩 Scripts** | Os userscripts (`.user.js`, o mesmo formato do Tampermonkey) das 4 contas. O **pokeAFK Tools** já vem instalado. Veja [Scripts](#scripts-pokeafk-tools). |
 | **⋯ → Tela cheia** | F11 no Windows, ⌃⌘F no Mac. |
 
@@ -150,15 +150,21 @@ da Twitch e 2 da Kick tocando** ao mesmo tempo:
    com o Google não abre no deck). Fica salvo. Clique de novo em
    **Só o vídeo** para voltar.
 
-**Mais espaço para as lives:** os botões **☰ Fila e parceiros** e **Bônus ☰** recolhem e abrem as colunas do lado, e o deck lembra
+**Mais espaço para as lives:** os botões **☰ Ao vivo** e **Bônus ☰** recolhem e abrem as colunas do lado, e o deck lembra
 como você deixou. Em **Página**, as colunas somem sozinhas, a imagem fica melhor (720p, quando o canal tem) e o chat aparece ao lado.
 A live recarrega ao entrar e ao sair da página inteira. Volte em **Só o vídeo** quando terminar, para gastar menos.
 
-**Fila:** com o **+**, ponha os parceiros na fila e ordene com ▲ e ▼. Nas contas com a fila ligada, ficam tocando
-as 2 primeiras no ar da Twitch e as 2 primeiras da Kick, e o deck troca sozinho quando uma sai do ar. A fila funciona enquanto as lives estão abertas.
+**⚙ Configurar:** abre uma janela com tudo das lives num lugar só. Nada muda até você clicar em **Salvar**.
+- **Ordem de prioridade:** uma lista para a Twitch e outra para a Kick. Arraste os canais para mudar a ordem, ou use **⤒** para pôr
+  em primeiro. Embaixo de cada lista, escolha quantas lives abrir por conta (0, 1 ou 2).
+- **Por conta:** se o deck abre as lives da lista sozinho e quais bônus resgatar em cada conta.
+- **Pontos e bônus** e **Consumo:** baú, resgate, economia e menos anúncios.
+
+**Abrir sozinho:** nas contas com ele ligado, ficam tocando os primeiros da lista que estão no ar, e o deck troca sozinho quando
+um sai do ar.
 
 **Para gastar menos do computador:**
-- Deixe a **Economia** ligada: menor qualidade e só o vídeo.
+- Deixe a **Economia** ligada (em **⚙ Configurar**): menor qualidade e só o vídeo.
 - Volte ao jogo (**← Jogo**, **📺 Lives** ou o nome de uma conta): as lives seguem tocando sem aparecer. Fechar o deck fecha
   as lives.
 - **Pausar tudo** libera a memória das lives, mas elas param de contar pontos.
@@ -176,12 +182,12 @@ Para jogar outra coisa ao mesmo tempo, use até 4 lives no total. As 16 são par
 Enquanto uma live abre, o consumo sobe por uns segundos.
 
 **Menos anúncios:** vem ligado e corta os anúncios e rastreadores das páginas da Twitch e da Kick. Os anúncios que a Twitch põe
-dentro do próprio vídeo continuam passando. Se uma live der problema, desligue o botão para testar.
+dentro do próprio vídeo continuam passando. Se uma live der problema, desligue em **⚙ Configurar** para testar.
 
-**Baú (só na Twitch) e resgate automáticos:** vêm desligados. Se você ligar, o deck clica no baú de pontos e resgata os bônus
-que você escolher para cada conta, quando falta menos de 1 hora para o anterior acabar. Tudo aparece no **Registro**.
-- **Resgatar na Kick:** usa também os pontos dos canais da Kick, onde os bônus são mais baratos.
-- **Usar outros canais:** usa os pontos que você já tem em parceiros que não estão tocando, mesmo fora do ar. O deck abre
+**Baú (só na Twitch) e resgate automáticos:** vêm desligados. Se você ligar em **⚙ Configurar**, o deck clica no baú de pontos e resgata os bônus
+que você escolher para cada conta, quando falta menos de 1 hora para o anterior acabar. Cada resgate que deu certo aparece no **Registro de resgates**.
+- **Usar também os pontos da Kick** (já vem marcado): usa também os pontos dos canais da Kick, onde os bônus são mais baratos.
+- **Usar pontos de canais que não estão abertos:** usa os pontos que você já tem em parceiros que não estão tocando, mesmo fora do ar. O deck abre
   o chat deles escondido, um por vez e sem vídeo, só quando um bônus está acabando. Isso não conta como assistir.
 
 **Atenção: isso é automação, e a Twitch e a Kick podem punir a sua conta, até com banimento.**

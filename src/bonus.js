@@ -62,7 +62,9 @@ const pollScript = (chest) => `(() => {
     height: Math.max(0, ...vids.map((v) => v.videoHeight)),
     logged: q('[data-a-target="login-button"], [data-testid="login"]') ? false : (q('[data-a-target="user-menu-toggle"]') ? true : null),
     gate: !!q('[data-a-target*="content-classification-gate"]'),
-    balance: (q('[data-test-selector="copo-balance-string"], [data-testid="channel-points-value"]') || {}).textContent || '',
+    balance: (q('[data-test-selector="copo-balance-string"]') || {}).textContent
+      || (q('[data-testid="channel-points-value"] [title]') || { title: '' }).title // o valor exato; o texto vem "1,2 mil"
+      || (q('[data-testid="channel-points-value"]') || {}).textContent || '',
     chest: false,
   };
   if (out.logged === null && q('[data-testid="channel-points-button"]')) out.logged = true; // na Kick, o botão só existe com login
@@ -120,14 +122,14 @@ const kickRedeemScript = (title, cost) => `(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const until = async (fn, ms) => { for (let t = 0; t < ms; t += 200) { const r = fn(); if (r) return r; await wait(200); } return null; };
   const norm = (s) => String(s || '').toLowerCase().replace(/\\s+/g, ' ').trim();
-  const price = ${parseBalance.toString()};
   const want = norm(${JSON.stringify(title)});
   const opener = () => document.querySelector('[data-testid="channel-points-button"]');
   const panel = () => document.querySelector('#rewards-panel');
   const titled = (e) => [...e.querySelectorAll('[title]')].some((x) => norm(x.getAttribute('title')) === want);
   const tiles = () => (panel() ? [...panel().querySelectorAll('button')].filter((b) => !b.closest('form') && b.querySelector('p[title]')) : []);
   const form = () => panel() && panel().querySelector('form');
-  const priced = (e) => [...e.querySelectorAll('div')].some((x) => !x.children.length && price(x.textContent) === ${Number(cost)});
+  // A Kick escreve cada número com o valor exato no title: <span title="1100">1.100</span>.
+  const priced = (e) => [...e.querySelectorAll('span[title]')].some((x) => x.getAttribute('title') === '${Number(cost)}');
   const balance = () => (document.querySelector('[data-testid="channel-points-value"]') || {}).textContent || '';
   const close = async () => { if (opener() && (tiles().length || form())) { opener().click(); await wait(700); } };
   if (!opener()) return { state: 'sem-pontos-na-pagina' };

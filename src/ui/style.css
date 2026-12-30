@@ -11,11 +11,11 @@
   --ok: #3ecf8e;
   --warn: #f5b83d;
   --bad: #e5484d;
-  --radius: 9px;
-  --top-h: 56px;
-  --head-h: 30px;
-  --bottom-h: 26px;
-  --gap: 6px;
+  --radius: 6px;
+  --top-h: 38px;
+  --head-h: 28px;
+  --bottom-h: 22px;
+  --gap: 4px;
 }
 
 * { box-sizing: border-box; }
@@ -57,45 +57,44 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 #top {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 10px;
+  gap: 4px;
+  padding: 0 8px;
   background: var(--bar);
   border-bottom: 1px solid var(--border);
   min-width: 0;
   overflow: hidden;
 }
 
-#chips { display: flex; gap: 6px; min-width: 0; }
+#chips { display: flex; gap: 2px; min-width: 0; }
 #chips button {
-  display: flex; align-items: center; gap: 9px; height: 40px; min-width: 0; max-width: 160px;
-  padding: 0 14px 0 11px; border-radius: var(--radius); background: var(--card); text-align: left;
+  display: flex; align-items: center; gap: 7px; height: 28px; min-width: 0; max-width: 170px;
+  padding: 0 9px; text-align: left;
 }
 #chips button:hover { background: var(--hover); }
-#chips .dot { width: 9px; height: 9px; }
-.who { min-width: 0; }
-.who b, .who small { display: block; overflow: hidden; text-overflow: ellipsis; }
-.who b { font-weight: 600; }
-.who small { margin-top: 1px; font-size: 11px; color: var(--muted); }
+.who { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.who b { font-weight: 500; }
+.who small { margin-left: 6px; font-size: 11px; color: var(--muted); }
 #chips button.active { background: var(--accent-dim); border-color: var(--accent); }
 #chips button.active small { color: #b9cdf2; }
 #chips button.off { color: var(--muted); }
 
-.seg { display: flex; gap: 2px; padding: 3px; border-radius: var(--radius); background: var(--card); }
-.seg button { padding: 7px 11px; border-radius: 7px; color: var(--muted); }
-.seg button.active { background: var(--accent-dim); color: var(--text); }
+.seg { display: flex; gap: 2px; padding: 0 6px; border-right: 1px solid var(--border); }
+.seg button { height: 28px; padding: 0 8px; color: var(--muted); }
+.seg button.active { background: var(--accent-dim); border-color: var(--accent); color: var(--text); }
 
-#zoomVal { min-width: 50px; padding: 7px 2px; color: var(--text); text-align: center; }
+#zoomVal { min-width: 44px; padding: 0 2px; color: var(--text); text-align: center; }
 
-.tool { height: 40px; padding: 0 12px; border-radius: var(--radius); background: var(--card); }
+.tool { height: 28px; padding: 0 9px; }
 .tool.on { background: var(--accent-dim); border-color: var(--accent); }
 .tool[hidden] { display: none; }
 #ultra.on { background: #3d3110; border-color: var(--warn); color: #ffe2a0; }
 
 @media (max-width: 1120px) {
-  #top { gap: 5px; padding: 0 6px; }
-  #chips { gap: 4px; }
-  #chips button { padding: 0 8px; gap: 6px; max-width: 92px; }
-  .seg button { padding: 7px 6px; }
+  #top { gap: 3px; padding: 0 6px; }
+  #chips button { padding: 0 7px; gap: 6px; max-width: 92px; }
+  .who small { display: none; }
+  .seg { padding: 0 3px; }
+  .seg button { padding: 0 6px; }
   .tool { padding: 0 7px; font-size: 12px; }
 }
 
@@ -103,9 +102,8 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   #top { gap: 3px; padding: 0 4px; }
   #chips { gap: 3px; }
   #chips button { padding: 0 6px; gap: 5px; font-size: 12px; flex: none; }
-  .who small { display: none; }
   #zoom { display: none; } /* sem espaço: fica no ⋯ */
-  .seg button { padding: 7px 4px; font-size: 12px; }
+  .seg button { padding: 0 4px; font-size: 12px; }
   .tool { padding: 0 5px; }
 }
 

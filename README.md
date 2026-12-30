@@ -60,13 +60,13 @@ Em resumo:
   caiu é recarregada.
 - **Barra de baixo:** RAM e CPU do deck e a RAM de cada conta.
 - **📺 Lives:** uma tela dentro do deck, no lugar do jogo, com até 4 lives por conta (2 da Twitch e 2 da Kick), tocando de verdade com o login daquela conta. Tem a
-  lista dos parceiros, a fila de prioridade (as 2 primeiras no ar de cada site ficam tocando), som, página inteira (720p, sem as colunas do lado) e pausar tudo. As colunas da fila e do bônus recolhem. Só a
+  lista dos parceiros, a lista de prioridade de cada site (as 2 primeiras no ar ficam tocando), som, página inteira (720p, sem as colunas do lado) e pausar tudo. As colunas do lado recolhem. A ordem dos canais, os bônus por conta e o consumo ficam na janela **⚙ Configurar**. Só a
   conta escolhida é desenhada. **Economia** (ligada de fábrica): 160p, só o vídeo, sem os quadros de rastreamento da página
   (uma live crua abre até 26 processos) as 2 lives de cada site da conta num processo só e o JavaScript delas em modo de pouca memória
   (só nas lives, não no jogo). **Menos anúncios** (ligado de fábrica): corta os anúncios e rastreadores de terceiros das
   páginas; o anúncio que a Twitch põe dentro do vídeo continua.
   **Baú e resgate automáticos** (desligados de fábrica, com aviso do risco de punição): o deck clica no baú (só Twitch) e
-  resgata os bônus do pokeAFK (Twitch e, se ligada, Kick) pelo título e pelo preço exatos. Com **Usar outros canais**, os
+  resgata os bônus do pokeAFK (Twitch e, se ligada, Kick) pelo título e pelo preço exatos. Se você deixar, os
   pontos parados em parceiros que não estão tocando também servem: o deck abre o chat do canal, sem vídeo, um por vez, só
   quando um bônus está acabando. Não há espectador falso: sem live tocando, não há ponto novo.
 - **Vínculo da Twitch e da Kick:** o pedido do painel de lives do jogo abre numa janela com o login daquela conta do deck

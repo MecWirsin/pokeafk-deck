@@ -6,7 +6,7 @@
 // que a página carrega. Com a economia ligada, o deck corta esses quadros, põe a menor qualidade, mostra só o vídeo e
 // devolve memória de tempos em tempos. O vídeo, os anúncios em vídeo e a contagem da Twitch ficam como são.
 const path = require('path');
-const { BaseWindow, View, WebContentsView, Notification, dialog, ipcMain, screen, shell } = require('electron');
+const { BaseWindow, BrowserWindow, View, WebContentsView, Notification, dialog, ipcMain, screen, shell } = require('electron');
 const lives = require('./lives');
 const bonus = require('./bonus');
 const visits = require('./visits');
@@ -86,6 +86,7 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
   let showing = false;
   let area = null;    // onde ela fica na janela: o espaço das contas, vindo da interface do deck
   let ui = null;
+  let setup = null;   // a janela "Configurar lives"
   let warmer = null;
   let data = null;      // parceiros e contas, do main.js
   let selected = 0;
@@ -104,18 +105,20 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
 
   function send() {
     changed();
-    if (!ui || ui.webContents.isDestroyed()) return;
-    ui.webContents.send('lives:data', {
+    const to = [ui, setup].filter((x) => x && !(x.isDestroyed && x.isDestroyed()) && !x.webContents.isDestroyed());
+    if (!to.length) return;
+    const now = {
       ...(data || { loading: true }),
       selected, paused,
       names: cfg.names,
       off: cfg.off,
-      eco: L.eco, noAds: L.noAds, queue: L.queue, auto: L.auto, chest: L.chest, redeem: L.redeem, kick: L.kick, elsewhere: L.elsewhere,
+      cost: bonus.COST, open: L.open, eco: L.eco, noAds: L.noAds, queue: L.queue, auto: L.auto, chest: L.chest, redeem: L.redeem, kick: L.kick, elsewhere: L.elsewhere,
       checks: L.points.map((o, i) => checked(i, o)), rules: L.rules, until: L.until, log: L.log,
       slots: slots.map((pair) => pair.map((s) => s && {
         platform: s.platform, login: s.login, page: s.page, sound: s.sound, live: s.live, status: s.status, points: s.points,
       })),
-    });
+    };
+    for (const x of to) x.webContents.send('lives:data', now);
   }
 
   /** Para a tela: quantos canais já têm o saldo conhecido nesta conta, o maior deles e o que está sendo visto agora. */
@@ -133,9 +136,11 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
     return SITES.filter((p) => acc.links[p] && (p !== 'kick' || L.kick));
   }
 
-  function log(i, text) {
-    L.log.unshift({ at: Date.now(), who: i === null ? '' : cfg.names[i], text });
-    L.log.length = Math.min(L.log.length, 100);
+  /** O registro da tela só tem os resgates que deram certo; o resto vai para o diag, que não aparece. */
+  function log(i, text, ok) {
+    const list = ok ? L.log : L.diag;
+    list.unshift({ at: Date.now(), who: cfg.names[i], text });
+    list.length = Math.min(list.length, ok ? 100 : 40);
     save();
   }
 
@@ -374,12 +379,12 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
     send();
   }
 
-  /** A fila: nas contas com ela ligada, ficam tocando as 2 lives mais altas de cada site que estão no ar. */
+  /** A fila: nas contas com ela ligada, ficam tocando as lives mais altas de cada site que estão no ar (até 2 por site). */
   function applyQueue() {
     const partners = data && data.partners;
     if (!partners || !panel) return;
     const on = new Map(partners.filter((p) => p.live).map((p) => [keyOf(p), p]));
-    const top = SITES.flatMap((site) => L.queue.filter((k) => on.has(k) && k.startsWith(`${site}:`)).slice(0, PER_SITE));
+    const top = SITES.flatMap((site) => L.queue.filter((k) => on.has(k) && k.startsWith(`${site}:`)).slice(0, L.open[site]));
     for (let i = 0; i < N; i++) {
       if (off(i)) { for (let k = 0; k < PER_ACCOUNT; k++) clear(i, k); continue; }
       if (!L.auto[i]) continue;
@@ -404,7 +409,6 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
         s.live = live;
         if (!live) {
           s.status = 'saiu do ar';
-          log(i, `${s.login} saiu do ar`);
           if (!L.auto[i] && Notification.isSupported()) {
             const n = new Notification({ title: `${s.login} saiu do ar`, body: `A live que a ${cfg.names[i]} estava assistindo acabou. Escolha outra em 📺 Lives.` });
             n.on('click', show);
@@ -424,7 +428,6 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
   async function watch(i, s) {
     const r = await run(s, bonus.pollScript(L.chest && s.platform === 'twitch' && s.live), 8000);
     if (!r || !alive(s)) return;
-    if (r.chest) log(i, `baú coletado em ${s.login}`);
     s.points = bonus.parseBalance(r.balance);
     if (s.points !== null) note(i, keyOf(s), { n: s.points });
     s.logged = r.logged;
@@ -473,7 +476,7 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
     } else {
       skips[i].set(key, now + 15 * 60000); // só este canal espera: outro pode ter a recompensa
     }
-    log(i, `+10% ${bonus.NAMES[job.kind]} por ${job.hours}h em ${where}: ${bonus.REDEEM_TEXT[state] || state}`);
+    log(i, `+10% ${bonus.NAMES[job.kind]} por ${job.hours}h em ${where}: ${bonus.REDEEM_TEXT[state] || state}`, state === 'ok');
   }
 
   /** Resgata numa live aberta no deck, se alguma paga o que a conta precisa. */
@@ -522,7 +525,7 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
         if (!r) return;
         if (r.points !== undefined) note(i, to.key, { n: r.points });
         else skips[i].set(to.key, Date.now() + visits.FAIL_AGAIN);
-        if (r.job) settle(i, to.key, `${to.login} (${SITE_NAME[to.platform]}, sem abrir a live)`, r.job, r.state);
+        if (r.job) settle(i, to.key, `${to.login} (${SITE_NAME[to.platform]})`, r.job, r.state);
         save();
       } finally {
         visiting[i] = '';
@@ -549,7 +552,7 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
   /** Baú e resgate automáticos: na primeira vez, a pessoa confirma que entendeu o risco. */
   async function accept() {
     if (L.accepted) return true;
-    const { response } = await dialog.showMessageBox(win, {
+    const { response } = await dialog.showMessageBox(setup || win, {
       type: 'warning', title: 'Baú e resgate automáticos', buttons: ['Entendi, ligar', 'Cancelar'], defaultId: 1, cancelId: 1,
       message: 'O deck vai clicar no baú e nas recompensas por você.',
       detail: 'Isso é automação, e a Twitch e a Kick podem punir a conta por isso, até com banimento. A live toca de verdade, mas o '
@@ -562,6 +565,64 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
   }
 
   // -------------------------------------------------------------- a tela
+
+  /** A janela "Configurar lives", por cima do deck e no mesmo monitor. */
+  function openSetup() {
+    if (setup && !setup.isDestroyed()) { setup.focus(); return; }
+    const b = win.getBounds();
+    const a = screen.getDisplayMatching(b).workArea;
+    const width = Math.min(860, a.width - 20);
+    const height = Math.min(720, a.height - 50);
+    const inside = (v, from, size, room) => Math.round(Math.max(from, Math.min(v, from + room - size)));
+    setup = new BrowserWindow({
+      parent: win, title: 'Configurar lives', width, height, minWidth: 640, minHeight: 420,
+      x: inside(b.x + (b.width - width) / 2, a.x, width, a.width), y: inside(b.y + (b.height - height) / 2, a.y, height, a.height),
+      autoHideMenuBar: true, minimizable: false, fullscreenable: false, backgroundColor: '#0f1115', icon: path.join(__dirname, 'ui', 'icon.png'),
+      webPreferences: { preload: path.join(__dirname, 'preload-lives.js'), contextIsolation: true, sandbox: true, nodeIntegration: false },
+    });
+    setup.setMenuBarVisibility(false);
+    setup.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    setup.webContents.on('will-navigate', (e) => e.preventDefault());
+    setup.on('closed', () => { setup = null; });
+    setup.loadFile(path.join(__dirname, 'lives', 'config.html'));
+  }
+
+  function closeSetup() { if (setup && !setup.isDestroyed()) setup.close(); }
+
+  const reloadAll = () => { for (const x of all()) if (x.s.view) { drop(x.s); x.s.status = 'na fila para abrir'; enqueue(x.i, x.k); } };
+
+  /** O que veio da janela de configuração, conferido item por item. */
+  async function saveSetup(c) {
+    if (!c || typeof c !== 'object') return;
+    const list = (x) => (Array.isArray(x) ? x : []);
+    L.queue = [...new Set(list(c.queue).filter((k) => typeof k === 'string' && lives.streamUrl(...k.split(':'))))].slice(0, 100);
+    for (const site of SITES) if ([0, 1, 2].includes(c.open && c.open[site])) L.open[site] = c.open[site];
+    for (let i = 0; i < N; i++) {
+      L.auto[i] = list(c.auto)[i] === true;
+      for (const kind of bonus.KINDS) {
+        const h = (list(c.rules)[i] || {})[kind];
+        const hours = bonus.HOURS.includes(h) ? h : 0;
+        if (hours === L.rules[i][kind]) continue;
+        L.rules[i][kind] = hours;
+        blocked.delete(`${i}:${kind}`);
+        doubtful.delete(`${i}:${kind}`);
+      }
+    }
+    const reload = L.eco !== (c.eco === true) || L.noAds !== (c.noAds === true);
+    L.eco = c.eco === true;
+    L.noAds = c.noAds === true;
+    L.kick = c.kick === true;
+    L.elsewhere = c.elsewhere === true;
+    if (!L.elsewhere) visitor.close();
+    const agreed = (c.chest === true || c.redeem === true) && await accept();
+    L.chest = agreed && c.chest === true;
+    L.redeem = agreed && c.redeem === true;
+    save();
+    closeSetup();
+    if (reload) reloadAll();
+    applyQueue();
+    send();
+  }
 
   /** Mostra a tela de Lives no lugar do jogo, dentro da janela do deck. */
   function show() {
@@ -598,6 +659,7 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
   function hide() {
     if (!showing) return;
     showing = false;
+    closeSetup();
     layout();
     toggled();
   }
@@ -610,6 +672,7 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
   function destroy() {
     timers.forEach(clearInterval);
     visitor.close();
+    closeSetup();
     clearTimeout(loadTimer);
     loadQueue.length = 0;
     // Fechar a janela não fecha as páginas de dentro dela: sem isto, as lives seguiriam na memória.
@@ -638,8 +701,6 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
     const i = Number.isInteger(m.i) && m.i >= 0 && m.i < N ? m.i : selected;
     const k = Number.isInteger(m.k) && m.k >= 0 && m.k < PER_ACCOUNT ? m.k : 0;
     const s = slots[i][k];
-    const key = typeof m.key === 'string' ? m.key.toLowerCase() : '';
-    const at = L.queue.indexOf(key);
     switch (m.type) {
       case 'layout': rects = Array.from({ length: PER_ACCOUNT + 1 }, (_, n) => rect(Array.isArray(m.rects) ? m.rects[n] : null)); layout(); return;
       case 'select': selected = i; layout(); break;
@@ -660,42 +721,17 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
         for (const x of all()) clear(x.i, x.k);
         layout();
         break;
-      case 'eco':
-      case 'noAds':
-        L[m.type] = !L[m.type];
-        for (const x of all()) if (x.s.view) { drop(x.s); x.s.status = 'na fila para abrir'; enqueue(x.i, x.k); }
-        break;
-      case 'queue-add': {
-        const [platform, login] = key.split(':');
-        if (at < 0 && lives.streamUrl(platform, login)) L.queue.push(key);
-        applyQueue();
-        break;
-      }
-      case 'queue-remove': if (at >= 0) L.queue.splice(at, 1); applyQueue(); break;
-      case 'queue-move': {
-        const to = at + (m.up ? -1 : 1);
-        if (at < 0 || to < 0 || to >= L.queue.length) return;
-        [L.queue[at], L.queue[to]] = [L.queue[to], L.queue[at]];
-        applyQueue();
-        break;
-      }
+      case 'config': openSetup(); return;
+      case 'config-close': closeSetup(); return;
+      case 'config-save': await saveSetup(m.c); return;
       case 'auto': L.auto[i] = !L.auto[i]; applyQueue(); break;
-      case 'chest': if (L.chest || await accept()) L.chest = !L.chest; break;
-      case 'redeem': if (L.redeem || await accept()) L.redeem = !L.redeem; break;
-      case 'kick': case 'elsewhere': L[m.type] = !L[m.type]; if (!L.elsewhere) visitor.close(); break;
-      case 'rule':
-        if (!bonus.KINDS.includes(m.kind)) return;
-        L.rules[i][m.kind] = bonus.HOURS.includes(m.hours) ? m.hours : 0;
-        blocked.delete(`${i}:${m.kind}`);
-        doubtful.delete(`${i}:${m.kind}`);
-        break;
       default: return;
     }
     save();
     send();
   }
 
-  const fromUi = (e) => ui && !ui.webContents.isDestroyed() && e.sender === ui.webContents;
+  const fromUi = (e) => [ui, setup].some((x) => x && x.webContents && !x.webContents.isDestroyed() && e.sender === x.webContents);
   ipcMain.on('lives:action', (e, m) => { if (fromUi(e) && m && typeof m === 'object') action(m); });
   /** A qualidade em que o player da live começa: a menor na economia, uma boa na página inteira, livre sem economia. */
   ipcMain.on('slot:quality', (e) => {

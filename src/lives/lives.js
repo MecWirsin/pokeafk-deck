@@ -2,11 +2,6 @@
 const $ = (s) => document.querySelector(s);
 const SITE = { twitch: 'Twitch', kick: 'Kick' };
 const KINDS = { xp: 'XP', loot: 'Drop', capture: 'Captura' };
-const COST = {
-  twitch: { xp: { 1: 300, 3: 800, 5: 1300, 10: 2500 }, loot: { 1: 200, 3: 550, 5: 900, 10: 1700 }, capture: { 1: 450, 3: 1250, 5: 2000, 10: 3800 } },
-  kick: { xp: { 1: 170, 3: 450, 5: 700, 10: 1400 }, loot: { 1: 110, 3: 300, 5: 500, 10: 950 }, capture: { 1: 250, 3: 700, 5: 1100, 10: 2100 } },
-};
-let tab = 'twitch';
 let d = null;
 
 const el = (tag, cls, text) => {
@@ -29,58 +24,31 @@ function renderTop() {
   $('#accounts').replaceChildren(...d.names.map((name, i) => {
     const on = d.slots[i].filter(Boolean);
     const b = btn('', d.off[i] ? 'Conta desligada no deck' : 'Mostrar as lives desta conta', () => act('select', { i }), i === d.selected ? 'on' : '');
-    b.append(el('b', '', name), el('small', '', d.off[i] ? 'desligada' : on.length ? Object.entries(SITE).map(([p, n]) => [on.filter((s) => s.platform === p).length, n]).filter(([c]) => c).map(([c, n]) => `${c} ${n}`).join(' + ') : 'sem live'));
+    b.append(el('b', '', name), el('small', '', d.off[i] ? 'desligada' : on.length ? Object.entries(SITE).map(([p, n]) => [on.filter((s) => s.platform === p).length, n]).filter(([c]) => c).map(([c, n]) => `${c} ${n}`).join(' · ') : 'sem live'));
     return b;
   }));
-  $('#eco').classList.toggle('on', d.eco);
-  $('#noAds').classList.toggle('on', d.noAds);
   $('#pause').textContent = d.paused ? 'Continuar' : 'Pausar tudo';
   $('#pause').classList.toggle('on', d.paused);
-  $('#chest').classList.toggle('on', d.chest);
-  $('#redeem').classList.toggle('on', d.redeem);
-  for (const id of ['kick', 'elsewhere']) { $(`#${id}`).classList.toggle('on', d[id]); $(`#${id}`).disabled = !d.redeem; }
-  $('#auto').textContent = d.auto[d.selected] ? 'Ligada nesta conta' : 'Desligada nesta conta';
   $('#auto').classList.toggle('on', d.auto[d.selected]);
 }
 
-function renderQueue() {
-  const by = new Map((d.partners || []).map((p) => [keyOf(p), p]));
-  $('#queue').replaceChildren(...(d.queue.length ? d.queue.map((key, n) => {
-    const p = by.get(key);
-    const [platform, login] = key.split(':');
-    const row = el('div', `row ${p && p.live ? 'live' : 'offline'}`);
-    row.append(el('span', 'dot'), el('span', 'name', p ? p.login : login));
-    if (platform === 'kick') row.append(el('small', '', 'Kick'));
-    const up = btn('▲', 'Subir na fila', () => act('queue-move', { key, up: true }), 'icon');
-    const down = btn('▼', 'Descer na fila', () => act('queue-move', { key, up: false }), 'icon');
-    up.disabled = n === 0;
-    down.disabled = n === d.queue.length - 1;
-    row.append(up, down, btn('✕', 'Tirar da fila', () => act('queue-remove', { key }), 'icon'));
-    return row;
-  }) : [el('p', 'empty', 'Vazia. Use o + ao lado de um parceiro.')]));
-}
-
+/** Quem está ao vivo, com a Twitch e a Kick separadas. Os da lista de prioridade vêm antes, na ordem dela. */
 function renderPartners() {
-  const mine = (d.partners || []).filter((p) => p.platform === tab);
-  for (const b of document.querySelectorAll('#tabs button')) {
-    const n = (d.partners || []).filter((p) => p.platform === b.dataset.tab && p.live).length;
-    b.classList.toggle('on', b.dataset.tab === tab);
-    b.textContent = `${SITE[b.dataset.tab]} ${d.partners ? n : ''}`;
+  const open = new Set(d.slots[d.selected].filter(Boolean).map(keyOf));
+  const rank = (p) => { const n = d.queue.indexOf(keyOf(p)); return n < 0 ? Infinity : n; };
+  for (const site of Object.keys(SITE)) {
+    const live = (d.partners || []).filter((p) => p.platform === site && p.live).sort((a, b) => (rank(a) === rank(b) ? 0 : rank(a) - rank(b)));
+    $(`.${site} small`).textContent = d.partners ? `${live.length} ao vivo` : '';
+    $(`.${site} .partners`).replaceChildren(...(live.length ? live.map((p) => {
+      const mine = open.has(keyOf(p));
+      const row = el('div', `row${mine ? ' open' : ''}`);
+      row.append(el('span', 'name', p.login), el('small', '', mine ? 'aberta' : num(p.viewers)));
+      const b = btn('▶', `Abrir na ${d.names[d.selected]}`, () => act('open', { i: d.selected, platform: p.platform, login: p.login }), 'icon');
+      b.disabled = d.off[d.selected] || mine;
+      row.append(b, btn('↗', 'Abrir no navegador', () => act('browser', { platform: p.platform, login: p.login }), 'icon'));
+      return row;
+    }) : [el('p', 'empty', d.partners ? 'Ninguém ao vivo agora.' : d.message || 'Carregando…')]));
   }
-  const rows = mine.map((p) => {
-    const row = el('div', `row ${p.live ? 'live' : 'offline'}`);
-    row.append(el('span', 'dot'), el('span', 'name', p.login));
-    if (p.live) row.append(el('small', '', num(p.viewers)));
-    const key = keyOf(p);
-    if (!d.queue.includes(key)) row.append(btn('+', 'Pôr na fila', () => act('queue-add', { key }), 'icon'));
-    if (p.live) {
-      const open = btn('▶', `Abrir na ${d.names[d.selected]}`, () => act('open', { i: d.selected, platform: p.platform, login: p.login }), 'icon');
-      open.disabled = d.off[d.selected];
-      row.append(open, btn('↗', 'Abrir no navegador', () => act('browser', { platform: p.platform, login: p.login }), 'icon'));
-    }
-    return row;
-  });
-  $('#partners').replaceChildren(...(rows.length ? rows : [el('p', 'empty', d.partners ? `Nenhum parceiro na ${SITE[tab]}.` : d.message || 'Carregando…')]));
 }
 
 function renderSlots() {
@@ -94,7 +62,7 @@ function renderSlots() {
     const view = box.querySelector('.view');
     if (!s) {
       bar.replaceChildren(el('span', 'name', `${k < 2 ? 'Twitch' : 'Kick'} ${(k % 2) + 1}`));
-      view.textContent = d.off[d.selected] ? 'Ligue esta conta no deck para abrir lives nela.' : `Escolha um parceiro da ${k < 2 ? 'Twitch' : 'Kick'} e clique em ▶, ou ligue a fila.`;
+      view.textContent = d.off[d.selected] ? 'Ligue esta conta no deck para abrir lives nela.' : `Escolha um parceiro da ${k < 2 ? 'Twitch' : 'Kick'} e clique em ▶, ou ligue “Abrir sozinho”.`;
       return;
     }
     const i = d.selected;
@@ -105,7 +73,7 @@ function renderSlots() {
       btn(s.sound ? 'Som ligado' : 'Mudo', 'Ligar ou desligar o som', () => act('sound', { i, k }), s.sound ? 'on' : ''),
       btn(s.page ? 'Só o vídeo' : 'Página', 'A página inteira, com login, chat e recompensas', () => act('page', { i, k }), s.page ? 'on' : ''),
       btn('⟳', 'Recarregar a live', () => act('reload', { i, k }), 'icon'),
-      btn('✕', 'Fechar a live (desliga a fila nesta conta)', () => act('close', { i, k }), 'icon'),
+      btn('✕', 'Fechar a live (e deixar de abrir sozinho nesta conta)', () => act('close', { i, k }), 'icon'),
     );
     view.textContent = d.paused ? 'Pausada' : s.status;
   });
@@ -118,45 +86,31 @@ function left(ms) {
 
 function linkText(links) {
   const on = Object.keys(SITE).filter((p) => links[p] && (p === 'twitch' || d.kick)).map((p) => `${SITE[p]} (${links[p]})`);
-  return on.length ? `Resgata com ${on.join(' e ')}. Renova quando falta menos de 1 hora.`
+  return on.length ? `Resgata com ${on.join(' e ')}.`
     : `Sem ${d.kick ? 'Twitch nem Kick' : 'Twitch'} vinculada: vincule no painel de lives do jogo. Sem isso, o deck não resgata.`;
 }
 
-/** Como está a verificação dos canais que não estão abertos. */
-function checkText(c) {
-  if (!d.redeem || !d.elsewhere || !c || !c.total) return '';
-  const best = c.best ? ` Maior saldo: ${num(c.best.n)} em ${c.best.key.split(':')[1]} (${SITE[c.best.key.split(':')[0]]}).` : '';
-  return ` Outros canais: ${c.seen} de ${c.total} verificados${c.now ? `, vendo ${c.now} agora` : ''}.${best}`;
-}
 
-let rulesKey = '';
 function renderRules() {
   const i = d.selected;
-  $('#rulesTitle').textContent = `Resgates da ${d.names[i]}`;
-  const key = JSON.stringify([i, d.kick, d.rules[i], Object.values(d.until[i]).map(left)]);
-  if (key !== rulesKey) { // não refaz com o menu aberto
-    rulesKey = key;
-    $('#rules').replaceChildren(...Object.entries(KINDS).map(([kind, name]) => {
-      const row = el('label', 'rule');
-      const sel = el('select');
-      sel.append(new Option('não resgatar', 0), ...[1, 3, 5, 10].map((h) => new Option(`${h}h · ${num(COST.twitch[kind][h])}${d.kick ? ` (Kick ${num(COST.kick[kind][h])})` : ''} pts`, h)));
-      sel.value = d.rules[i][kind];
-      sel.addEventListener('change', () => act('rule', { i, kind, hours: Number(sel.value) }));
-      row.append(el('b', '', `+10% ${name}`), sel, el('small', '', left(d.until[i][kind])));
-      return row;
-    }));
-  }
+  $('#rulesTitle').textContent = `Bônus da ${d.names[i]}`;
+  $('#rules').replaceChildren(...Object.entries(KINDS).map(([kind, name]) => {
+    const hours = d.rules[i][kind];
+    const row = el('div', `rule${hours && d.redeem ? '' : ' off'}`);
+    row.append(el('b', '', `+10% ${name}`), el('small', '', !hours || !d.redeem ? 'não resgata' : left(d.until[i][kind]) || `esperando pontos (${hours}h)`));
+    return row;
+  }));
   const a = d.accounts && d.accounts[i];
-  $('#linked').textContent = !a ? '' : a.state !== 'ok' ? 'Entre no jogo nesta conta para receber o bônus.'
-    : linkText(a.links) + checkText(d.checks[i]);
+  $('#linked').textContent = !d.redeem ? 'Para resgatar sozinho, ligue em Configurar.'
+    : !a ? '' : a.state !== 'ok' ? 'Entre no jogo nesta conta para receber o bônus.' : linkText(a.links);
 }
 
 function renderLog() {
   $('#log').replaceChildren(...(d.log.length ? d.log.map((x) => {
     const row = el('div', 'entry');
-    row.append(el('small', '', `${new Date(x.at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${x.who ? ` · ${x.who}` : ''}`), el('span', '', x.text));
+    row.append(el('small', '', `${new Date(x.at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${x.who ? ` · ${x.who}` : ''}`), el('span', '', x.text.replace(/: resgatado$/, '')));
     return row;
-  }) : [el('p', 'empty', 'Baús e resgates aparecem aqui.')]));
+  }) : [el('p', 'empty', 'Os bônus resgatados aparecem aqui.')]));
 }
 
 let lastRects = '';
@@ -177,7 +131,6 @@ function sendRects() {
 function render() {
   if (!d || !d.names) return;
   renderTop();
-  renderQueue();
   renderPartners();
   renderSlots();
   renderRules();
@@ -185,8 +138,7 @@ function render() {
   sendRects();
 }
 
-document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab; render(); }));
-for (const id of ['eco', 'noAds', 'pause', 'chest', 'redeem', 'kick', 'elsewhere']) $(`#${id}`).addEventListener('click', () => act(id));
+for (const id of ['pause', 'config']) $(`#${id}`).addEventListener('click', () => act(id));
 $('#game').addEventListener('click', () => act('game'));
 $('#closeAll').addEventListener('click', () => act('close-all'));
 $('#auto').addEventListener('click', () => act('auto', { i: d.selected }));
