@@ -113,13 +113,36 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
       names: cfg.names,
       off: cfg.off,
       cost: bonus.COST, open: L.open, eco: L.eco, noAds: L.noAds, queue: L.queue, auto: L.auto, chest: L.chest, redeem: L.redeem, kick: L.kick, elsewhere: L.elsewhere,
-      checks: L.points.map((o, i) => checked(i, o)), rules: L.rules, until: L.until, log: L.log,
+      checks: L.points.map((o, i) => checked(i, o)), rules: L.rules, until: L.until, active: slots.map((_, i) => activeInGame(i)), log: L.log,
       slots: slots.map((pair) => pair.map((s) => s && {
         platform: s.platform, login: s.login, page: s.page, sound: s.sound, live: s.live, status: s.status, points: s.points,
       })),
     };
     for (const x of to) x.webContents.send('lives:data', now);
   }
+
+  const inGame = Array.from({ length: N }, () => ({ text: null, kinds: [], end: 0 }));
+
+  /**
+   * Acerta os tempos com o que o jogo mostra: vale também o bônus resgatado fora do deck. Só aumenta: logo depois de um
+   * resgate o jogo ainda pode mostrar o tempo antigo, e diminuir faria o deck resgatar de novo. Texto igual ao da
+   * última vez pode ser velho (no ULTRA o jogo para de desenhar), então não conta.
+   */
+  function syncBonus() {
+    let changed = false;
+    ((data && data.accounts) || []).forEach((a, i) => {
+      if (!a || a.state !== 'ok' || !inGame[i] || a.bonus === inGame[i].text) return;
+      const seen = lives.readBonus(a.bonus);
+      inGame[i] = { text: a.bonus, kinds: seen ? seen.kinds : [], end: seen ? seen.end : 0 };
+      if (!seen || seen.end - L.until[i][seen.kinds[0]] < 3 * 60000) return;
+      L.until[i][seen.kinds[0]] = seen.end;
+      changed = true;
+    });
+    if (changed) save();
+  }
+
+  /** Para a tela: os bônus que o jogo mostra ativos sem o deck saber até quando. */
+  const activeInGame = (i) => (inGame[i].end > Date.now() ? inGame[i].kinds : []);
 
   /** Para a tela: quantos canais já têm o saldo conhecido nesta conta, o maior deles e o que está sendo visto agora. */
   function checked(i, o) {
@@ -401,6 +424,7 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
 
   function onData(d) {
     data = d;
+    syncBonus();
     if (d.partners && !d.loading) {
       const on = new Set(d.partners.filter((p) => p.live).map(keyOf));
       for (const { s, i } of all()) {

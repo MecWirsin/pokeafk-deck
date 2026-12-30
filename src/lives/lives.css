@@ -61,8 +61,11 @@ h2 { font-size: 13px; margin: 0 0 6px; }
 .bar button { padding: 1px 6px; font-size: 12px; }
 .view { flex: 1; display: grid; place-items: center; padding: 20px; text-align: center; color: var(--muted); background: #0b0b10; }
 
-.rule { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--border); }
+.rule { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; padding: 5px 0; border-bottom: 1px solid var(--border); }
 .rule.off b { color: var(--muted); font-weight: 400; }
+.rule.active b::before { content: '●'; margin-right: 5px; font-size: 10px; color: #3ecf8e; }
+.rule.active .time { color: var(--text); }
+.rule .next { width: 100%; padding-left: 14px; }
 #linked { margin-top: 8px; }
 .entry { padding: 5px 0; border-bottom: 1px solid var(--border); }
 .entry small { display: block; }

@@ -96,8 +96,12 @@ function renderRules() {
   $('#rulesTitle').textContent = `Bônus da ${d.names[i]}`;
   $('#rules').replaceChildren(...Object.entries(KINDS).map(([kind, name]) => {
     const hours = d.rules[i][kind];
-    const row = el('div', `rule${hours && d.redeem ? '' : ' off'}`);
-    row.append(el('b', '', `+10% ${name}`), el('small', '', !hours || !d.redeem ? 'não resgata' : left(d.until[i][kind]) || `esperando pontos (${hours}h)`));
+    // O bônus ativo aparece sempre, mesmo com o resgate dele desligado.
+    const time = left(d.until[i][kind]) || (d.active[i].includes(kind) ? 'ativo' : '');
+    const renews = hours && d.redeem;
+    const row = el('div', `rule${time ? ' active' : renews ? '' : ' off'}`);
+    row.append(el('b', '', `+10% ${name}`), el('small', 'time', time || (renews ? 'esperando pontos' : 'não resgata')));
+    if (time) row.append(el('small', 'next', renews ? `renova sozinho por ${hours}h` : 'não renova sozinho'));
     return row;
   }));
   const a = d.accounts && d.accounts[i];

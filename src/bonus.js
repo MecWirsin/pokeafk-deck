@@ -59,7 +59,9 @@ const pollScript = (chest) => `(() => {
     path: location.pathname,
     time: vids.reduce((s, v) => s + (v.currentTime || 0), 0),
     playing: vids.some((v) => !v.paused && v.readyState > 1),
-    height: Math.max(0, ...vids.map((v) => v.videoHeight)),
+    // Só o vídeo que toca e ocupa mais espaço: a Kick guarda outros, escondidos, em qualidade maior.
+    height: (vids.filter((v) => !v.paused && v.readyState > 1).map((v) => ({ h: v.videoHeight, a: v.clientWidth * v.clientHeight }))
+      .sort((a, b) => b.a - a.a)[0] || { h: 0 }).h,
     logged: q('[data-a-target="login-button"], [data-testid="login"]') ? false : (q('[data-a-target="user-menu-toggle"]') ? true : null),
     gate: !!q('[data-a-target*="content-classification-gate"]'),
     balance: (q('[data-test-selector="copo-balance-string"]') || {}).textContent

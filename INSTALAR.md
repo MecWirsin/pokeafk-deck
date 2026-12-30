@@ -154,6 +154,9 @@ da Twitch e 2 da Kick tocando** ao mesmo tempo:
 como você deixou. Em **Página**, as colunas somem sozinhas, a imagem fica melhor (720p, quando o canal tem) e o chat aparece ao lado.
 A live recarrega ao entrar e ao sair da página inteira. Volte em **Só o vídeo** quando terminar, para gastar menos.
 
+**Bônus ativos:** a coluna da direita mostra, na conta escolhida, os bônus que estão valendo e quanto tempo falta, mesmo os que você não
+mandou renovar.
+
 **⚙ Configurar:** abre uma janela com tudo das lives num lugar só. Nada muda até você clicar em **Salvar**.
 - **Ordem de prioridade:** uma lista para a Twitch e outra para a Kick. Arraste os canais para mudar a ordem, ou use **⤒** para pôr
   em primeiro. Embaixo de cada lista, escolha quantas lives abrir por conta (0, 1 ou 2).

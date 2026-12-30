@@ -825,6 +825,7 @@ async function refreshLives() {
         state: ok ? 'ok' : (['off', 'login', 'fora', 'erro', 'wait'].includes(r.state) ? r.state : 'erro'),
         trainer: ok ? lives.trainerName(r.trainer) : '',
         links: ok ? lives.cleanLinks(r.data.links) : {},
+        bonus: ok ? String(r.bonus || '').slice(0, 300) : '',
       };
     });
     livesData = {
