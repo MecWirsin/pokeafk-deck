@@ -6,7 +6,8 @@
 // que a página carrega. Com a economia ligada, o deck corta esses quadros, põe a menor qualidade, mostra só o vídeo e
 // devolve memória de tempos em tempos. O vídeo, os anúncios em vídeo e a contagem da Twitch ficam como são.
 const path = require('path');
-const { BaseWindow, BrowserWindow, View, WebContentsView, Notification, dialog, ipcMain, screen, shell } = require('electron');
+const { showBox } = require('./box');
+const { BaseWindow, BrowserWindow, View, WebContentsView, Notification, ipcMain, screen, shell } = require('electron');
 const lives = require('./lives');
 const bonus = require('./bonus');
 const visits = require('./visits');
@@ -576,7 +577,7 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
   /** Baú e resgate automáticos: na primeira vez, a pessoa confirma que entendeu o risco. */
   async function accept() {
     if (L.accepted) return true;
-    const { response } = await dialog.showMessageBox(setup || win, {
+    const { response } = await showBox(setup || win, {
       type: 'warning', title: 'Baú e resgate automáticos', buttons: ['Entendi, ligar', 'Cancelar'], defaultId: 1, cancelId: 1,
       message: 'O deck vai clicar no baú e nas recompensas por você.',
       detail: 'Isso é automação, e a Twitch e a Kick podem punir a conta por isso, até com banimento. A live toca de verdade, mas o '

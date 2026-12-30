@@ -11,6 +11,7 @@ const path = require('path');
 const config = require('./config');
 const echo = require('./echo');
 const link = require('./link');
+const { showBox } = require('./box');
 const lives = require('./lives');
 const { createLiveCenter } = require('./livecenter');
 const permissions = require('./permissions');
@@ -119,8 +120,8 @@ function openLink(i, url) {
     onDone: (r, site) => {
       if (!r || !win) return;
       if (r.linked) refreshLives();
-      dialog.showMessageBox(win, r.linked
-        ? { type: 'info', title: 'Vínculo', buttons: ['OK'], message: `${site} vinculada na ${cfg.names[i]}.`, detail: 'O painel de lives do jogo se atualiza sozinho em até 2 minutos.' }
+      showBox(win, r.linked
+        ? { type: 'info', icon: '🔗', title: 'Vínculo', buttons: ['OK'], message: `${site} vinculada na ${cfg.names[i]}.`, detail: 'O painel de lives do jogo se atualiza sozinho em até 2 minutos.' }
         : { type: 'warning', title: 'Vínculo', buttons: ['OK'], message: `Não deu para vincular a ${site} na ${cfg.names[i]}.`, detail: LINK_ERRORS[r.err] || LINK_ERRORS.state });
     },
   });
@@ -137,7 +138,7 @@ async function openVote(i, url) {
     flash(i, 'voto aberto na janela desta conta');
   } catch {
     // Sem abrir no navegador normal: lá está o login de outra conta, e o voto sairia por ela.
-    dialog.showMessageBox(win, {
+    showBox(win, {
       type: 'warning', title: 'Voto no TopIdle', buttons: ['OK'],
       message: `Não consegui abrir a janela de voto da ${cfg.names[i]}.`,
       detail: 'Para votar com cada conta separada, o deck precisa do Brave, do Google Chrome ou do Microsoft Edge instalado.',
@@ -349,8 +350,9 @@ async function googleBlocked(i) {
   if (googleNoticeOpen || !win) return;
   googleNoticeOpen = true;
   try {
-    await dialog.showMessageBox(win, {
+    await showBox(win, {
       type: 'info',
+      icon: '🔒',
       title: 'Login com Google desligado',
       message: 'O deck não abre o login com Google.',
       detail: 'O Google não aceita login de conta Google dentro de apps como o deck, e várias contas Google '
@@ -502,7 +504,7 @@ async function cleanReload(i) {
 }
 
 async function clearAccountData(i) {
-  const { response } = await dialog.showMessageBox(win, {
+  const { response } = await showBox(win, {
     type: 'warning',
     title: 'Apagar os dados da conta',
     message: `Apagar os dados de "${cfg.names[i]}"?`,
@@ -511,6 +513,7 @@ async function clearAccountData(i) {
       'Você entra de novo com o nome e a senha.\n\n' +
       'Apagar tudo: o mesmo e os cookies de todos os sites (sai também do Google e do Discord nesta conta).',
     buttons: ['Cancelar', 'Apagar o jogo', 'Apagar tudo'],
+    danger: [1, 2],
     defaultId: 0,
     cancelId: 0,
   });
@@ -1139,8 +1142,9 @@ async function installCode(code, sourceUrl) {
   const sites = [...meta.match, ...meta.include].join('\n  ') || '(nenhum)';
   const conns = meta.connect.join(', ') || '(nenhum)';
   const parent = scriptsWin && !scriptsWin.isDestroyed() ? scriptsWin : win;
-  const { response } = await dialog.showMessageBox(parent, {
+  const { response } = await showBox(parent, {
     type: 'question',
+    icon: '🧩',
     title: old ? 'Atualizar script' : 'Instalar script',
     message: old
       ? `Atualizar "${meta.name}" de ${old.meta.version || '?'} para ${meta.version || '?'}?`
@@ -1175,14 +1179,15 @@ async function installFromUrl(url) {
 
 function scriptMessage(text) {
   const parent = scriptsWin && !scriptsWin.isDestroyed() ? scriptsWin : win;
-  dialog.showMessageBox(parent, { type: 'warning', title: 'Scripts', message: text, buttons: ['OK'] });
+  showBox(parent, { type: 'warning', title: 'Scripts', message: text, buttons: ['OK'] });
 }
 
 /** Os scripts só mudam nas contas depois de recarregar: oferece fazer isso agora. */
 async function askReload(what) {
   const parent = scriptsWin && !scriptsWin.isDestroyed() ? scriptsWin : win;
-  const { response } = await dialog.showMessageBox(parent, {
+  const { response } = await showBox(parent, {
     type: 'info',
+    icon: '🧩',
     title: 'Scripts',
     message: what,
     detail: 'O script muda nas contas quando elas recarregam. Recarregar agora? (A conta pode voltar para a tela '
@@ -1286,10 +1291,10 @@ ipcMain.on('scripts:action', async (event, msg) => {
       break;
     case 'remove': {
       if (!s) break;
-      const { response } = await dialog.showMessageBox(scriptsWin, {
+      const { response } = await showBox(scriptsWin, {
         type: 'warning', title: 'Remover script', message: `Remover "${s.meta.name}"?`,
         detail: 'Apaga o script e as configurações que ele guardou no deck.',
-        buttons: ['Cancelar', 'Remover'], defaultId: 0, cancelId: 0,
+        buttons: ['Cancelar', 'Remover'], danger: [1], defaultId: 0, cancelId: 0,
       });
       if (response !== 1) break;
       scriptStore.remove(s.id);

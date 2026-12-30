@@ -8,7 +8,8 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFile, spawn } = require('child_process');
-const { app, net, shell, dialog } = require('electron');
+const { app, net, shell } = require('electron');
+const { showBox } = require('./box');
 
 const REPO = 'MecWirsin/pokeafk-deck';
 // As versões vêm do feed da página do GitHub (releases.atom), que não tem o limite da API (60 consultas por hora por
@@ -77,6 +78,16 @@ function fromAtom(xml) {
   return list;
 }
 
+/** As novidades de uma versão, para o aviso: só a lista de "Novidades"; sem ela, as 10 primeiras linhas. */
+function news(body) {
+  const lines = String(body || '').replace(/\*\*|`{1,3}|^#+\s*/gm, '').split('\n').map((l) => l.trim()).filter(Boolean);
+  const from = lines.findIndex((l) => /^novidades$/i.test(l)) + 1;
+  const list = from ? lines.slice(from) : [];
+  const end = list.findIndex((l) => !/^[-•*]\s/.test(l));
+  const items = end < 0 ? list : list.slice(0, end);
+  return (items.length ? items : lines).slice(0, 10).join('\n');
+}
+
 /** Onde o app está: o .exe portátil (Windows) ou a pasta pokeAFK Deck.app (Mac). */
 function installed() {
   if (WIN) {
@@ -123,8 +134,7 @@ class Updater {
   stop() { clearInterval(this.timer); }
 
   box(opts) {
-    const w = this.getWindow();
-    return w ? dialog.showMessageBox(w, opts) : dialog.showMessageBox(opts);
+    return showBox(this.getWindow(), { icon: opts.type === 'warning' ? undefined : '⬆️', ...opts });
   }
 
   /** manual: a pessoa pediu (clique na versão): avisa também quando já está na mais nova ou deu erro. */
@@ -146,8 +156,7 @@ class Updater {
     if (!manual && (this.asked === version || this.state().skip === version)) return;
     this.asked = version;
 
-    const notes = String(release.body || '').replace(/\*\*|`{1,3}|^#+\s*/gm, '').split('\n')
-      .map((l) => l.trim()).filter(Boolean).slice(0, 10).join('\n');
+    const notes = news(release.body);
     const target = installed();
     const canInstall = !!target && canWrite(target);
     const auto = process.env.POKEAFK_UPDATE_TEST === '1' && process.env.POKEAFK_UPDATE_YES === '1';
@@ -298,4 +307,4 @@ rm -rf ${q(temp)}
 `;
 }
 
-module.exports = { Updater, newer, pickRelease, winSwapScript, macSwapScript };
+module.exports = { Updater, news, newer, pickRelease, winSwapScript, macSwapScript };
