@@ -106,8 +106,8 @@ function open({ names: getNames, openExternal, tiers: getTiers }) {
   }
   sent = [];
   win = new BrowserWindow({
-    width: 1080,
-    height: 720,
+    width: 960,
+    height: 640,
     minWidth: 760,
     minHeight: 480,
     title: 'Análise',

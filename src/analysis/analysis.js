@@ -88,8 +88,9 @@ function drawAccounts() {
   $('#accounts').replaceChildren(...accounts.map((a, i) => {
     const lead = a.on && a.party && a.party[0];
     const sub = !a.on ? 'sem leitura neste teste' : lead ? `${nameOf(lead)} · Nv. ${lead.lv}` : 'esperando entrar no jogo';
-    const b = el('button', `acc${i === acc ? ' on' : ''}`, lead ? sprite(lead) : el('i'), el('span', '', el('b', '', a.name), el('small', '', sub),
-      a.where && byId.has(a.where) ? el('small', '', byId.get(a.where)) : null));
+    const at = byId.get(a.where);
+    const b = el('button', `acc${i === acc ? ' on' : ''}`, lead ? sprite(lead) : el('i'), el('span', '', el('b', '', a.name), el('small', '', sub)));
+    if (at) b.title = `Caçando em ${at}`;
     b.disabled = !lead;
     b.addEventListener('click', () => { if (i === acc) return; acc = i; uid = lead.uid; huntId = null; limit = PAGE; draw(); });
     return b;
@@ -317,7 +318,9 @@ function choice(text, value, options, set) {
   const s = el('select', '', ...options.map(([v, t]) => { const o = el('option', '', t); o.value = v; return o; }));
   s.value = value;
   s.addEventListener('change', () => set(s.value));
-  return el('label', '', text, s);
+  s.setAttribute('aria-label', text);
+  s.title = text;
+  return s;
 }
 
 function showRank(m, a, ctx, all, out) {
@@ -329,7 +332,8 @@ function showRank(m, a, ctx, all, out) {
 
   const wild = el('input');
   wild.type = 'text';
-  wild.placeholder = 'Todos';
+  wild.placeholder = 'Pokémon para caçar';
+  wild.setAttribute('aria-label', 'Pokémon para caçar');
   wild.spellcheck = false;
   wild.value = wildQ;
   wild.setAttribute('list', 'wilds');
@@ -345,9 +349,9 @@ function showRank(m, a, ctx, all, out) {
     const isHere = x === here;
     const place = x.h.name.split(' · ');
     const b = el('button', `hunt${isHere ? ' here' : ''}`, sprite({ dex: x.h.main }),
-      el('span', 'who', el('b', '', place[0], isHere ? el('em', '', 'você está aqui') : null, x.real ? el('em', 'real', 'medido') : null),
-        el('small', '', [place.slice(1).join(' · '), REGIONS[x.h.region] || x.h.region, `nv. ${x.h.recLv}`].filter(Boolean).join(' · ')),
-        K.canHunt(x.h, a.access, a.trainer) === 'talvez' && a.access ? el('small', 'warn', 'confira o acesso') : null, tierChips(x.h.main, true)),
+      el('span', 'who', el('span', 'l1', el('b', '', place[0]), isHere ? el('em', '', 'você está aqui') : null, tierChips(x.h.main, true)),
+        el('small', '', [place.slice(1).join(' · '), REGIONS[x.h.region] || x.h.region, `nv. ${x.h.recLv}`].filter(Boolean).join(' · '),
+          x.real ? el('em', 'real', 'medido') : null, K.canHunt(x.h, a.access, a.trainer) === 'talvez' && a.access ? el('em', 'warn', 'confira o acesso') : null)),
       ...Object.keys(COLS).map((k) => {
         const cell = el('span', `num${k === sort ? ' by' : ''}${k === 'moneyHour' && x[k] < 0 ? ' neg' : ''}`, `${x.real ? '' : '~'}${COLS[k][1](x[k])}`);
         if (k === sort) { const bar = el('i', 'fill'); bar.style.setProperty('--w', `${Math.max(0, Math.min(100, (x[k] / top) * 100))}%`); cell.append(bar); }
@@ -383,9 +387,9 @@ function showRank(m, a, ctx, all, out) {
     el('p', '', 'Shiny/h é quantos aparecem, pela chance normal do jogo. Risco é a vida perdida por selvagem: baixo até 10%, médio até 25%.'),
     tiers ? el('p', '', 'Os selos S e A são do PokeAFK Tools, para a forma final do selvagem, normal ou shiny. Os outros tiers aparecem na página do Pokémon.') : null);
   out.replaceChildren(...[
-    el('div', 'ask', el('label', '', 'Pokémon para caçar', wild),
-      choice('Região', region, [['', 'Todas'], ...Object.entries(REGIONS)], (v) => { region = v; again(); }),
-      tiers ? choice('Tier', tierQ, [['', 'Todos'], ['S', 'Só tier S'], ['A', 'Tier S e A']], (v) => { tierQ = v; again(); }) : null,
+    el('div', 'ask', wild,
+      choice('Região', region, [['', 'Todas as regiões'], ...Object.entries(REGIONS)], (v) => { region = v; again(); }),
+      tiers ? choice('Tier', tierQ, [['', 'Todos os tiers'], ['S', 'Só tier S'], ['A', 'Tier S e A']], (v) => { tierQ = v; again(); }) : null,
       el('label', 'check', chk, 'Risco alto')),
     el('p', 'tip', tip),
     el('div', 'table', head, here ? row(here) : null, ...shown.map(row)),
