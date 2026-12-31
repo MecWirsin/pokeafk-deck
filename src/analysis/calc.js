@@ -30,7 +30,7 @@ function move(id) {
     cd: m[8] * 1000, area: AREA.has(m[9]), dodge: !!m[10], cast: m[12] * 1000, own: m[13] || null,
   };
 }
-const huntOf = (h) => ({ id: h[0], name: h[1], region: h[2], recLv: h[3], main: h[4], slots: h[5], bulk: h[6], xpKill: h[7], badge: h[8], minLv: h[9] });
+const huntOf = (h) => ({ id: h[0], name: h[1], region: h[2], recLv: h[3], main: h[4], slots: h[5], bulk: h[6], xpKill: h[7], badge: h[8], minLv: h[9], loot: h[10], shiny: h[11] });
 const hunt = (id) => { const h = DATA.hunts.find((x) => x[0] === id); return h ? huntOf(h) : null; };
 const hunts = () => DATA.hunts.map(huntOf);
 
@@ -312,7 +312,12 @@ function rate(mon, h, { gap = 0, real = null, boost = 1, seconds = 240, trainerL
   // Gasto com poções: o preço por ponto de vida da melhor poção que o treinador pode comprar, com a sobra que o jogo estima.
   const price = trainerLv < 20 ? 1.5 : trainerLv < 40 ? 4 / 3 : 1.2;
   const healHour = (3600 / kill) * hurt * fighter(mon).stats[0] * price * 1.3;
-  return { h, kill, perHour: 3600 / kill, xpHour: (3600 / kill) * h.xpKill * boost, hurt, healHour, real: !!real };
+  const perHour = 3600 / kill;
+  return {
+    h, kill, perHour, xpHour: perHour * h.xpKill * boost, hurt, healHour, real: !!real,
+    moneyHour: perHour * h.loot - healHour, // vendendo os drops na loja, já sem o gasto com cura
+    shinyHour: perHour * h.shiny, // quantos aparecem, sem os bônus de shiny da conta
+  };
 }
 
 // O passe que cada região pede. Em Kanto, Johto, Hoenn e Sinnoh, cada hunt pede também uma insígnia.
