@@ -14,7 +14,7 @@ let names = () => [];
 let tiers = () => null;
 let win = null;
 const boosts = new Map(); // conta → XP por selvagem medido há pouco, para saber o bônus de XP dela
-let pace = null; // "hunt|pokémon|golpes" → { ms, kills }
+let pace = null; // "conta|hunt|pokémon|nível|golpes" → { ms, kills }
 let paceDirty = false;
 let timer = null;
 let sent = [];
@@ -23,6 +23,8 @@ const paceFile = () => path.join(app.getPath('userData'), 'analise-ritmo.json');
 function loadPace() {
   if (pace) return;
   try { pace = JSON.parse(fs.readFileSync(paceFile(), 'utf8')) || {}; } catch { pace = {}; }
+  // Antes só a Conta 1 era lida e a chave não dizia a conta.
+  for (const k of Object.keys(pace)) if (k.split('|').length === 4) { pace[`0|${k}`] = pace[k]; delete pace[k]; paceDirty = true; }
 }
 function savePace() {
   if (!paceDirty) return;
@@ -30,14 +32,14 @@ function savePace() {
   fs.writeFile(paceFile(), JSON.stringify(pace), () => {});
 }
 
-const keyOf = (where, m) => `${where}|${m.uid}|${m.lv}|${[...(m.moves || [])].sort((a, b) => a - b).join('-')}`;
+const keyOf = (i, where, m) => `${i}|${where}|${m.uid}|${m.lv}|${[...(m.moves || [])].sort((a, b) => a - b).join('-')}`;
 
 /** O jogo manda o total da caçada. A diferença entre dois totais, com o mesmo Pokémon na frente, é o ritmo dele. */
 function measure(i, st) {
   const s = st.session;
   const lead = st.party[0];
   if (!s || !s.where || !lead) { last.delete(i); return; }
-  const key = keyOf(s.where, lead);
+  const key = keyOf(i, s.where, lead);
   const was = last.get(i);
   if (was && was.key === key && s.ms === was.ms) return;
   last.set(i, { key, ms: s.ms, kills: s.kills, xp: s.monExp });
@@ -65,7 +67,9 @@ function changed(i, st) {
   states.set(i, st);
   measure(i, st);
 }
-function forget(i) {
+/** A conta fechou. Se ela já reabriu, a leitura nova fica. */
+function forget(i, st) {
+  if (states.get(i) !== st) return;
   states.delete(i);
   last.delete(i);
   boosts.delete(i);
@@ -81,13 +85,13 @@ function send(full) {
     const st = states.get(i);
     if (!st) { sent[i] = ''; return { name, on: false }; }
     const lead = st.party[0];
-    const p = st.session && lead ? pace[keyOf(st.session.where, lead)] : null;
+    const p = st.session && lead ? pace[keyOf(i, st.session.where, lead)] : null;
     const a = { name, on: true, lead: lead ? lead.uid : null, where: st.session ? st.session.where : null, pace: p || null, trainer: st.trainer ? st.trainer.lv : null, access: st.access };
     const b = boosts.get(i);
     a.boost = b && b.kills >= 30 ? b : (b && b.before) || null;
     // Os ritmos já medidos com os Pokémon da equipe, em qualquer hunt.
     const mine = st.party.map((m) => `|${m.uid}|`);
-    a.paces = Object.fromEntries(Object.entries(pace).filter(([k]) => mine.some((u) => k.includes(u))));
+    a.paces = Object.fromEntries(Object.entries(pace).filter(([k]) => k.startsWith(`${i}|`) && mine.some((u) => k.includes(u))).map(([k, v]) => [k.slice(k.indexOf('|') + 1), v]));
     const sig = listSig(st);
     if (full || sig !== sent[i]) { a.party = st.party; a.box = st.box; sent[i] = sig; }
     return a;

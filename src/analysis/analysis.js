@@ -92,7 +92,7 @@ const bestTier = (h) => Math.min(9, ...h.slots.flatMap((s) => (tierOf(s[0]) || [
 function drawAccounts() {
   $('#accounts').replaceChildren(...accounts.map((a, i) => {
     const lead = a.on && a.party && a.party[0];
-    const sub = !a.on ? 'sem leitura neste teste' : lead ? `${nameOf(lead)} · Nv. ${lead.lv}` : 'esperando entrar no jogo';
+    const sub = !a.on ? 'conta desligada' : lead ? `${nameOf(lead)} · Nv. ${lead.lv}` : 'esperando entrar no jogo';
     const at = byId.get(a.where);
     const b = el('button', `acc${i === acc ? ' on' : ''}`, lead ? sprite(lead) : el('i'), el('span', '', el('b', '', a.name), el('small', '', sub)));
     if (at) b.title = `Caçando em ${at}`;
@@ -292,7 +292,7 @@ function ranking(m, a, out, mine, then) {
     return { gap: ctx.gap, boost: ctx.boost, seconds, trainerLv: a.trainer || 40, real: p && p.ms >= ENOUGH && p.kills > 0 ? p.ms / 1000 / p.kills : null };
   };
   const open = K.hunts().filter((h) => K.canHunt(h, a.access, a.trainer) !== 'nao');
-  const key = [m.uid, m.lv, m.moves, open.length, ctx.gap.toFixed(2), ctx.boost.toFixed(1)].join('|');
+  const key = [acc, a.trainer, m.uid, m.lv, m.moves, open.length, ctx.gap.toFixed(2), ctx.boost.toFixed(1)].join('|');
   const done = cache.get(key);
   if (done) { then(done, ctx); return; }
   const res = [];
