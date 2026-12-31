@@ -32,6 +32,9 @@ let tab = 'hunts';
 let region = '';
 let risky = false;
 let rows = 12;
+let wildQ = '';
+let tierQ = '';
+let tiers = null; // a tier list do PokeAFK Tools, quando ele está instalado
 const REGIONS = { kanto: 'Kanto', johto: 'Johto', hoenn: 'Hoenn', boreal: 'Sinnoh', outland: 'Outland', frontier: 'Fronteira', orre: 'Orre', nightmare: 'Nightmare' };
 const cache = new Map(); // o ranking já calculado, enquanto nada mudou
 let limit = PAGE;
@@ -54,6 +57,29 @@ const nameOf = (m) => (K.species(m.dex)?.name || `Nº ${m.dex}`) + (m.shiny ? ' 
 const num = (v, d = 0) => v.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
 const cur = () => accounts[acc];
 const allOf = (a) => [...(a.party || []), ...(a.box || [])];
+
+const TIER_FOR = ['Hunt', 'Boss', 'PvP'];
+/** O tier de uma espécie é o da melhor forma final dela. Devolve [{ tier, name }] para Hunt, Boss e PvP. */
+function tierOf(dex) {
+  if (!tiers) return null;
+  const finals = tiers.finals[dex] || [dex];
+  const out = TIER_FOR.map((_, k) => finals.filter((d) => tiers.own[d] && tiers.own[d][k])
+    .map((d) => ({ tier: tiers.own[d][k], name: K.species(d)?.name || '' }))
+    .sort((a, b) => 'SABCD'.indexOf(a.tier) - 'SABCD'.indexOf(b.tier))[0] || null);
+  return out.some(Boolean) ? out : null;
+}
+function tierChips(dex) {
+  const t = tierOf(dex);
+  if (!t) return null;
+  return el('span', 'tiers', ...t.map((x, k) => {
+    if (!x) return null;
+    const c = el('span', 'tier', el('i', `g-${x.tier}`, x.tier), TIER_FOR[k]);
+    c.title = `Tier ${x.tier} em ${TIER_FOR[k]}${x.name && x.name !== K.species(dex)?.name ? `, como ${x.name}` : ''} (PokeAFK Tools)`;
+    return c;
+  }));
+}
+/** O melhor tier entre os selvagens de uma hunt, para o filtro. */
+const bestTier = (h) => Math.min(9, ...h.slots.flatMap((s) => (tierOf(s[0]) || []).filter(Boolean).map((x) => 'SABCD'.indexOf(x.tier))));
 
 function drawAccounts() {
   $('#accounts').replaceChildren(...accounts.map((a, i) => {
@@ -168,7 +194,7 @@ function drawDetail() {
   const parts = (...x) => box.replaceChildren(...x.filter(Boolean));
   parts(
     el('div', 'head', sprite(m), el('div', '', el('h1', '', nameOf(m)),
-      el('div', 'types', ...(sp ? sp.types : []).map((t) => el('span', `type t-${t}`, TYPES[t] || t)), el('span', 'muted', `Nv. ${m.lv} · ${NATURES[m.nature] || ''}`)), ivs)),
+      el('div', 'types', ...(sp ? sp.types : []).map((t) => el('span', `type t-${t}`, TYPES[t] || t)), el('span', 'muted', `Nv. ${m.lv} · ${NATURES[m.nature] || ''}`), tierChips(m.dex)), ivs)),
     el('div', 'tabs', ...[['hunts', 'Melhores hunts'], ['moves', 'Golpes']].map(([id, text]) => {
       const b = el('button', tab === id ? 'on' : '', text);
       b.addEventListener('click', () => { if (tab !== id) { tab = id; drawDetail(); } });
@@ -275,7 +301,20 @@ function rank(m, sp, a, out, drawIvs) {
 
 function showRank(m, a, ctx, all, out) {
   const here = all.find((x) => x.h.id === a.where);
-  const list = all.filter((x) => (risky || x.hurt <= 0.25) && (!region || x.h.region === region));
+  const list = all.filter((x) => (risky || x.hurt <= 0.25) && (!region || x.h.region === region)
+    && (!tierQ || bestTier(x.h) <= (tierQ === 'S' ? 0 : 1))
+    && (!wildQ || x.h.slots.some((s) => (K.species(s[0])?.name || '').toLowerCase().includes(wildQ.toLowerCase()))));
+  const again = () => { rows = 12; showRank(m, a, ctx, all, out); };
+  const wild = el('input');
+  wild.type = 'text';
+  wild.placeholder = 'Todos';
+  wild.spellcheck = false;
+  wild.value = wildQ;
+  wild.setAttribute('list', 'wilds');
+  wild.addEventListener('change', () => { wildQ = wild.value.trim(); again(); });
+  const tier = el('select', '', ...[['', 'Todos'], ['S', 'Só tier S'], ['A', 'Tier S e A']].map(([v, t]) => { const o = el('option', '', t); o.value = v; return o; }));
+  tier.value = tierQ;
+  tier.addEventListener('change', () => { tierQ = tier.value; again(); });
   const sel = el('select', '', ...[['', 'Todas as regiões'], ...Object.entries(REGIONS)].map(([v, t]) => { const o = el('option', '', t); o.value = v; return o; }));
   sel.value = region;
   sel.addEventListener('change', () => { region = sel.value; rows = 12; showRank(m, a, ctx, all, out); });
@@ -288,7 +327,7 @@ function showRank(m, a, ctx, all, out) {
     const kinds = [...new Set(x.h.slots.map((s) => s[0]))];
     const b = el('button', `hunt${x.h.id === a.where ? ' here' : ''}`, el('span', 'pos', pos ? String(pos) : '–'),
       el('span', 'wild', ...kinds.slice(0, 3).map((dex) => sprite({ dex }))),
-      el('span', 'who', el('b', '', x.h.name), el('small', '', `${REGIONS[x.h.region] || x.h.region} · nv. ${x.h.recLv}${K.canHunt(x.h, a.access, a.trainer) === 'talvez' ? ' · confira o acesso' : ''}`)),
+      el('span', 'who', el('b', '', x.h.name), el('small', '', `${REGIONS[x.h.region] || x.h.region} · nv. ${x.h.recLv}${K.canHunt(x.h, a.access, a.trainer) === 'talvez' ? ' · confira o acesso' : ''}`), tierChips(x.h.main)),
       el('span', 'num', el('b', '', xp(x.xpHour)), el('small', '', 'XP por hora')),
       el('span', 'num', el('b', '', num(x.perHour)), el('small', '', 'selvagens/h')),
       el('span', `num risk ${cls}`, el('b', '', `risco ${risk}`), el('small', '', `cura ₽ ${xp(x.healHour)}/h`)),
@@ -299,8 +338,9 @@ function showRank(m, a, ctx, all, out) {
   };
   const best = list[0];
   const gain = best && here && here.xpHour > 0 ? best.xpHour / here.xpHour - 1 : null;
-  const tip = !best ? 'Nenhuma hunt com esse filtro serve para ele. Tente outra região ou mostre as de risco alto.'
-    : gain === null ? `A melhor para ele agora é ${best.h.name}, com uns ${xp(best.xpHour)} de XP por hora.`
+  const tip = !best ? 'Nenhuma hunt com esse filtro serve para ele. Ela pode não estar liberada para a conta, ou ter risco alto: marque risco alto também para conferir.'
+    : wildQ || tierQ ? `Com esse filtro, a melhor para ele é ${best.h.name}: uns ${xp(best.xpHour)} de XP por hora, com ₽ ${xp(best.healHour)} por hora em cura.`
+      : gain === null ? `A melhor para ele agora é ${best.h.name}, com uns ${xp(best.xpHour)} de XP por hora.`
       : gain < 0.05 ? 'A hunt em que a conta está já é uma das melhores para ele.'
         : `Em ${best.h.name} ele faria uns ${xp(best.xpHour)} de XP por hora: ${gain >= 1 ? `${num(gain + 1, 1)} vezes o` : `${num(gain * 100)}% a mais que o`} da hunt em que a conta está. A cura custaria uns ₽ ${xp(best.healHour)} por hora.`;
   const more = list.length > rows ? el('button', 'more', `Mostrar mais ${Math.min(20, list.length - rows)}`) : null;
@@ -308,23 +348,28 @@ function showRank(m, a, ctx, all, out) {
   const at = here ? all.filter((x) => risky || x.hurt <= 0.25 || x === here).indexOf(here) + 1 : 0;
   const shown = list.slice(0, rows);
   out.replaceChildren(...[
-    el('div', 'ask', el('label', '', 'Região', sel), el('label', 'check', chk, 'Mostrar as de risco alto')),
+    el('div', 'ask', el('label', '', 'Pokémon para caçar', wild), el('label', '', 'Região', sel), tiers ? el('label', '', 'Tier', tier) : null, el('label', 'check', chk, 'Risco alto também')),
     el('p', 'tip', tip),
     here && !shown.includes(here) ? el('h2', '', 'A hunt de agora') : null,
     here && !shown.includes(here) ? row(here, at) : null,
     el('h2', '', `Melhores para ele, com os golpes de agora`),
     ...shown.map((x) => row(x, list.indexOf(x) + 1)),
     more,
-    el('p', 'notes', `${a.access ? 'Só entram as hunts que as insígnias e os passes da conta liberam.' : 'As insígnias da conta ainda não foram lidas: confira se a hunt está liberada.'} ${ctx.boosted ? `O XP já conta o bônus medido na conta (${num(ctx.boost, 1)} vezes).` : 'XP sem os bônus da conta: eles entram depois de alguns minutos caçando.'} O XP é o do Pokémon. Risco é a vida perdida por selvagem: baixo até 10%, médio até 25%. O gasto com cura é uma estimativa com poções da loja.`),
+    el('p', 'notes', `${a.access ? 'Só entram as hunts que as insígnias e os passes da conta liberam.' : 'As insígnias da conta ainda não foram lidas: confira se a hunt está liberada.'} ${ctx.boosted ? `O XP já conta o bônus medido na conta (${num(ctx.boost, 1)} vezes).` : 'XP sem os bônus da conta: eles entram depois de alguns minutos caçando.'} O XP é o do Pokémon. Risco é a vida perdida por selvagem: baixo até 10%, médio até 25%. O gasto com cura é uma estimativa com poções da loja.${tiers ? ' Os tiers são do PokeAFK Tools e valem para a forma final do selvagem, normal ou shiny.' : ''}`),
   ].filter(Boolean));
 }
 
 function draw() { drawAccounts(); drawList(); drawDetail(); }
 
 $('#hunts').replaceChildren(...[...byLabel.keys()].map((l) => { const o = el('option'); o.value = l; return o; }));
+{
+  const seen = new Set(HUNTS.flatMap((h) => h.slots.map((s) => K.species(s[0])?.name)).filter(Boolean));
+  $('#wilds').replaceChildren(...[...seen].sort().map((n) => { const o = el('option'); o.value = n; return o; }));
+}
 $('#search').addEventListener('input', () => { limit = PAGE; drawList(); });
 
 window.analysis.onData((d) => {
+  if (d.tiers !== undefined) tiers = d.tiers;
   const had = cur();
   const before = had && had.pace && had.pace.ms >= ENOUGH;
   const lists = d.accounts.some((a) => a.party);

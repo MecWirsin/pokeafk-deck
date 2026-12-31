@@ -11,6 +11,7 @@ const LIVE = 10000; // a janela aberta recebe novidades no máximo a cada 10 s
 const states = new Map(); // conta → estado lido
 const last = new Map(); // conta → última medida
 let names = () => [];
+let tiers = () => null;
 let win = null;
 const boosts = new Map(); // conta → XP por selvagem medido há pouco, para saber o bônus de XP dela
 let pace = null; // "hunt|pokémon|golpes" → { ms, kills }
@@ -91,12 +92,13 @@ function send(full) {
     if (full || sig !== sent[i]) { a.party = st.party; a.box = st.box; sent[i] = sig; }
     return a;
   });
-  win.webContents.send('analysis:data', { accounts });
+  win.webContents.send('analysis:data', full ? { accounts, tiers: tiers() } : { accounts });
 }
 
-function open({ names: getNames, openExternal }) {
+function open({ names: getNames, openExternal, tiers: getTiers }) {
   if (!ON) return;
   names = getNames;
+  if (getTiers) tiers = getTiers;
   if (win && !win.isDestroyed()) {
     if (win.isMinimized()) win.restore();
     win.focus();

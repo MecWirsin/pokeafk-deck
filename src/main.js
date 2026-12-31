@@ -23,6 +23,7 @@ const { Updater } = require('./updater');
 const { fixShortcut } = require('./shortcut');
 const probe = require('./probe');
 const analyzer = require('./analyzer');
+const { tiersFrom } = require('./tiers');
 
 const GAME_URL = 'https://pokeafk.io/#jogar';
 const GAME_ORIGIN = 'https://pokeafk.io';
@@ -785,7 +786,7 @@ ipcMain.on('deck:action', (event, msg) => {
     case 'gamer': setGamer(!gamer); break;
     case 'lives': setGamer(false); if (liveCenter) liveCenter.toggle(); break;
     case 'scripts': openScriptsWindow(); break;
-    case 'analysis': analyzer.open({ names: () => cfg.names, openExternal }); break;
+    case 'analysis': analyzer.open({ names: () => cfg.names, openExternal, tiers: () => tiersFrom(scriptStore) }); break;
     case 'script-menu':
       if (i >= 0 && accounts[i].view) Menu.buildFromTemplate(scriptCommandsMenu(accounts[i].view.webContents)).popup({ window: win });
       break;

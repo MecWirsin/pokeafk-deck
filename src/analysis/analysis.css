@@ -56,7 +56,7 @@ input[type="search"], input[type="text"] { width: 100%; background: var(--back);
 .iv.max small { color: #5c4c13; }
 
 .ask { display: flex; gap: 12px; align-items: end; margin-top: 14px; }
-.ask label:first-child { flex: 1; }
+.ask label:not(.check) { flex: 1; }
 .ask label { color: var(--muted); font-size: 12px; }
 .ask input[type="text"] { margin-top: 3px; color: var(--text); font-size: 13px; }
 .ask .check { display: flex; gap: 6px; align-items: center; padding-bottom: 7px; white-space: nowrap; color: var(--text); }
@@ -103,3 +103,9 @@ select { display: block; width: 100%; margin-top: 3px; font: inherit; font-size:
 .low b { color: var(--good); } .mid b { color: #f2b04a; } .high b { color: var(--bad); }
 .hunt .mark { text-align: center; }
 @media (max-width: 960px) { main { grid-template-columns: 250px 1fr; } .hunt { grid-template-columns: 24px 40px 1fr 76px 112px 72px; } .wild img + img { display: none; } .hunt .num:nth-of-type(5) { display: none; } }
+
+.tiers { display: inline-flex; gap: 8px; }
+.who .tiers { margin-top: 2px; }
+.tier { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
+.tier i { display: inline-block; width: 16px; height: 16px; line-height: 16px; border-radius: 50%; text-align: center; font-style: normal; font-weight: 700; color: #14161b; background: #8c93a1; }
+.tier .g-S { background: #f0716f; } .tier .g-A { background: #f2a35c; } .tier .g-B { background: #ecd05f; } .tier .g-C { background: #82c98a; }
