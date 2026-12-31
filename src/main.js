@@ -21,6 +21,7 @@ const userscripts = require('./userscripts');
 const vote = require('./vote');
 const { Updater } = require('./updater');
 const { fixShortcut } = require('./shortcut');
+const probe = require('./probe');
 
 const GAME_URL = 'https://pokeafk.io/#jogar';
 const GAME_ORIGIN = 'https://pokeafk.io';
@@ -477,7 +478,7 @@ function startAccount(i) {
   });
   wc.on('before-input-event', (e, input) => handleShortcut(e, input));
 
-  wc.loadURL(GAME_URL).catch(() => {});
+  probe.prepare(i, wc).then(() => { if (!wc.isDestroyed()) wc.loadURL(GAME_URL).catch(() => {}); });
   layoutViews();
 }
 
