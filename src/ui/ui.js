@@ -78,6 +78,7 @@
   $('#ultra').addEventListener('click', () => deck.send('ultra'));
   $('#lives').addEventListener('click', () => deck.send('lives'));
   $('#scripts').addEventListener('click', () => deck.send('scripts'));
+  $('#analysis').addEventListener('click', () => deck.send('analysis'));
   $('#version').addEventListener('click', () => deck.send('check-update'));
 
   // ------------------------------------------------------------ renomear
@@ -177,6 +178,7 @@
     $('#gamer').classList.toggle('on', state.gamer);
     $('#rest').hidden = !state.gamer;
     $('#ultra').classList.toggle('on', state.ultra);
+    $('#analysis').hidden = !state.analysis;
     const sc = state.scripts || { count: 0, updates: 0 };
     $('#scripts').classList.toggle('on', sc.count > 0);
     $('#scriptsUp').textContent = sc.updates ? '⬆' : '';

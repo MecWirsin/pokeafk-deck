@@ -4,7 +4,7 @@
 // manda nada, não muda a página nem clica. De cada mensagem ficam só os campos da lista abaixo; o resto (chat, nome,
 // moedas e o "token" de login, que vem na mesma mensagem da equipe) é descartado na hora e nunca é guardado.
 
-const MON = ['uid', 'dex', 'form', 'lv', 'exp', 'hp', 'ivs', 'nature', 'moves', 'shiny', 'starSign', 'labLevel', 'goldenCandy', 'arceusSeed'];
+const MON = ['uid', 'dex', 'form', 'lv', 'exp', 'hp', 'ivs', 'nature', 'moves', 'tmMoves', 'eggMoves', 'tutorMoves', 'shiny', 'starSign', 'labLevel', 'goldenCandy', 'arceusSeed'];
 const SESSION = ['ms', 'kills', 'exp', 'monExp', 'shareExp', 'vipExp', 'vipMonExp', 'bonusExp', 'bonusMonExp', 'where'];
 
 const pick = (o, keys) => {

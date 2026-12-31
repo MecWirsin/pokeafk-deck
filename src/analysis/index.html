@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://pokeafk.io; style-src 'self'; script-src 'self'">
+  <title>Análise</title>
+  <link rel="stylesheet" href="analysis.css">
+</head>
+<body>
+  <nav id="accounts" aria-label="Contas"></nav>
+  <main>
+    <aside>
+      <div class="bar"><input id="search" type="search" placeholder="Buscar Pokémon" spellcheck="false" aria-label="Buscar Pokémon"></div>
+      <div id="list"></div>
+    </aside>
+    <section id="detail"><p class="empty">Escolha um Pokémon para ver os melhores golpes dele.</p></section>
+  </main>
+  <datalist id="hunts"></datalist>
+  <script src="data.js"></script>
+  <script src="calc.js"></script>
+  <script src="analysis.js"></script>
+</body>
+</html>

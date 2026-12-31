@@ -4,6 +4,7 @@ const { app } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { attachReader } = require('./reader');
+const analyzer = require('./analyzer');
 
 const ON = /leitura/.test(app.getVersion());
 const DIR = path.join(app.getPath('documents'), 'pokeAFK Deck - teste', 'leitura');
@@ -17,11 +18,12 @@ async function prepare(i, wc) {
     let frames = 0;
     let dirty = false;
     const r = await Promise.race([
-      attachReader(wc, { onFrame: (t) => { bytes += t.length; frames++; }, onChange: () => { dirty = true; } }),
+      attachReader(wc, { onFrame: (t) => { bytes += t.length; frames++; }, onChange: (s) => { dirty = true; analyzer.changed(i, s); } }),
       new Promise((_, no) => setTimeout(() => no(new Error('a leitura demorou')), 3000)),
     ]);
     fs.mkdirSync(DIR, { recursive: true });
     const st = r.state;
+    wc.once('destroyed', () => analyzer.forget(i));
     const cpu = () => {
       const m = app.getAppMetrics();
       const of = (f) => m.filter(f).reduce((s, p) => s + p.cpu.cumulativeCPUUsage, 0);

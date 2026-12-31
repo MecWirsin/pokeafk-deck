@@ -1,0 +1,119 @@
+// A janela 📊 Análise e o ritmo medido nas hunts. Por enquanto só na versão de teste (a que tem "leitura" no nome).
+// Recebe o que o reader.js leu (equipe, PC e o resumo da caçada) e manda para a janela, onde a conta é feita. Só lê:
+// nada daqui clica ou manda algo para o jogo. O ritmo fica guardado no computador, em analise-ritmo.json.
+const { app, BrowserWindow, ipcMain } = require('electron');
+const fs = require('fs');
+const path = require('path');
+
+const ON = /leitura/.test(app.getVersion());
+const LIVE = 10000; // a janela aberta recebe novidades no máximo a cada 10 s
+
+const states = new Map(); // conta → estado lido
+const last = new Map(); // conta → última medida
+let names = () => [];
+let win = null;
+let pace = null; // "hunt|pokémon|golpes" → { ms, kills }
+let paceDirty = false;
+let timer = null;
+let sent = [];
+
+const paceFile = () => path.join(app.getPath('userData'), 'analise-ritmo.json');
+function loadPace() {
+  if (pace) return;
+  try { pace = JSON.parse(fs.readFileSync(paceFile(), 'utf8')) || {}; } catch { pace = {}; }
+}
+function savePace() {
+  if (!paceDirty) return;
+  paceDirty = false;
+  fs.writeFile(paceFile(), JSON.stringify(pace), () => {});
+}
+
+const keyOf = (where, m) => `${where}|${m.uid}|${m.lv}|${[...(m.moves || [])].sort((a, b) => a - b).join('-')}`;
+
+/** O jogo manda o total da caçada. A diferença entre dois totais, com o mesmo Pokémon na frente, é o ritmo dele. */
+function measure(i, st) {
+  const s = st.session;
+  const lead = st.party[0];
+  if (!s || !s.where || !lead) { last.delete(i); return; }
+  const key = keyOf(s.where, lead);
+  const was = last.get(i);
+  if (was && was.key === key && s.ms === was.ms) return;
+  last.set(i, { key, ms: s.ms, kills: s.kills });
+  if (!was || was.key !== key) return;
+  const ms = s.ms - was.ms;
+  const kills = s.kills - was.kills;
+  if (ms <= 0 || ms > 10 * 60000 || kills < 0) return;
+  loadPace();
+  const p = pace[key] || (pace[key] = { ms: 0, kills: 0 });
+  p.ms += ms;
+  p.kills += kills;
+  paceDirty = true;
+}
+
+function changed(i, st) {
+  states.set(i, st);
+  measure(i, st);
+}
+function forget(i) {
+  states.delete(i);
+  last.delete(i);
+}
+
+/** Uma assinatura curta da equipe e do PC, para só mandar as listas de novo quando algo mudou nelas. */
+const listSig = (st) => (st ? [...st.party, ...st.box].map((m) => `${m.uid}${m.lv}${m.moves}`).join() : '');
+
+function send(full) {
+  if (!win || win.isDestroyed()) return;
+  loadPace();
+  const accounts = names().map((name, i) => {
+    const st = states.get(i);
+    if (!st) { sent[i] = ''; return { name, on: false }; }
+    const lead = st.party[0];
+    const p = st.session && lead ? pace[keyOf(st.session.where, lead)] : null;
+    const a = { name, on: true, lead: lead ? lead.uid : null, where: st.session ? st.session.where : null, pace: p || null };
+    const sig = listSig(st);
+    if (full || sig !== sent[i]) { a.party = st.party; a.box = st.box; sent[i] = sig; }
+    return a;
+  });
+  win.webContents.send('analysis:data', { accounts });
+}
+
+function open({ names: getNames, openExternal }) {
+  if (!ON) return;
+  names = getNames;
+  if (win && !win.isDestroyed()) {
+    if (win.isMinimized()) win.restore();
+    win.focus();
+    return;
+  }
+  sent = [];
+  win = new BrowserWindow({
+    width: 1080,
+    height: 720,
+    minWidth: 760,
+    minHeight: 480,
+    title: 'Análise',
+    backgroundColor: '#0f1115',
+    autoHideMenuBar: true,
+    icon: path.join(__dirname, 'ui', 'icon.png'),
+    webPreferences: {
+      preload: path.join(__dirname, 'preload-analysis.js'),
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+    },
+  });
+  win.loadFile(path.join(__dirname, 'analysis', 'index.html'));
+  win.webContents.setWindowOpenHandler(({ url }) => { openExternal(url); return { action: 'deny' }; });
+  win.webContents.on('will-navigate', (e) => e.preventDefault());
+  timer = setInterval(() => { if (win && !win.isMinimized()) send(false); }, LIVE);
+  win.on('closed', () => { win = null; clearInterval(timer); savePace(); });
+}
+
+if (ON) {
+  ipcMain.on('analysis:ready', (e) => { if (win && !win.isDestroyed() && e.sender === win.webContents) send(true); });
+  setInterval(savePace, 60000).unref();
+  app.on('before-quit', () => { if (paceDirty) { try { fs.writeFileSync(paceFile(), JSON.stringify(pace)); } catch { /* fica sem o último minuto */ } } });
+}
+
+module.exports = { ON, open, changed, forget };

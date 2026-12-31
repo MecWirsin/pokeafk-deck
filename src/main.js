@@ -22,6 +22,7 @@ const vote = require('./vote');
 const { Updater } = require('./updater');
 const { fixShortcut } = require('./shortcut');
 const probe = require('./probe');
+const analyzer = require('./analyzer');
 
 const GAME_URL = 'https://pokeafk.io/#jogar';
 const GAME_ORIGIN = 'https://pokeafk.io';
@@ -173,6 +174,7 @@ function sendStateNow() {
     livesOn: livesData && livesData.partners ? livesData.partners.filter((p) => p.live).length : null,
     reduceMotion: cfg.reduceMotion,
     gamer,
+    analysis: analyzer.ON,
     scripts: scriptStore ? {
       count: scriptStore.list.filter((x) => x.enabled).length,
       updates: scriptStore.list.filter((x) => userscripts.newer(x.remoteVersion, x.meta.version)).length,
@@ -783,6 +785,7 @@ ipcMain.on('deck:action', (event, msg) => {
     case 'gamer': setGamer(!gamer); break;
     case 'lives': setGamer(false); if (liveCenter) liveCenter.toggle(); break;
     case 'scripts': openScriptsWindow(); break;
+    case 'analysis': analyzer.open({ names: () => cfg.names, openExternal }); break;
     case 'script-menu':
       if (i >= 0 && accounts[i].view) Menu.buildFromTemplate(scriptCommandsMenu(accounts[i].view.webContents)).popup({ window: win });
       break;
