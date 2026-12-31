@@ -12,6 +12,7 @@ const states = new Map(); // conta → estado lido
 const last = new Map(); // conta → última medida
 let names = () => [];
 let win = null;
+const boosts = new Map(); // conta → XP por selvagem medido há pouco, para saber o bônus de XP dela
 let pace = null; // "hunt|pokémon|golpes" → { ms, kills }
 let paceDirty = false;
 let timer = null;
@@ -38,7 +39,7 @@ function measure(i, st) {
   const key = keyOf(s.where, lead);
   const was = last.get(i);
   if (was && was.key === key && s.ms === was.ms) return;
-  last.set(i, { key, ms: s.ms, kills: s.kills });
+  last.set(i, { key, ms: s.ms, kills: s.kills, xp: s.monExp });
   if (!was || was.key !== key) return;
   const ms = s.ms - was.ms;
   const kills = s.kills - was.kills;
@@ -48,6 +49,15 @@ function measure(i, st) {
   p.ms += ms;
   p.kills += kills;
   paceDirty = true;
+  // O bônus muda (VIP, eventos): vale só o que é recente. A cada 400 selvagens o peso do antigo cai à metade.
+  const xp = s.monExp - was.xp;
+  if (!(xp >= 0)) return;
+  let b = boosts.get(i);
+  if (!b || b.where !== s.where || b.lv !== lead.lv) b = { where: s.where, lv: lead.lv, kills: 0, xp: 0, before: b && b.kills >= 30 ? { ...b, before: null } : b && b.before };
+  if (b.kills > 400) { b.kills /= 2; b.xp /= 2; }
+  b.kills += kills;
+  b.xp += xp;
+  boosts.set(i, b);
 }
 
 function changed(i, st) {
@@ -57,6 +67,7 @@ function changed(i, st) {
 function forget(i) {
   states.delete(i);
   last.delete(i);
+  boosts.delete(i);
 }
 
 /** Uma assinatura curta da equipe e do PC, para só mandar as listas de novo quando algo mudou nelas. */
@@ -70,7 +81,12 @@ function send(full) {
     if (!st) { sent[i] = ''; return { name, on: false }; }
     const lead = st.party[0];
     const p = st.session && lead ? pace[keyOf(st.session.where, lead)] : null;
-    const a = { name, on: true, lead: lead ? lead.uid : null, where: st.session ? st.session.where : null, pace: p || null };
+    const a = { name, on: true, lead: lead ? lead.uid : null, where: st.session ? st.session.where : null, pace: p || null, trainer: st.trainer ? st.trainer.lv : null, access: st.access };
+    const b = boosts.get(i);
+    a.boost = b && b.kills >= 30 ? b : (b && b.before) || null;
+    // Os ritmos já medidos com os Pokémon da equipe, em qualquer hunt.
+    const mine = st.party.map((m) => `|${m.uid}|`);
+    a.paces = Object.fromEntries(Object.entries(pace).filter(([k]) => mine.some((u) => k.includes(u))));
     const sig = listSig(st);
     if (full || sig !== sent[i]) { a.party = st.party; a.box = st.box; sent[i] = sig; }
     return a;

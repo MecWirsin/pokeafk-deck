@@ -30,7 +30,7 @@ function move(id) {
     cd: m[8] * 1000, area: AREA.has(m[9]), dodge: !!m[10], cast: m[12] * 1000, own: m[13] || null,
   };
 }
-const huntOf = (h) => ({ id: h[0], name: h[1], region: h[2], recLv: h[3], main: h[4], slots: h[5], bulk: h[6], xpKill: h[7] });
+const huntOf = (h) => ({ id: h[0], name: h[1], region: h[2], recLv: h[3], main: h[4], slots: h[5], bulk: h[6], xpKill: h[7], badge: h[8], minLv: h[9] });
 const hunt = (id) => { const h = DATA.hunts.find((x) => x[0] === id); return h ? huntOf(h) : null; };
 const hunts = () => DATA.hunts.map(huntOf);
 
@@ -57,15 +57,21 @@ function typeMult(type, types) {
 }
 
 /** Dano de um golpe. `power` é o da vez (o Magnitude sorteia). `targets` 2 ou mais: golpe de área divide a força. */
-function damage(m, me, foe, { rand = 92.5, crit = false, targets = 1, power = m.power } = {}) {
+function damage(m, me, foe, { rand = 92.5, crit = false, targets = 1, power = m.power, pack = 1 } = {}) {
   const mult = typeMult(m.type, foe.types);
   if (!mult || !power) return 0;
-  const scale = 0.6 * (targets >= 2 ? 0.75 : 1);
+  const scale = 0.6 * (targets >= 2 ? 0.75 : 1) * pack;
+  // Golpes de dano especial: entram no risco (o selvagem usa), não nos conjuntos sugeridos.
+  if (m.effect === 'EFFECT_OHKO') return me.lv >= foe.lv ? foe.stats[0] : 0;
+  if (m.key === 'SUPER_FANG') return Math.max(1, Math.floor(foe.stats[0] / 2));
+  if (m.key === 'ENDEAVOR') return Math.max(0, foe.stats[0] - me.stats[0]);
+  if (m.key === 'PSYWAVE') return Math.max(1, Math.round(Math.max(1, me.lv) * scale));
   if (m.key === 'SONIC_BOOM') return Math.max(1, Math.round(20 * scale));
   if (m.key === 'DRAGON_RAGE') return Math.max(1, Math.round(40 * scale));
   if (m.key === 'SEISMIC_TOSS' || m.key === 'NIGHT_SHADE') return Math.max(1, Math.round(me.lv * scale));
   const atk = me.stats[m.special ? 3 : 1];
-  const def = Math.max(1, foe.stats[m.special ? 4 : 2]);
+  const half = m.effect === 'EFFECT_EXPLOSION' ? 2 : 1;
+  const def = Math.max(1, Math.floor(foe.stats[m.special ? 4 : 2] / half));
   let d = Math.floor(Math.floor(Math.floor((2 * me.lv) / 5 + 2) * power * atk / def) / 50) + 2;
   if (crit) d *= 2;
   if (me.types.includes(m.type)) d = Math.floor(d * 1.5);
@@ -79,6 +85,35 @@ const critRate = (m) => 1 / (HIGH_CRIT.has(m.effect) ? 8 : 16);
 const gcd = (spe, lv) => Math.round(clamp(700, 2000, 1200 * Math.sqrt((1.75 * lv + 5) / Math.max(1, spe))));
 const packSize = (recLv) => clamp(1, 6, Math.ceil((recLv - 5) / 10));
 const realLv = (region, lv) => (region === 'hoenn' ? Math.round(200 + lv - 175) : lv);
+
+/** O selvagem de um lugar da hunt, no nível `lv`. */
+function wildOf(h, s, lv) {
+  const sp = species(s[0]);
+  const st = stats(sp, lv, [15, 15, 15, 15, 15, 15], 0, false, h.region === 'outland' ? 1 : 0);
+  if (h.bulk !== 1) for (const q of [0, 2, 4]) st[q] = Math.max(1, Math.round(st[q] * h.bulk));
+  return { lv, types: sp.types, stats: st };
+}
+
+// Quantos selvagens batem ao mesmo tempo, em média, por tamanho do grupo (a mesma tabela do jogo).
+const MOB = [1, 1, 1.35, 3, 4.4, 5.6, 5.2];
+/** Vida que os selvagens da hunt tiram, por segundo, em parte da vida cheia (0,1 = 10%). */
+function hurtRate(mon, h) {
+  const me = fighter(mon);
+  const n = packSize(h.recLv);
+  const all = h.slots.reduce((s, x) => s + x[3], 0) || 1;
+  let sum = 0;
+  for (const s of h.slots) {
+    const w = wildOf(h, s, realLv(h.region, Math.round((s[1] + s[2]) / 2)));
+    const g = gcd(w.stats[5], w.lv);
+    const list = (s[4] || []).map(move).filter(Boolean)
+      .map((m) => ({ d: damage(m, w, me, { pack: 1 / n }) * accuracy(m) * (1 + critRate(m)), cd: Math.max(g, m.cd) })).sort((a, b) => b.d - a.d);
+    let free = 1 / g;
+    let dps = 0;
+    for (const m of list) { const use = Math.min(free, 1 / m.cd); dps += use * m.d; free -= use; if (free <= 0) break; }
+    sum += (s[3] / all) * dps * 1000;
+  }
+  return (MOB[n] * sum) / me.stats[0];
+}
 
 function fighter(mon) {
   const sp = species(mon.dex);
@@ -125,10 +160,7 @@ function simulate(mon, h, { seconds = 1200, seed = 7 } = {}) {
     const id = `${s[0]}:${lv}`;
     let k = kinds.get(id);
     if (!k) {
-      const sp = species(s[0]);
-      const st = stats(sp, lv, [15, 15, 15, 15, 15, 15], 0, false, h.region === 'outland' ? 1 : 0);
-      if (h.bulk !== 1) for (const q of [0, 2, 4]) st[q] = Math.max(1, Math.round(st[q] * h.bulk));
-      k = { lv, types: sp.types, stats: st };
+      k = wildOf(h, s, lv);
       // valor médio de cada golpe contra ele, para escolher o golpe
       k.avg = moves.map((m) => [1, 2].map((t) => damage(m, me, k, { targets: t }) * accuracy(m)
         * (m.effect === 'EFFECT_MULTI_HIT' ? 3 : m.effect === 'EFFECT_DOUBLE_HIT' || m.effect === 'EFFECT_TWINEEDLE' ? 2 : 1)));
@@ -265,8 +297,40 @@ function bestMoves(mon, h, { tms = false, real = null, extra = null, top = 3 } =
   return { now: now && row(mon.moves, now), best: list.map((x) => row(x.moves, x.r)), measured: !!(real && now), tried: combos(pool).length };
 }
 
+/** Bônus de XP de Pokémon com nível abaixo do treinador: 10% a cada 10 níveis, até 200%. */
+const veteran = (trainerLv, lv) => Math.min(2, Math.floor(Math.max(0, trainerLv - lv) / 10) * 0.1);
+
+/**
+ * O rendimento de um Pokémon numa hunt, com os golpes de agora. `gap`: segundos a mais por selvagem (andar, esperar);
+ * `real`: segundos por selvagem medidos; `boost`: bônus de XP da conta. `hurt` é a vida perdida a cada selvagem.
+ */
+function rate(mon, h, { gap = 0, real = null, boost = 1, seconds = 240, trainerLv = 40 } = {}) {
+  const r = simulate(mon, h, { seconds });
+  if (!r) return null;
+  const kill = real || r.kill + gap;
+  const hurt = hurtRate(mon, h) * kill + (r.self * kill) / 60;
+  // Gasto com poções: o preço por ponto de vida da melhor poção que o treinador pode comprar, com a sobra que o jogo estima.
+  const price = trainerLv < 20 ? 1.5 : trainerLv < 40 ? 4 / 3 : 1.2;
+  const healHour = (3600 / kill) * hurt * fighter(mon).stats[0] * price * 1.3;
+  return { h, kill, perHour: 3600 / kill, xpHour: (3600 / kill) * h.xpKill * boost, hurt, healHour, real: !!real };
+}
+
+// O passe que cada região pede. Em Kanto, Johto, Hoenn e Sinnoh, cada hunt pede também uma insígnia.
+const PASS = { johto: 'johto-pass', hoenn: 'hoenn-pass', boreal: 'sinnoh-pass', outland: 'outland-pass', frontier: 'frontier-pass' };
+const WITH_BADGES = new Set(['kanto', 'johto', 'hoenn', 'boreal']);
+/** A conta pode caçar aqui? 'sim', 'nao' ou 'talvez' (a região pede algo que o deck não lê). */
+function canHunt(h, access, trainerLv) {
+  if (h.minLv && (trainerLv || 0) < h.minLv) return 'nao';
+  if (!access) return 'talvez';
+  const badges = access.badges[h.region] || [];
+  const pass = !PASS[h.region] || badges.length > 0 || access.passes.includes(PASS[h.region]);
+  if (!pass) return access.bag ? 'nao' : 'talvez';
+  if (!WITH_BADGES.has(h.region)) return 'talvez';
+  return !h.badge || badges.includes(h.badge) ? 'sim' : 'nao';
+}
+
 const moveName = (id) => (DATA.moves[id] ? DATA.moves[id][0] : DATA.other[id]) || `Golpe ${id}`;
 
-const api = { moveName, usable, species, move, hunt, hunts, stats, damage, accuracy, critRate, gcd, packSize, realLv, typeMult, simulate, moveOptions, bestMoves, fighter };
+const api = { moveName, usable, hurtRate, veteran, rate, canHunt, species, move, hunt, hunts, stats, damage, accuracy, critRate, gcd, packSize, realLv, typeMult, simulate, moveOptions, bestMoves, fighter };
 if (typeof module === 'object') module.exports = api; else globalThis.analysisCalc = api;
 })();

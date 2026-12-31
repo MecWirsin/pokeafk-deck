@@ -28,6 +28,12 @@ let acc = -1;
 let uid = null;
 let huntId = null; // null: a hunt em que a conta está
 let tms = false;
+let tab = 'hunts';
+let region = '';
+let risky = false;
+let rows = 12;
+const REGIONS = { kanto: 'Kanto', johto: 'Johto', hoenn: 'Hoenn', boreal: 'Sinnoh', outland: 'Outland', frontier: 'Fronteira', orre: 'Orre', nightmare: 'Nightmare' };
+const cache = new Map(); // o ranking já calculado, enquanto nada mudou
 let limit = PAGE;
 
 function el(tag, cls, ...kids) {
@@ -70,7 +76,7 @@ function drawList() {
   const row = (m) => {
     const b = el('button', `mon${m.uid === uid ? ' on' : ''}`, sprite(m), el('span', '', el('b', '', nameOf(m)), el('small', '', `Nv. ${m.lv}`)));
     b.dataset.uid = m.uid;
-    b.addEventListener('click', () => { uid = m.uid; mark(); drawDetail(); });
+    b.addEventListener('click', () => { uid = m.uid; rows = 12; mark(); drawDetail(); });
     return b;
   };
   const party = a.party.filter(hit);
@@ -125,8 +131,11 @@ function drawDetail() {
   pick.setAttribute('list', 'hunts');
   pick.value = byId.get(hunt.id);
   pick.spellcheck = false;
-  pick.addEventListener('focus', () => pick.select());
+  // Ao clicar, o campo esvazia: assim a lista mostra todas as hunts, não só a que já estava escrita.
+  pick.addEventListener('focus', () => { pick.placeholder = byId.get(hunt.id); pick.value = ''; });
+  pick.addEventListener('blur', () => { if (!pick.value) pick.value = byId.get(hunt.id); });
   pick.addEventListener('change', () => {
+    if (!pick.value.trim()) return;
     const h = byLabel.get(pick.value) || HUNTS.find((x) => x.name.toLowerCase().includes(pick.value.trim().toLowerCase()));
     if (h) { huntId = h.id; drawDetail(); } else pick.value = byId.get(hunt.id);
   });
@@ -140,11 +149,18 @@ function drawDetail() {
   const drawIvs = (special) => ivs.replaceChildren(...STATS.map((s, k) => el('div', `iv ${ivClass(m, k, special)}`, el('small', '', s), String(m.ivs[k]))));
   drawIvs(sp ? sp.base[3] > sp.base[1] : false);
 
-  box.replaceChildren(
+  const parts = (...x) => box.replaceChildren(...x.filter(Boolean));
+  parts(
     el('div', 'head', sprite(m), el('div', '', el('h1', '', nameOf(m)),
       el('div', 'types', ...(sp ? sp.types : []).map((t) => el('span', `type t-${t}`, TYPES[t] || t)), el('span', 'muted', `Nv. ${m.lv} · ${NATURES[m.nature] || ''}`)), ivs)),
-    el('div', 'ask', el('label', '', 'Hunt', pick), el('label', 'check', chk, 'Incluir TMs que ele pode aprender')),
+    el('div', 'tabs', ...[['hunts', 'Melhores hunts'], ['moves', 'Golpes']].map(([id, text]) => {
+      const b = el('button', tab === id ? 'on' : '', text);
+      b.addEventListener('click', () => { if (tab !== id) { tab = id; drawDetail(); } });
+      return b;
+    })),
+    tab === 'moves' ? el('div', 'ask', el('label', '', 'Hunt', pick), el('label', 'check', chk, 'Incluir TMs que ele pode aprender')) : null,
     result);
+  if (tab === 'hunts') { rank(m, sp, a, result, drawIvs); return; }
   // Deixa a tela aparecer antes da conta (uns décimos de segundo).
   const mine = `${uid}|${hunt.id}|${tms}`;
   drawDetail.run = mine;
@@ -187,6 +203,106 @@ function solve(m, sp, hunt, a, out, drawIvs) {
   ]);
 }
 
+const xp = (v) => (v >= 1e6 ? `${num(v / 1e6, 2)} mi` : v >= 1000 ? `${num(v / 1000)} mil` : num(v));
+const riskOf = (hurt) => (hurt <= 0.1 ? ['baixo', 'low'] : hurt <= 0.25 ? ['médio', 'mid'] : ['alto', 'high']);
+
+/** O que se sabe do ritmo da conta: a folga por selvagem (andar, esperar) e o bônus de XP, tirados da hunt medida. */
+function context(m, a) {
+  let gap = 0.2;
+  let known = false;
+  const p = a.pace;
+  const lead = a.party.find((x) => x.uid === a.lead);
+  if (p && p.ms >= ENOUGH && p.kills > 0 && lead && K.hunt(a.where)) {
+    const s = K.simulate(lead, K.hunt(a.where), { seconds: 3600 });
+    if (s) { gap = Math.max(0, p.ms / 1000 / p.kills - s.kill); known = true; }
+  }
+  let boost = 1;
+  const b = a.boost;
+  const h = b && K.hunt(b.where);
+  if (h && h.xpKill && b.kills > 0) boost = (b.xp / b.kills / h.xpKill / (1 + K.veteran(a.trainer, b.lv))) * (1 + K.veteran(a.trainer, m.lv));
+  return { gap, known, boost, boosted: !!h };
+}
+const paceKey = (id, m) => `${id}|${m.uid}|${m.lv}|${[...m.moves].sort((x, y) => x - y).join('-')}`;
+
+/** Testa todas as hunts liberadas, em pedaços, para a janela não travar. */
+function rank(m, sp, a, out, drawIvs) {
+  if (!sp || m.form) { out.replaceChildren(el('p', 'empty', 'Esta forma ainda não entra na conta.')); return; }
+  const mine = `${acc}|${uid}|hunts|${Date.now()}`;
+  drawDetail.run = mine;
+  drawIvs(m.moves.map(K.move).filter((x) => x && x.special).length > m.moves.map(K.move).filter(Boolean).length / 2);
+  const ctx = context(m, a);
+  const opts = (h, seconds) => {
+    const p = (a.paces || {})[paceKey(h.id, m)];
+    return { gap: ctx.gap, boost: ctx.boost, seconds, trainerLv: a.trainer || 40, real: p && p.ms >= ENOUGH && p.kills > 0 ? p.ms / 1000 / p.kills : null };
+  };
+  const open = K.hunts().filter((h) => K.canHunt(h, a.access, a.trainer) !== 'nao');
+  const key = [uid, m.lv, m.moves, open.length, ctx.gap.toFixed(2), ctx.boost.toFixed(1)].join('|');
+  const done = cache.get(key);
+  if (done) { showRank(m, a, ctx, done, out); return; }
+  const res = [];
+  let i = 0;
+  const step = () => {
+    if (drawDetail.run !== mine || !out.isConnected) return;
+    const until = performance.now() + 25;
+    while (i < open.length && performance.now() < until) { const r = K.rate(m, open[i], opts(open[i], 180)); i++; if (r) res.push(r); }
+    if (i < open.length) { setTimeout(step, 0); return; }
+    res.sort((x, y) => y.xpHour - x.xpHour);
+    // As primeiras ganham uma simulação mais longa, que é a que decide a ordem entre elas.
+    const near = new Set([...res.filter((x) => x.hurt <= 0.25).slice(0, 40), ...res.slice(0, 20), ...res.filter((x) => x.h.id === a.where)]);
+    const all = res.map((x) => (near.has(x) ? K.rate(m, x.h, opts(x.h, 1500)) || x : x)).sort((x, y) => y.xpHour - x.xpHour);
+    if (cache.size > 30) cache.clear();
+    cache.set(key, all);
+    showRank(m, a, ctx, all, out);
+  };
+  setTimeout(step, 30);
+}
+
+function showRank(m, a, ctx, all, out) {
+  const here = all.find((x) => x.h.id === a.where);
+  const list = all.filter((x) => (risky || x.hurt <= 0.25) && (!region || x.h.region === region));
+  const sel = el('select', '', ...[['', 'Todas as regiões'], ...Object.entries(REGIONS)].map(([v, t]) => { const o = el('option', '', t); o.value = v; return o; }));
+  sel.value = region;
+  sel.addEventListener('change', () => { region = sel.value; rows = 12; showRank(m, a, ctx, all, out); });
+  const chk = el('input');
+  chk.type = 'checkbox';
+  chk.checked = risky;
+  chk.addEventListener('change', () => { risky = chk.checked; showRank(m, a, ctx, all, out); });
+  const row = (x, pos) => {
+    const [risk, cls] = riskOf(x.hurt);
+    const kinds = [...new Set(x.h.slots.map((s) => s[0]))];
+    const b = el('button', `hunt${x.h.id === a.where ? ' here' : ''}`, el('span', 'pos', pos ? String(pos) : '–'),
+      el('span', 'wild', ...kinds.slice(0, 3).map((dex) => sprite({ dex }))),
+      el('span', 'who', el('b', '', x.h.name), el('small', '', `${REGIONS[x.h.region] || x.h.region} · nv. ${x.h.recLv}${K.canHunt(x.h, a.access, a.trainer) === 'talvez' ? ' · confira o acesso' : ''}`)),
+      el('span', 'num', el('b', '', xp(x.xpHour)), el('small', '', 'XP por hora')),
+      el('span', 'num', el('b', '', num(x.perHour)), el('small', '', 'selvagens/h')),
+      el('span', `num risk ${cls}`, el('b', '', `risco ${risk}`), el('small', '', `cura ₽ ${xp(x.healHour)}/h`)),
+      el('span', `mark${x.real ? ' real' : ''}`, x.real ? 'medido' : 'estimado'));
+    b.title = `Perde uns ${num(x.hurt * 100)}% da vida por selvagem. Clique para ver os melhores golpes nesta hunt.`;
+    b.addEventListener('click', () => { huntId = x.h.id; tab = 'moves'; drawDetail(); });
+    return b;
+  };
+  const best = list[0];
+  const gain = best && here && here.xpHour > 0 ? best.xpHour / here.xpHour - 1 : null;
+  const tip = !best ? 'Nenhuma hunt com esse filtro serve para ele. Tente outra região ou mostre as de risco alto.'
+    : gain === null ? `A melhor para ele agora é ${best.h.name}, com uns ${xp(best.xpHour)} de XP por hora.`
+      : gain < 0.05 ? 'A hunt em que a conta está já é uma das melhores para ele.'
+        : `Em ${best.h.name} ele faria uns ${xp(best.xpHour)} de XP por hora: ${gain >= 1 ? `${num(gain + 1, 1)} vezes o` : `${num(gain * 100)}% a mais que o`} da hunt em que a conta está. A cura custaria uns ₽ ${xp(best.healHour)} por hora.`;
+  const more = list.length > rows ? el('button', 'more', `Mostrar mais ${Math.min(20, list.length - rows)}`) : null;
+  if (more) more.addEventListener('click', () => { rows += 20; showRank(m, a, ctx, all, out); });
+  const at = here ? all.filter((x) => risky || x.hurt <= 0.25 || x === here).indexOf(here) + 1 : 0;
+  const shown = list.slice(0, rows);
+  out.replaceChildren(...[
+    el('div', 'ask', el('label', '', 'Região', sel), el('label', 'check', chk, 'Mostrar as de risco alto')),
+    el('p', 'tip', tip),
+    here && !shown.includes(here) ? el('h2', '', 'A hunt de agora') : null,
+    here && !shown.includes(here) ? row(here, at) : null,
+    el('h2', '', `Melhores para ele, com os golpes de agora`),
+    ...shown.map((x) => row(x, list.indexOf(x) + 1)),
+    more,
+    el('p', 'notes', `${a.access ? 'Só entram as hunts que as insígnias e os passes da conta liberam.' : 'As insígnias da conta ainda não foram lidas: confira se a hunt está liberada.'} ${ctx.boosted ? `O XP já conta o bônus medido na conta (${num(ctx.boost, 1)} vezes).` : 'XP sem os bônus da conta: eles entram depois de alguns minutos caçando.'} O XP é o do Pokémon. Risco é a vida perdida por selvagem: baixo até 10%, médio até 25%. O gasto com cura é uma estimativa com poções da loja.`),
+  ].filter(Boolean));
+}
+
 function draw() { drawAccounts(); drawList(); drawDetail(); }
 
 $('#hunts').replaceChildren(...[...byLabel.keys()].map((l) => { const o = el('option'); o.value = l; return o; }));
@@ -207,6 +323,7 @@ window.analysis.onData((d) => {
   if (lists) drawList();
   // O detalhe só é refeito quando muda algo que altera a resposta, para não atrapalhar quem está lendo.
   const now = cur().pace && cur().pace.ms >= ENOUGH;
-  if ((!before && now) || (!huntId && had && had.where !== cur().where)) drawDetail();
+  const news = tab === 'hunts' && had && (!had.boost !== !cur().boost || !had.access !== !cur().access);
+  if (news || (!before && now) || (!huntId && had && had.where !== cur().where)) drawDetail();
 });
 window.analysis.ready();

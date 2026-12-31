@@ -27,7 +27,18 @@ function mergeMons(old, patch) {
   return patch.order.map((uid) => byUid.get(uid)).filter(Boolean);
 }
 
-const emptyState = () => ({ party: [], box: [], trainer: null, hunt: null, session: null });
+const emptyState = () => ({ party: [], box: [], trainer: null, hunt: null, session: null, access: null });
+
+/** O que libera hunts: as insígnias por região e os passes de viagem. Da mochila, só os nomes dos passes. */
+function readAccess(st, me) {
+  const nums = (v) => (Array.isArray(v) ? v.filter(Number.isInteger) : null);
+  const a = st.access || { badges: {}, passes: [] };
+  const badges = { ...a.badges };
+  if (nums(me.badges)) badges.hoenn = nums(me.badges);
+  for (const [r, v] of Object.entries(isObj(me.badgesBy) ? me.badgesBy : {})) if (nums(v)) badges[r] = nums(v);
+  const got = Object.entries(isObj(me.bag) ? me.bag : {}).filter(([k, n]) => k.endsWith('-pass') && n > 0).map(([k]) => k);
+  st.access = { badges, passes: [...new Set([...a.passes, ...got])], bag: a.bag || isObj(me.bag) };
+}
 
 /** Aplica uma mensagem do jogo ao estado. Devolve true se algo que interessa mudou. */
 function applyMessage(st, m) {
@@ -40,6 +51,7 @@ function applyMessage(st, m) {
       st.party = mons(me.party);
       st.box = mons(m.box || me.box);
       trainer();
+      if (isObj(m.me)) readAccess(st, me);
       if (isObj(m.inst) && m.inst.hunt) st.hunt = String(m.inst.hunt);
       return true;
     case 'me': {
@@ -48,7 +60,9 @@ function applyMessage(st, m) {
       if (party) st.party = mergeMons(st.party, party);
       if (box) st.box = mergeMons(st.box, box);
       trainer();
-      return !!(party || box || me.trainer);
+      const access = me.badges || me.badgesBy || me.bag;
+      if (access) readAccess(st, me);
+      return !!(party || box || me.trainer || access);
     }
     case 'entered': st.hunt = m.hunt ? String(m.hunt) : null; return true;
     case 'left': st.hunt = null; return true;
