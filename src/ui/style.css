@@ -227,3 +227,6 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 #rest[hidden] { display: none; }
 #rest p { margin: 0; font-size: 18px; color: var(--text); }
 #rest button { margin-top: 8px; }
+
+/* Janela estreita: o botão da análise fica só com o ícone. */
+@media (max-width: 1340px) { #analysis .wide { display: none; } }

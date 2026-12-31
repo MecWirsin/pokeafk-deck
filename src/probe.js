@@ -23,6 +23,7 @@ async function prepare(i, wc) {
     ]);
     fs.mkdirSync(DIR, { recursive: true });
     const st = r.state;
+    analyzer.changed(i, st);
     wc.once('destroyed', () => analyzer.forget(i));
     const cpu = () => {
       const m = app.getAppMetrics();
