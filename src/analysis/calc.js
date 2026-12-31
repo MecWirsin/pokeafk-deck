@@ -334,8 +334,25 @@ function canHunt(h, access, trainerLv) {
   return !h.badge || badges.includes(h.badge) ? 'sim' : 'nao';
 }
 
+/**
+ * Farm de shiny: para cada espécie da hunt, de quanto em quanto tempo aparece um shiny dela e quanto leva até capturar com
+ * AFK Ball, uma bola por shiny que aparece. `r` é o resultado de rate(). As bolas saem da calculadora de captura do jogo.
+ */
+function shinies(r, vip = true) {
+  if (!r || !r.h.shiny || r.h.region === 'outland') return []; // na Outland o shiny é de espécie sorteada
+  const total = r.h.slots.reduce((s, x) => s + x[3], 0);
+  const share = new Map();
+  for (const s of r.h.slots) share.set(s[0], (share.get(s[0]) || 0) + s[3] / total);
+  return [...share].filter(([dex]) => DATA.catch[dex]).map(([dex, w]) => {
+    const [mean, max, plain] = DATA.catch[dex];
+    const seen = 1 / (r.shinyHour * w); // horas entre um e outro
+    const balls = vip ? mean : plain;
+    return { dex, r, seen, balls, hours: seen * balls, max: vip ? seen * max : null };
+  });
+}
+
 const moveName = (id) => (DATA.moves[id] ? DATA.moves[id][0] : DATA.other[id]) || `Golpe ${id}`;
 
-const api = { moveName, usable, hurtRate, veteran, rate, canHunt, species, move, hunt, hunts, stats, damage, accuracy, critRate, gcd, packSize, realLv, typeMult, simulate, moveOptions, bestMoves, fighter };
+const api = { moveName, usable, hurtRate, veteran, rate, shinies, canHunt, species, move, hunt, hunts, stats, damage, accuracy, critRate, gcd, packSize, realLv, typeMult, simulate, moveOptions, bestMoves, fighter };
 if (typeof module === 'object') module.exports = api; else globalThis.analysisCalc = api;
 })();

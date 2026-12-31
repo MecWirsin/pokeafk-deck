@@ -29,6 +29,11 @@ let uid = null;
 let huntId = null; // null: a hunt em que a conta está
 let tms = false;
 let tab = 'hunts';
+let vsUid = null; // o outro Pokémon da aba Comparar
+let level = false; // comparar os dois no mesmo nível
+let farmTier = 'A';
+let vip = true;
+try { vip = localStorage.getItem('vip') !== 'nao'; } catch { /* conta com VIP */ }
 let region = '';
 let risky = false;
 let rows = 12;
@@ -199,14 +204,16 @@ function drawDetail() {
   parts(
     el('div', 'head', sprite(m), el('div', '', el('h1', '', nameOf(m)),
       el('div', 'types', ...(sp ? sp.types : []).map((t) => el('span', `type t-${t}`, TYPES[t] || t)), el('span', 'muted', `Nv. ${m.lv} · ${NATURES[m.nature] || ''}`), tierChips(m.dex)), ivs)),
-    el('div', 'tabs', ...[['hunts', 'Melhores hunts'], ['moves', 'Golpes']].map(([id, text]) => {
+    el('div', 'tabs', ...[['hunts', 'Melhores hunts'], ['moves', 'Golpes'], ['vs', 'Comparar'], ['shiny', 'Shiny']].map(([id, text]) => {
       const b = el('button', tab === id ? 'on' : '', text);
       b.addEventListener('click', () => { if (tab !== id) { tab = id; drawDetail(); } });
       return b;
     })),
     tab === 'moves' ? el('div', 'ask', el('label', '', 'Hunt', pick), el('label', 'check', chk, 'Incluir TMs que ele pode aprender')) : null,
+    tab === 'vs' ? el('div', 'ask', el('label', '', 'Comparar com', other(m, a)), el('label', '', 'Hunt', pick), el('label', 'check', same(), 'Mesmo nível')) : null,
     result);
-  if (tab === 'hunts') { rank(m, sp, a, result, drawIvs); return; }
+  if (tab === 'hunts' || tab === 'shiny') { rank(m, sp, a, result, drawIvs); return; }
+  if (tab === 'vs') { compare(m, hunt, a, result); return; }
   // Deixa a tela aparecer antes da conta (uns décimos de segundo).
   const mine = `${uid}|${hunt.id}|${tms}`;
   drawDetail.run = mine;
@@ -273,18 +280,21 @@ const paceKey = (id, m) => `${id}|${m.uid}|${m.lv}|${[...m.moves].sort((x, y) =>
 /** Testa todas as hunts liberadas, em pedaços, para a janela não travar. */
 function rank(m, sp, a, out, drawIvs) {
   if (!sp || m.form) { out.replaceChildren(el('p', 'empty', 'Esta forma ainda não entra na conta.')); return; }
-  const mine = `${acc}|${uid}|hunts|${Date.now()}`;
-  drawDetail.run = mine;
   drawIvs(m.moves.map(K.move).filter((x) => x && x.special).length > m.moves.map(K.move).filter(Boolean).length / 2);
+  ranking(m, a, out, begin(), (all, ctx) => (tab === 'shiny' ? showShiny : showRank)(m, a, ctx, all, out));
+}
+/** Marca a conta que vale agora: quando a pessoa muda de tela, a anterior para. */
+function begin() { drawDetail.run = `${Date.now()}|${Math.random()}`; return drawDetail.run; }
+function ranking(m, a, out, mine, then) {
   const ctx = context(m, a);
   const opts = (h, seconds) => {
     const p = (a.paces || {})[paceKey(h.id, m)];
     return { gap: ctx.gap, boost: ctx.boost, seconds, trainerLv: a.trainer || 40, real: p && p.ms >= ENOUGH && p.kills > 0 ? p.ms / 1000 / p.kills : null };
   };
   const open = K.hunts().filter((h) => K.canHunt(h, a.access, a.trainer) !== 'nao');
-  const key = [uid, m.lv, m.moves, open.length, ctx.gap.toFixed(2), ctx.boost.toFixed(1)].join('|');
+  const key = [m.uid, m.lv, m.moves, open.length, ctx.gap.toFixed(2), ctx.boost.toFixed(1)].join('|');
   const done = cache.get(key);
-  if (done) { showRank(m, a, ctx, done, out); return; }
+  if (done) { then(done, ctx); return; }
   const res = [];
   let i = 0;
   const step = () => {
@@ -299,7 +309,7 @@ function rank(m, sp, a, out, drawIvs) {
     const all = res.map((x) => (near.has(x) ? K.rate(m, x.h, opts(x.h, 1500)) || x : x)).sort((x, y) => y.xpHour - x.xpHour);
     if (cache.size > 30) cache.clear();
     cache.set(key, all);
-    showRank(m, a, ctx, all, out);
+    then(all, ctx);
   };
   setTimeout(step, 30);
 }
@@ -397,6 +407,149 @@ function showRank(m, a, ctx, all, out) {
   ].filter(Boolean));
 }
 
+const hours = (h) => (h < 1 ? `${num(h * 60)} min` : h < 10 ? `${num(h, 1)} h` : `${num(h)} h`);
+
+/** Farm de shiny: a melhor hunt para cada espécie, da que sai mais rápido para a mais demorada. */
+function showShiny(m, a, ctx, all, out) {
+  const again = () => { rows = 12; showShiny(m, a, ctx, all, out); };
+  const q = wildQ.toLowerCase();
+  const good = (dex) => !tiers || !farmTier || (tierOf(dex) || []).some((x) => x && (farmTier === 'S' ? 'S' : 'SA').includes(x.tier));
+  let list = all.filter((x) => (risky || x.hurt <= 0.25) && (!region || x.h.region === region)).flatMap((x) => K.shinies(x, vip))
+    .filter((x) => (q ? (K.species(x.dex)?.name || '').toLowerCase().includes(q) : good(x.dex))).sort((x, y) => x.hours - y.hours);
+  // Sem procurar um Pokémon, cada espécie aparece uma vez, na hunt em que sai mais rápido.
+  if (!q) { const seen = new Set(); list = list.filter((x) => !seen.has(x.dex) && seen.add(x.dex)); }
+
+  const wild = el('input');
+  wild.type = 'text';
+  wild.placeholder = 'Shiny que você quer';
+  wild.setAttribute('aria-label', 'Shiny que você quer');
+  wild.spellcheck = false;
+  wild.value = wildQ;
+  wild.setAttribute('list', 'wilds');
+  wild.addEventListener('change', () => { wildQ = wild.value.trim(); again(); });
+  const check = (on, set) => { const c = el('input'); c.type = 'checkbox'; c.checked = on; c.addEventListener('change', () => { set(c.checked); again(); }); return c; };
+
+  const row = (x) => {
+    const [risk, cls] = riskOf(x.r.hurt);
+    const b = el('button', `hunt${x.r.h.id === a.where ? ' here' : ''}`, sprite({ dex: x.dex, shiny: true }),
+      el('span', 'who', el('span', 'l1', el('b', '', K.species(x.dex)?.name || ''), x.r.h.id === a.where ? el('em', '', 'você está aqui') : null, tierChips(x.dex, true)),
+        el('small', '', [x.r.h.name.split(' · ').filter((s) => s !== K.species(x.dex)?.name).join(' · '), REGIONS[x.r.h.region] || x.r.h.region, `nv. ${x.r.h.recLv}`].filter(Boolean).join(' · '),
+          K.canHunt(x.r.h, a.access, a.trainer) === 'talvez' && a.access ? el('em', 'warn', 'confira o acesso') : null)),
+      el('span', 'num', hours(x.seen)), el('span', 'num', num(x.balls)), el('span', 'num by', `~${hours(x.hours)}`),
+      el('span', 'num', x.max ? hours(x.max) : '—'), el('span', `num ${cls}`, el('b', '', risk)));
+    b.title = 'Clique para ver os melhores golpes nesta hunt.';
+    b.addEventListener('click', () => { huntId = x.r.h.id; tab = 'moves'; drawDetail(); });
+    return b;
+  };
+  const th = (t, tip) => { const s = el('span', 'num', t); s.title = tip; return s; };
+  const head = el('div', 'hunt thead', el('span'), el('span', '', 'Shiny'), th('Aparece', 'De quanto em quanto tempo aparece um shiny desta espécie, em média'),
+    th('AFK Balls', 'Quantas AFK Balls gasta em média até capturar'), th('Captura', 'Tempo médio caçando até capturar'), th('Máximo', 'Tempo em que a captura fica garantida, com VIP'), th('Risco', 'Vida perdida por selvagem'));
+  const best = list[0];
+  const left = list.length - rows;
+  const more = left > 0 ? el('button', 'more', `Mostrar mais ${Math.min(20, left)}`) : null;
+  if (more) more.addEventListener('click', () => { rows += 20; showShiny(m, a, ctx, all, out); });
+  out.replaceChildren(...[
+    el('div', 'ask', wild, choice('Região', region, [['', 'Todas as regiões'], ...Object.entries(REGIONS)], (v) => { region = v; again(); }),
+      tiers ? choice('Tier', farmTier, [['A', 'Tier S e A'], ['S', 'Só tier S'], ['', 'Todos os tiers']], (v) => { farmTier = v; again(); }) : null,
+      el('label', 'check', check(vip, (v) => { vip = v; try { localStorage.setItem('vip', v ? 'sim' : 'nao'); } catch { /* vale só agora */ } }), 'Com VIP'),
+      el('label', 'check', check(risky, (v) => { risky = v; }), 'Risco alto')),
+    el('p', 'tip', best ? `Mais rápido: ${K.species(best.dex)?.name} shiny em ${best.r.h.name}, uns ${hours(best.hours)} de caça em média até capturar.` : 'Nenhuma hunt liberada tem esse shiny. Tente outro filtro ou marque risco alto.'),
+    best ? el('div', 'table', head, ...list.slice(0, rows).map(row)) : null, more,
+    el('details', 'notes', el('summary', '', 'Como ler esta tabela'),
+      el('p', '', 'É uma média: com sorte sai bem antes, com azar passa disso.'),
+      el('p', '', 'Conta uma AFK Ball em cada shiny que aparece, começando do zero: as bolas que você já gastou naquela espécie não entram.'),
+      el('p', '', 'Não conta bônus. O boost de shiny e o de captura cortam o tempo mais ou menos pela metade, cada um.'),
+      el('p', '', 'Sem VIP não há captura garantida, e a média de bolas é maior.')),
+  ].filter(Boolean));
+}
+
+/** O campo que escolhe o outro Pokémon da comparação. */
+function other(m, a) {
+  const s = el('select');
+  const list = allOf(a).filter((x) => x.uid !== m.uid && K.species(x.dex) && !x.form);
+  const party = new Set((a.party || []).map((x) => x.uid));
+  const opt = (x) => { const o = el('option', '', `${nameOf(x)} · Nv. ${x.lv} · IVs ${x.ivs.join('/')}`); o.value = x.uid; return o; };
+  const group = (t, xs) => { const g = el('optgroup', '', ...xs.map(opt)); g.label = t; return g; };
+  const none = el('option', '', 'Escolha um Pokémon');
+  none.value = '';
+  s.append(none, group('Equipe', list.filter((x) => party.has(x.uid))),
+    group('PC', list.filter((x) => !party.has(x.uid)).sort((x, y) => nameOf(x).localeCompare(nameOf(y)) || y.lv - x.lv)));
+  s.value = list.some((x) => String(x.uid) === String(vsUid)) ? String(vsUid) : '';
+  s.addEventListener('change', () => { vsUid = s.value || null; drawDetail(); });
+  return s;
+}
+function same() {
+  const c = el('input');
+  c.type = 'checkbox';
+  c.checked = level;
+  c.addEventListener('change', () => { level = c.checked; drawDetail(); });
+  return c;
+}
+
+function compare(m, hunt, a, out) {
+  const o = allOf(a).find((x) => String(x.uid) === String(vsUid));
+  if (!o || o.uid === m.uid) { out.replaceChildren(el('p', 'empty', 'Escolha acima o Pokémon que você quer comparar com este.')); return; }
+  if (m.form || !K.species(m.dex)) { out.replaceChildren(el('p', 'empty', 'Esta forma ainda não entra na conta.')); return; }
+  const mine = begin();
+  const top = Math.max(m.lv, o.lv);
+  const two = [m, o].map((x) => (level && x.lv !== top ? { ...x, lv: top } : x));
+  setTimeout(() => {
+    if (drawDetail.run !== mine || !out.isConnected) return;
+    const sides = two.map((x) => {
+      const ctx = context(x, a);
+      const b = K.bestMoves(x, hunt, { extra: ctx.gap });
+      const opts = { gap: ctx.gap, boost: ctx.boost, seconds: 1500, trainerLv: a.trainer || 40 };
+      const ids = b && b.best.length ? b.best[0].moves.map((y) => y.id) : null;
+      return { m: x, stats: K.fighter(x).stats, now: K.rate(x, hunt, opts), best: ids && K.rate({ ...x, moves: ids }, hunt, opts), moves: ids ? b.best[0].moves.map((y) => y.name) : [] };
+    });
+    showCompare(sides, hunt, out);
+    // A melhor hunt de cada um vem depois: testa todas as liberadas.
+    const ask = (i) => ranking(two[i], a, out, mine, (all) => {
+      if (drawDetail.run !== mine) return;
+      sides[i].top = all.find((x) => x.hurt <= 0.25) || null;
+      showCompare(sides, hunt, out);
+      if (i === 0) ask(1);
+    });
+    ask(0);
+  }, 30);
+}
+
+function showCompare(sides, hunt, out) {
+  const [A, B] = sides;
+  const line = (name, get, show, up = true) => {
+    const v = sides.map(get);
+    const both = v.every((x) => typeof x === 'number');
+    const win = !both || Math.abs(v[0] - v[1]) <= Math.max(Math.abs(v[0]), Math.abs(v[1])) * 0.01 ? -1 : (v[0] > v[1]) === up ? 0 : 1;
+    return el('div', 'vs', el('span', 'muted', name), ...v.map((x, i) => el('span', i === win ? 'win' : '', x === null || x === undefined ? '—' : show(x))));
+  };
+  const words = (name, get) => el('div', 'vs', el('span', 'muted', name), ...sides.map((s) => el('span', '', get(s))));
+  const who = (s) => `${nameOf(s.m)} nv. ${s.m.lv}`;
+  const [x, y] = sides.map((s) => (s.best ? s.best.xpHour : 0));
+  const [w, l] = x >= y ? [A, B] : [B, A];
+  const more = Math.max(x, y) / Math.max(1, Math.min(x, y)) - 1;
+  const tip = !x && !y ? 'Nenhum dos dois derruba os selvagens desta hunt.' : !Math.min(x, y) ? `Nesta hunt só ${who(w)} dá conta.`
+    : more < 0.03 ? 'Nesta hunt os dois rendem praticamente o mesmo XP.'
+      : `Nesta hunt, ${who(w)} rende ${more >= 1 ? `${num(more + 1, 1)} vezes o XP de` : `${num(more * 100)}% mais XP que`} ${who(l)}, cada um com seus melhores golpes.`;
+  const cell = (s) => el('span', 'l1', sprite(s.m), el('b', '', nameOf(s.m)), el('small', '', `Nv. ${s.m.lv}`));
+  const best = (s) => (s.top === undefined ? 'calculando…' : s.top ? `${s.top.h.name}: ${xp(s.top.xpHour)} de XP/h` : 'nenhuma segura');
+  out.replaceChildren(
+    el('p', 'tip', tip),
+    el('div', 'table', el('div', 'vs thead', el('span'), cell(A), cell(B)),
+      el('div', 'vs sub', `Nesta hunt: ${hunt.name}`),
+      line('Abates/h, golpes de agora', (s) => s.now && s.now.perHour, (v) => num(v)),
+      line('Abates/h, melhores golpes', (s) => s.best && s.best.perHour, (v) => num(v)),
+      line('XP/h, melhores golpes', (s) => s.best && s.best.xpHour, xp),
+      line('₽/h, melhores golpes', (s) => s.best && s.best.moneyHour, money),
+      line('Vida perdida por selvagem', (s) => s.best && s.best.hurt * 100, (v) => `${num(v, 1)}%`, false),
+      words('Melhores golpes', (s) => s.moves.join(', ') || '—'),
+      el('div', 'vs sub', 'No geral'),
+      words('Melhor hunt, golpes de agora', best),
+      ...STATS.map((t, k) => line(t, (s) => s.stats[k], (v) => num(v))),
+      words('IVs', (s) => s.m.ivs.join(' / ')),
+      words('Natureza', (s) => NATURES[s.m.nature] || '—')),
+    el('p', 'notes', 'Verde é o melhor dos dois. Tudo aqui é estimado, com o ritmo e o bônus de XP medidos na conta. Quem tem nível bem abaixo do treinador ganha mais XP; marque "Mesmo nível" para tirar essa diferença.'));
+}
+
 function draw() { drawAccounts(); drawList(); drawDetail(); }
 
 $('#hunts').replaceChildren(...[...byLabel.keys()].map((l) => { const o = el('option'); o.value = l; return o; }));
@@ -422,7 +575,7 @@ window.analysis.onData((d) => {
   if (lists) drawList();
   // O detalhe só é refeito quando muda algo que altera a resposta, para não atrapalhar quem está lendo.
   const now = cur().pace && cur().pace.ms >= ENOUGH;
-  const news = tab === 'hunts' && had && (!had.boost !== !cur().boost || !had.access !== !cur().access);
+  const news = tab !== 'moves' && had && (!had.boost !== !cur().boost || !had.access !== !cur().access);
   if (news || (!before && now) || (!huntId && had && had.where !== cur().where)) drawDetail();
 });
 window.analysis.ready();
