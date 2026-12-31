@@ -106,7 +106,7 @@ const HITS = [2, 2, 2, 3, 3, 3, 4, 5];
 function simulate(mon, h, { seconds = 1200, seed = 7 } = {}) {
   const me = fighter(mon);
   if (!me) return null;
-  const moves = mon.moves.map(move).filter(usable);
+  const moves = [...mon.moves].sort((a, b) => a - b).map(move).filter(usable); // a ordem não muda o resultado
   if (!moves.length) return null;
   const rnd = rng(seed);
   const cap = packSize(h.recLv);
