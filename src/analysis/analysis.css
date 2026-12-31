@@ -50,6 +50,7 @@ input[type="search"], input[type="text"] { width: 100%; background: var(--back);
 .iv.good { border-color: var(--good); }
 .iv.bad { border-color: var(--bad); }
 .iv.max { background: var(--top); color: #2b2205; border-color: var(--top); }
+.iv.max.good { border-color: var(--good); box-shadow: 0 0 0 1px var(--good); }
 .iv.max small { color: #5c4c13; }
 
 .ask { display: flex; gap: 12px; align-items: end; margin-top: 14px; }

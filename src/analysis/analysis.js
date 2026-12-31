@@ -93,10 +93,10 @@ function mark() {
 /** Verde e vermelho só no que pesa para este Pokémon: o ataque que ele usa, a vida e a velocidade. */
 function ivClass(m, k, special) {
   const v = m.ivs[k];
-  if (v >= 31) return 'max';
+  const top = v >= 31 ? 'max ' : '';
   const main = k === (special ? 3 : 1);
-  if (!main && k !== 0 && k !== 5) return '';
-  return v >= (main ? 28 : 25) ? 'good' : 'bad';
+  if (!main && k !== 0 && k !== 5) return top;
+  return top + (v >= (main ? 28 : 25) ? 'good' : 'bad');
 }
 
 function moveCard(x, now) {
