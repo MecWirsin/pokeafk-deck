@@ -72,7 +72,7 @@ const under = (url, hosts) => {
 };
 const within = (p, ms) => Promise.race([p.catch(() => null), new Promise((r) => { setTimeout(() => r(null), ms); })]);
 
-function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, googleBlocked, refresh, changed, toggled, onInput }) {
+function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, googleBlocked, refresh, changed, toggled, onInput, notified }) {
   const L = cfg.lives;
   /** slots[conta][0 a 3] = { platform, login, view, page, sound, live, status, points, … } ou null */
   const slots = Array.from({ length: N }, () => Array(PER_ACCOUNT).fill(null));
@@ -437,6 +437,7 @@ function createLiveCenter({ cfg, save, accounts: N, getWindow, isGoogleLogin, go
           if (!L.auto[i] && Notification.isSupported()) {
             const n = new Notification({ title: `${s.login} saiu do ar`, body: `A live que a ${cfg.names[i]} estava assistindo acabou. Escolha outra em 📺 Lives.` });
             n.on('click', show);
+            n.on('show', () => { if (notified) notified(); });
             n.show();
           }
         }

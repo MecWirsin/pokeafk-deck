@@ -20,6 +20,7 @@ const ultra = require('./ultra');
 const userscripts = require('./userscripts');
 const vote = require('./vote');
 const { Updater } = require('./updater');
+const { fixShortcut } = require('./shortcut');
 
 const GAME_URL = 'https://pokeafk.io/#jogar';
 const GAME_ORIGIN = 'https://pokeafk.io';
@@ -1383,6 +1384,8 @@ function createWindow() {
   ui.webContents.on('will-navigate', (e) => e.preventDefault());
 
   liveCenter = createLiveCenter({
+    // O aviso refaz o atalho do menu Iniciar com a pasta temporária (ver shortcut.js); espera o Windows terminar.
+    notified: () => setTimeout(fixIcon, 5000),
     cfg, save, accounts: N, isGoogleLogin, googleBlocked,
     getWindow: () => win,
     refresh: refreshLives,
@@ -1451,9 +1454,13 @@ app.on('second-instance', () => {
 });
 
 // No Windows, os avisos ("o streamer saiu do ar") precisam do id do app.
-if (process.platform === 'win32') app.setAppUserModelId('io.pokeafk.deck.fan');
+const APP_ID = 'io.pokeafk.deck.fan';
+// Num perfil separado (testes), o atalho do deck de verdade fica como está.
+const fixIcon = () => { if (!app.commandLine.hasSwitch('user-data-dir')) fixShortcut(APP_ID); };
+if (process.platform === 'win32') app.setAppUserModelId(APP_ID);
 
 app.whenReady().then(() => {
+  fixIcon();
   buildAppMenu();
   createWindow();
 });
