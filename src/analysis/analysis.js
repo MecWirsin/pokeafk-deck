@@ -67,6 +67,22 @@ function drawAccounts() {
   }));
 }
 
+// Equipe e PC recolhem com um clique no título; a janela lembra da última escolha.
+let closed = {};
+try { closed = JSON.parse(localStorage.getItem('recolhidos')) || {}; } catch { /* começa com tudo aberto */ }
+function section(id, title, count, searching, kids) {
+  const shut = !!closed[id] && !searching; // na busca, os dois lados aparecem
+  const b = el('button', 'sec', el('span', 'arrow', shut ? '▸' : '▾'), `${title} · ${count}`);
+  b.setAttribute('aria-expanded', String(!shut));
+  b.title = shut ? 'Mostrar' : 'Esconder';
+  b.addEventListener('click', () => {
+    closed[id] = !closed[id];
+    try { localStorage.setItem('recolhidos', JSON.stringify(closed)); } catch { /* vale só até fechar */ }
+    drawList();
+  });
+  return shut ? [b] : [b, ...kids()];
+}
+
 function drawList() {
   const a = cur();
   const box = $('#list');
@@ -82,9 +98,9 @@ function drawList() {
   const party = a.party.filter(hit);
   const pc = (a.box || []).filter(hit).sort((x, y) => y.lv - x.lv || x.dex - y.dex);
   const out = [];
-  if (party.length) out.push(el('h3', '', 'Equipe'), ...party.map(row));
-  if (pc.length) out.push(el('h3', '', `PC · ${pc.length}`), ...pc.slice(0, limit).map(row));
-  if (pc.length > limit) {
+  if (party.length) out.push(...section('equipe', 'Equipe', party.length, !!q, () => party.map(row)));
+  if (pc.length) out.push(...section('pc', 'PC', pc.length, !!q, () => pc.slice(0, limit).map(row)));
+  if (pc.length > limit && (q || !closed.pc)) {
     const more = el('button', 'more', `Mostrar mais ${Math.min(PAGE, pc.length - limit)}`);
     more.addEventListener('click', () => { limit += PAGE; drawList(); });
     out.push(more);
