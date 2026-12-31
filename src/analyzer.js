@@ -1,13 +1,14 @@
-// A janela 📊 Análise e o ritmo medido nas hunts. Por enquanto só na versão de teste (a que tem "leitura" no nome).
+// A janela 📊 Análise, a leitura das contas e o ritmo medido nas hunts. Só roda se a pessoa ligar (cfg.analysis).
 // Recebe o que o reader.js leu (equipe, PC e o resumo da caçada) e manda para a janela, onde a conta é feita. Só lê:
 // nada daqui clica ou manda algo para o jogo. O ritmo fica guardado no computador, em analise-ritmo.json.
 const { app, BrowserWindow, ipcMain } = require('electron');
 const fs = require('fs');
 const path = require('path');
+const { attachReader } = require('./reader');
 
-const ON = /leitura/.test(app.getVersion());
 const LIVE = 10000; // a janela aberta recebe novidades no máximo a cada 10 s
 
+const readers = new Map(); // conta → { r, wc }
 const states = new Map(); // conta → estado lido
 const last = new Map(); // conta → última medida
 let names = () => [];
@@ -75,6 +76,38 @@ function forget(i, st) {
   boosts.delete(i);
 }
 
+/** Liga a leitura numa conta, antes de a página dela abrir. Se algo falhar, o jogo abre do mesmo jeito, sem a leitura. */
+async function attach(i, wc) {
+  const had = readers.get(i);
+  if (had && had.wc === wc) return;
+  try {
+    const got = attachReader(wc, { onChange: (s) => { if (readers.get(i)?.wc === wc) changed(i, s); } });
+    readers.set(i, { wc, got });
+    const r = await Promise.race([got, new Promise((_, no) => setTimeout(() => no(new Error('a leitura demorou')), 3000))]);
+    if (wc.isDestroyed()) return;
+    changed(i, r.state);
+    wc.once('destroyed', () => {
+      if (readers.get(i)?.wc === wc) readers.delete(i);
+      forget(i, r.state);
+    });
+  } catch (e) {
+    if (readers.get(i)?.wc === wc) readers.delete(i);
+    console.error('análise:', e.message);
+  }
+}
+
+/** Desliga a leitura de todas as contas, sem mexer no jogo, e fecha a janela. */
+async function stop() {
+  const all = [...readers.values()];
+  readers.clear();
+  states.clear();
+  last.clear();
+  boosts.clear();
+  savePace();
+  if (win && !win.isDestroyed()) win.close();
+  await Promise.all(all.map(({ got }) => got.then((r) => r.stop()).catch(() => {})));
+}
+
 /** Uma assinatura curta da equipe e do PC, para só mandar as listas de novo quando algo mudou nelas. */
 const listSig = (st) => (st ? [...st.party, ...st.box].map((m) => `${m.uid}${m.lv}${m.moves}`).join() : '');
 
@@ -100,7 +133,6 @@ function send(full) {
 }
 
 function open({ names: getNames, openExternal, tiers: getTiers }) {
-  if (!ON) return;
   names = getNames;
   if (getTiers) tiers = getTiers;
   if (win && !win.isDestroyed()) {
@@ -132,10 +164,8 @@ function open({ names: getNames, openExternal, tiers: getTiers }) {
   win.on('closed', () => { win = null; clearInterval(timer); savePace(); });
 }
 
-if (ON) {
-  ipcMain.on('analysis:ready', (e) => { if (win && !win.isDestroyed() && e.sender === win.webContents) send(true); });
-  setInterval(savePace, 60000).unref();
-  app.on('before-quit', () => { if (paceDirty) { try { fs.writeFileSync(paceFile(), JSON.stringify(pace)); } catch { /* fica sem o último minuto */ } } });
-}
+ipcMain.on('analysis:ready', (e) => { if (win && !win.isDestroyed() && e.sender === win.webContents) send(true); });
+setInterval(savePace, 60000).unref();
+app.on('before-quit', () => { if (paceDirty) { try { fs.writeFileSync(paceFile(), JSON.stringify(pace)); } catch { /* fica sem o último minuto */ } } });
 
-module.exports = { ON, open, changed, forget };
+module.exports = { open, attach, stop, changed, forget };

@@ -21,7 +21,6 @@ const userscripts = require('./userscripts');
 const vote = require('./vote');
 const { Updater } = require('./updater');
 const { fixShortcut } = require('./shortcut');
-const probe = require('./probe');
 const analyzer = require('./analyzer');
 const { tiersFrom } = require('./tiers');
 
@@ -175,7 +174,6 @@ function sendStateNow() {
     livesOn: livesData && livesData.partners ? livesData.partners.filter((p) => p.live).length : null,
     reduceMotion: cfg.reduceMotion,
     gamer,
-    analysis: analyzer.ON,
     scripts: scriptStore ? {
       count: scriptStore.list.filter((x) => x.enabled).length,
       updates: scriptStore.list.filter((x) => userscripts.newer(x.remoteVersion, x.meta.version)).length,
@@ -481,7 +479,8 @@ function startAccount(i) {
   });
   wc.on('before-input-event', (e, input) => handleShortcut(e, input));
 
-  probe.prepare(i, wc).then(() => { if (!wc.isDestroyed()) wc.loadURL(GAME_URL).catch(() => {}); });
+  // A leitura da 📊 Análise, se ligada, entra antes de a página abrir: a lista de Pokémon só vem uma vez, na entrada.
+  Promise.resolve(cfg.analysis && analyzer.attach(i, wc)).then(() => { if (!wc.isDestroyed()) wc.loadURL(GAME_URL).catch(() => {}); });
   layoutViews();
 }
 
@@ -699,6 +698,39 @@ function toggleMotion() {
   sendState();
 }
 
+/** Liga ou desliga a leitura das contas para a 📊 Análise. Ligar recarrega as contas abertas; desligar, não. */
+async function setAnalysis(on) {
+  if (cfg.analysis === on) return;
+  cfg.analysis = on;
+  save();
+  if (!on) { await analyzer.stop(); return; }
+  await Promise.all(accounts.map(async (a, i) => {
+    if (!a.view || a.view.webContents.isDestroyed()) return;
+    const wc = a.view.webContents;
+    await analyzer.attach(i, wc);
+    if (cfg.analysis && !wc.isDestroyed()) wc.reload();
+  }));
+}
+
+let askingAnalysis = false;
+/** O botão 📊: na primeira vez, explica o que é lido e pergunta. */
+async function openAnalysis() {
+  if (!cfg.analysis) {
+    if (askingAnalysis) return;
+    askingAnalysis = true;
+    const { response } = await showBox(win, {
+      type: 'question', icon: '📊', title: 'Análise', buttons: ['Ligar a Análise', 'Agora não'], defaultId: 0, cancelId: 1,
+      message: 'Ligar a Análise dos seus Pokémon?',
+      detail: 'Mostra as melhores hunts, os melhores golpes, a comparação de dois Pokémon e o farm de shiny, com os Pokémon de cada conta.\n\n'
+        + 'O deck lê o que o jogo já manda para o seu computador: Pokémon, insígnias, passes e o ritmo da caça. Não clica em nada, não guarda senha, dinheiro nem chat, e nada sai do seu computador.\n\n'
+        + 'As contas abertas recarregam uma vez. Para desligar: menu ⋯.',
+    }).finally(() => { askingAnalysis = false; });
+    if (response !== 0 || !win) return;
+    setAnalysis(true);
+  }
+  analyzer.open({ names: () => cfg.names, openExternal, tiers: () => tiersFrom(scriptStore) });
+}
+
 /** O ⋯ da barra de cima: o que se usa de vez em quando. */
 function moreMenu() {
   return Menu.buildFromTemplate([
@@ -706,6 +738,7 @@ function moreMenu() {
     { type: 'separator' },
     { label: 'Eco: repetir meus cliques nas outras contas', type: 'checkbox', checked: cfg.echo, click: toggleEcho },
     { label: 'Menos animações no jogo', type: 'checkbox', checked: cfg.reduceMotion, click: toggleMotion },
+    { label: 'Análise: ler os Pokémon das contas', type: 'checkbox', checked: cfg.analysis, click: () => (cfg.analysis ? setAnalysis(false) : openAnalysis()) },
     { type: 'separator' },
     { label: `Tela cheia (${IS_MAC ? '⌃⌘F' : 'F11'})`, type: 'checkbox', checked: win.isFullScreen(), click: toggleFullscreen },
     { label: 'Tutorial', click: () => { setGamer(false); tour.start(liveCenter.showing() ? 'lives' : 'deck'); } },
@@ -786,7 +819,7 @@ ipcMain.on('deck:action', (event, msg) => {
     case 'gamer': setGamer(!gamer); break;
     case 'lives': setGamer(false); if (liveCenter) liveCenter.toggle(); break;
     case 'scripts': openScriptsWindow(); break;
-    case 'analysis': analyzer.open({ names: () => cfg.names, openExternal, tiers: () => tiersFrom(scriptStore) }); break;
+    case 'analysis': openAnalysis(); break;
     case 'script-menu':
       if (i >= 0 && accounts[i].view) Menu.buildFromTemplate(scriptCommandsMenu(accounts[i].view.webContents)).popup({ window: win });
       break;

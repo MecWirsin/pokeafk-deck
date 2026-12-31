@@ -71,6 +71,13 @@ Em resumo:
   quando um bônus está acabando. Não há espectador falso: sem live tocando, não há ponto novo.
 - **Vínculo da Twitch e da Kick:** o pedido do painel de lives do jogo abre numa janela com o login daquela conta do deck
   (`src/link.js`), e não no navegador da pessoa. Quem autoriza é a pessoa.
+- **📊 Análise** (desligada de fábrica): uma janela com os Pokémon da equipe e do PC de cada conta e, para o escolhido: as **melhores
+  hunts** que a conta acessa (por XP, ₽, abates ou shiny por hora, com risco e gasto de cura), os **melhores golpes** em cada
+  hunt, a **comparação** de dois Pokémon e o **farm de shiny** (tempo até aparecer e capturar). A conta segue as regras do jogo e
+  se ajusta ao ritmo medido na caça. **Só lê:** escuta as mensagens que o jogo já recebe (`src/reader.js`), fica só com os campos de
+  uma lista fechada (Pokémon, nível do treinador, insígnias, passes e resumo da caça) e descarta o resto, inclusive o token de
+  login e o chat. Nada sai do computador; em disco fica só o ritmo por hunt (`analise-ritmo.json`). Liga no primeiro clique, com
+  explicação, e desliga em **⋯ → Análise**. Os selos de tier vêm do pokeAFK Tools instalado (`src/tiers.js`).
 - **🧩 Scripts:** userscripts (`.user.js`, o formato do Tampermonkey), como o pokeAFK Tools, sem extensão. Rodam nas
   contas pelo preload, num mundo isolado; as funções `GM_*` são do deck: o armazenamento é um só para as 4 contas
   (arquivo na pasta `scripts` dos dados), o `GM_xmlhttpRequest` só fala com os sites do `@connect`, os comandos do
@@ -127,6 +134,9 @@ e o `.dmg` sozinho a cada tag `v*` (por exemplo `git tag v0.1.0 && git push --ta
 | `src/echo.js`, `src/preload-game.js` | O eco de cliques |
 | `src/lives.js` | A lista dos parceiros e os vínculos, lidos do jogo |
 | `src/livecenter.js`, `src/lives/`, `src/preload-lives.js`, `src/preload-slot.js` | A tela de Lives, a fila, a economia e o corte de anúncios |
+| `src/analyzer.js`, `src/analysis/`, `src/preload-analysis.js` | A janela 📊 Análise, as contas (`calc.js`) e os dados do jogo (`data.js`) |
+| `src/reader.js` | A leitura das mensagens que o jogo recebe, para a Análise |
+| `src/tiers.js` | Os tiers do pokeAFK Tools instalado |
 | `src/ultra.js` | Os cliques do ⚡ ULTRA no menu do jogo |
 | `src/permissions.js` | O que os sites abertos no deck podem pedir |
 | `src/tour.js`, `src/tour/`, `src/preload-tour.js` | O tutorial do primeiro acesso |

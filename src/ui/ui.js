@@ -178,7 +178,6 @@
     $('#gamer').classList.toggle('on', state.gamer);
     $('#rest').hidden = !state.gamer;
     $('#ultra').classList.toggle('on', state.ultra);
-    $('#analysis').hidden = !state.analysis;
     const sc = state.scripts || { count: 0, updates: 0 };
     $('#scripts').classList.toggle('on', sc.count > 0);
     $('#scriptsUp').textContent = sc.updates ? '⬆' : '';

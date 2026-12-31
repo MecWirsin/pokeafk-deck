@@ -127,6 +127,7 @@ Na primeira vez que o deck abre, um **tutorial** mostra para que serve cada bot�
 | **⋯ → Eco** | Um clique numa conta se repete nas outras que estão à vista, no mesmo botão. O que você digita nunca é repetido. Só funciona dentro do jogo: nunca em telas de login. |
 | **⋯ → Menos animações** | Corta as animações que ficam rodando sem parar. Deixe ligado em computador mais fraco. |
 | **📺 Lives** | Troca entre o jogo e a tela das lives: os **streamers parceiros** ao vivo na Twitch e na Kick, até 2 lives da Twitch e 2 da Kick por conta, e o bônus. O número vermelho é quantos estão ao vivo agora (atualiza a cada 2 min). |
+| **📊 Análise** | As melhores hunts e golpes para os Pokémon de cada conta, comparação e farm de shiny. Vem desligada. Veja [Análise](#análise-dos-pokémon). |
 | **🧩 Scripts** | Os userscripts (`.user.js`, o mesmo formato do Tampermonkey) das 4 contas. O **pokeAFK Tools** já vem instalado. Veja [Scripts](#scripts-pokeafk-tools). |
 | **⋯ → Tela cheia** | F11 no Windows, ⌃⌘F no Mac. |
 
@@ -209,6 +210,25 @@ computador (nesta ordem), porque o Google não aceita login dentro de apps.
 **Regras do TopIdle:** são dele, não do deck. Os termos falam em **um voto por pessoa**, e votos de contas artificiais podem
 ser anulados. O site também pode bloquear quando muitas contas votam pela mesma internet; o próprio aviso tem um pedido de
 liberação ("Quero pedir liberação para mais contas"). Na dúvida, pergunte a eles antes: contato@topidle.com.
+
+## Análise dos Pokémon
+
+O botão **📊 Análise** abre uma janela com os Pokémon da equipe e do PC de cada conta. Ela vem **desligada**: no primeiro clique,
+o deck explica o que lê e pergunta se você quer ligar. As contas abertas recarregam uma vez.
+
+Escolha a conta em cima, o Pokémon à esquerda e uma das abas:
+
+- **Melhores hunts:** as hunts que a conta acessa, com XP, dinheiro, abates e shiny por hora. Clique no título da coluna para
+  ordenar, ou filtre por Pokémon, região e tier.
+- **Golpes:** o melhor conjunto de golpes numa hunt.
+- **Comparar:** dois Pokémon da conta lado a lado.
+- **Shiny:** de quanto em quanto tempo o shiny aparece, quantas AFK Balls gasta e quanto tempo leva até capturar, em média.
+
+O que tem **~** ou "estimado" é cálculo. Com 5 minutos de caça, a hunt de agora passa a usar o ritmo real da conta.
+
+**O que o deck lê:** Pokémon, nível do treinador, insígnias, passes e o resumo da caça, que o jogo já manda para o seu computador.
+Ele não clica em nada, não guarda senha, dinheiro nem chat, e não envia nada para ninguém. Mesmo assim, é uma ferramenta de fã,
+sem ligação com o jogo: use por sua conta. Para desligar: **⋯ → Análise: ler os Pokémon das contas**.
 
 ## Scripts (pokeAFK Tools)
 

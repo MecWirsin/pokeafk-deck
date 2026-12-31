@@ -121,10 +121,9 @@ async function attachReader(wc, { onChange = () => {}, onFrame = null, isGame = 
   await send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: true, flatten: true });
   return {
     state: st,
-    /** Pausa ou volta a escuta, para medir quanto ela custa. */
-    listen: (on) => Promise.all([...workers].map((w) => send(on ? 'Network.enable' : 'Network.disable', on ? net : {}, w))),
     stop: async () => {
       dbg.removeListener('message', onMessage);
+      await Promise.all([...workers].map((w) => send('Network.disable', {}, w)));
       await send('Target.setAutoAttach', { autoAttach: false, waitForDebuggerOnStart: false, flatten: true });
     },
   };

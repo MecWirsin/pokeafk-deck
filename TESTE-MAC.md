@@ -42,6 +42,9 @@ selecione a área).
 8. No menu **⋯**, clique em **Tutorial**: aparecem balões sobre os botões. Avance com **Próximo** até o fim. Abra de novo e feche com **Esc**.
    (Num Mac onde o deck nunca foi aberto, o tutorial aparece sozinho.)
 
+9. Clique em **📊 Análise** e em **Ligar a Análise**: as contas recarregam e a janela abre. Com uma conta no jogo, os Pokémon dela aparecem à esquerda.
+   Clique nas abas **Golpes**, **Comparar** e **Shiny**. Depois desligue em **⋯ → Análise: ler os Pokémon das contas**: a janela fecha e o jogo continua.
+
 ## 4. Lives
 
 1. Clique em **📺 Lives**: a tela das lives aparece no lugar do jogo, com as 4 contas em cima, quem está ao vivo à esquerda e 4 quadros no meio (Twitch em cima, Kick embaixo).

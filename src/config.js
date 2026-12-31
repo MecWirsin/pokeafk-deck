@@ -22,6 +22,7 @@ function defaults() {
     echo: false,
     ultra: false,
     reduceMotion: true,
+    analysis: false,         // ler as contas para a janela 📊 Análise (desligado de fábrica)
     windowBounds: null,
     maximized: true,
     tour: false,             // já viu o tutorial do deck
@@ -90,6 +91,8 @@ function load(file) {
   cfg.echo = !!cfg.echo;
   cfg.ultra = !!cfg.ultra;
   cfg.reduceMotion = cfg.reduceMotion !== false;
+  // Quem já usou a Análise (há ritmo medido guardado) continua com ela ligada.
+  cfg.analysis = typeof raw.analysis === 'boolean' ? raw.analysis : fs.existsSync(path.join(path.dirname(file), 'analise-ritmo.json'));
   cfg.maximized = cfg.maximized !== false;
   const b = cfg.windowBounds;
   cfg.windowBounds = b && [b.x, b.y, b.width, b.height].every(Number.isFinite) ? b : null;
