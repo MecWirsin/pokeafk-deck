@@ -1,0 +1,7 @@
+{
+  "name": "pokeafk-deck-dados",
+  "private": true,
+  "type": "module",
+  "description": "Confere os arquivos públicos do jogo e gera os dados da Análise. Não vai no deck.",
+  "dependencies": { "acorn": "8.19.2" }
+}

@@ -559,6 +559,44 @@ $('#hunts').replaceChildren(...[...byLabel.keys()].map((l) => { const o = el('op
 }
 $('#search').addEventListener('input', () => { limit = PAGE; drawList(); });
 
+/** Embaixo da lista: de que dia são os números do jogo. O clique mostra o que mudou. */
+let game = window.analysis.game?.info || null;
+const day = (d) => (d ? d.split('-').reverse().join('/') : '');
+const newest = () => (game && game.changes[0] ? `${game.changes[0].at} ${game.changes[0].lines.length}` : '');
+function drawGame() {
+  const b = $('#game');
+  b.hidden = !game || !game.at;
+  if (b.hidden) return;
+  const old = !!(game.review || game.update);
+  let seen = '';
+  try { seen = localStorage.getItem('novidades') || ''; } catch { /* mostra o ponto */ }
+  b.className = old ? 'old' : newest() && seen !== newest() ? 'new' : '';
+  b.textContent = old ? '⚠ Números podem estar desatualizados' : `Dados do jogo de ${day(game.at)}`;
+  b.title = 'Ver o que mudou no jogo';
+}
+function showNews() {
+  const box = $('#news');
+  const close = el('button', 'more', 'Fechar');
+  close.addEventListener('click', () => box.close());
+  const title = el('h1', '', 'O que mudou no jogo');
+  title.id = 'newsTitle';
+  box.replaceChildren(...[
+    title,
+    game.update ? el('p', 'warn', 'O jogo mudou uma regra. Atualize o deck: clique na versão, no canto de baixo da janela principal.')
+      : game.review ? el('p', 'warn', `O jogo mudou em ${day(game.review)} algo que a Análise ainda não acompanha. Até a revisão, use os números com cuidado.`) : null,
+    ...game.changes.flatMap((c) => [el('h2', '', day(c.at)), el('ul', '', ...c.lines.map((l) => el('li', '', l)))]),
+    game.changes.length ? null : el('p', 'muted', 'Nenhuma mudança anotada ainda.'),
+    el('p', 'muted', `Números do jogo de ${day(game.at)}${game.checked ? `, conferidos em ${day(game.checked)}` : ''}. O deck procura novidades quando você abre a Análise.`),
+    close,
+  ].filter(Boolean));
+  box.showModal();
+  try { localStorage.setItem('novidades', newest()); } catch { /* o ponto volta na próxima vez */ }
+  drawGame();
+}
+$('#game').addEventListener('click', showNews);
+window.analysis.onInfo?.((i) => { game = i; drawGame(); });
+drawGame();
+
 window.analysis.onData((d) => {
   if (d.tiers !== undefined) tiers = d.tiers;
   const had = cur();

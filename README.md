@@ -78,6 +78,10 @@ Em resumo:
   uma lista fechada (Pokémon, nível do treinador, insígnias, passes e resumo da caça) e descarta o resto, inclusive o token de
   login e o chat. Nada sai do computador; em disco fica só o ritmo por hunt (`analise-ritmo.json`). Liga no primeiro clique, com
   explicação, e desliga em **⋯ → Análise**. Os selos de tier vêm do pokeAFK Tools instalado (`src/tiers.js`).
+  **Os números acompanham o jogo:** 4 vezes por dia, um robô no GitHub (`.github/workflows/dados.yml`, código em `tools/dados`) confere os
+  arquivos públicos do jogo. Se só números mudaram, ele publica o arquivo de dados no ramo `dados`, e o deck baixa sozinho ao abrir a
+  Análise (`src/gamedata.js`), sem versão nova. Se uma **regra** mudou, ele não publica: a janela avisa que os números podem estar
+  desatualizados até alguém revisar. O que mudou aparece no botão **Dados do jogo**, embaixo da lista.
 - **🧩 Scripts:** userscripts (`.user.js`, o formato do Tampermonkey), como o pokeAFK Tools, sem extensão. Rodam nas
   contas pelo preload, num mundo isolado; as funções `GM_*` são do deck: o armazenamento é um só para as 4 contas
   (arquivo na pasta `scripts` dos dados), o `GM_xmlhttpRequest` só fala com os sites do `@connect`, os comandos do
@@ -136,6 +140,8 @@ e o `.dmg` sozinho a cada tag `v*` (por exemplo `git tag v0.1.0 && git push --ta
 | `src/livecenter.js`, `src/lives/`, `src/preload-lives.js`, `src/preload-slot.js` | A tela de Lives, a fila, a economia e o corte de anúncios |
 | `src/analyzer.js`, `src/analysis/`, `src/preload-analysis.js` | A janela 📊 Análise, as contas (`calc.js`) e os dados do jogo (`data.js`) |
 | `src/reader.js` | A leitura das mensagens que o jogo recebe, para a Análise |
+| `src/gamedata.js`, `src/analysis/valid.js` | Os dados novos do jogo: baixar e conferir |
+| `tools/dados/`, `.github/workflows/dados.yml` | O robô que confere o jogo e publica os dados (não vai no deck) |
 | `src/tiers.js` | Os tiers do pokeAFK Tools instalado |
 | `src/ultra.js` | Os cliques do ⚡ ULTRA no menu do jogo |
 | `src/permissions.js` | O que os sites abertos no deck podem pedir |

@@ -5,6 +5,7 @@ const { app, BrowserWindow, ipcMain } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { attachReader } = require('./reader');
+const gamedata = require('./gamedata');
 
 const LIVE = 10000; // a janela aberta recebe novidades no máximo a cada 10 s
 
@@ -132,6 +133,22 @@ function send(full) {
   win.webContents.send('analysis:data', full ? { accounts, tiers: tiers() } : { accounts });
 }
 
+/** O jogo mudou estes golpes: o ritmo medido antes com eles não serve mais. */
+function dropPace(moves) {
+  loadPace();
+  const old = new Set(moves);
+  for (const k of Object.keys(pace)) if (k.split('|')[4]?.split('-').some((m) => old.has(+m))) { delete pace[k]; paceDirty = true; }
+}
+
+/** Procura dados mais novos do jogo. Se chegaram, a janela abre de novo com eles. */
+async function freshen() {
+  const moves = await gamedata.refresh();
+  if (moves) dropPace(moves);
+  if (!win || win.isDestroyed()) return;
+  if (moves) win.webContents.reload();
+  else win.webContents.send('analysis:info', gamedata.current().info);
+}
+
 function open({ names: getNames, openExternal, tiers: getTiers }) {
   names = getNames;
   if (getTiers) tiers = getTiers;
@@ -160,10 +177,12 @@ function open({ names: getNames, openExternal, tiers: getTiers }) {
   win.loadFile(path.join(__dirname, 'analysis', 'index.html'));
   win.webContents.setWindowOpenHandler(({ url }) => { openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e) => e.preventDefault());
+  win.webContents.once('did-finish-load', freshen);
   timer = setInterval(() => { if (win && !win.isMinimized()) send(false); }, LIVE);
-  win.on('closed', () => { win = null; clearInterval(timer); savePace(); });
+  win.on('closed', () => { win = null; clearInterval(timer); savePace(); gamedata.release(); });
 }
 
+ipcMain.on('analysis:game', (e) => { e.returnValue = win && !win.isDestroyed() && e.sender === win.webContents ? gamedata.current() : null; });
 ipcMain.on('analysis:ready', (e) => { if (win && !win.isDestroyed() && e.sender === win.webContents) send(true); });
 setInterval(savePace, 60000).unref();
 app.on('before-quit', () => { if (paceDirty) { try { fs.writeFileSync(paceFile(), JSON.stringify(pace)); } catch { /* fica sem o último minuto */ } } });

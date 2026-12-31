@@ -1,0 +1,101 @@
+# Confere, 4 vezes por dia, se o jogo mudou Pokémon, golpes ou hunts. Se mudou, publica só os dados no ramo "dados", que o
+# deck baixa sozinho (sem versão nova). Regra nova ou mudança grande não é publicada: a execução falha, e o GitHub avisa por e-mail.
+# Depois de revisar uma mudança grande: Actions → Dados do jogo → Run workflow → "revisado".
+name: Dados do jogo
+
+on:
+  schedule:
+    - cron: '23 3,9,15,21 * * *'
+  workflow_dispatch:
+    inputs:
+      revisado:
+        description: 'Uma pessoa conferiu a mudança grande e aprovou'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dados
+
+jobs:
+  # Roda código do jogo: sem permissão de escrita e sem segredos.
+  ler:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      nova: ${{ steps.baixa.outputs.nova }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+        working-directory: tools/dados
+      - id: baixa
+        env:
+          REPO: ${{ github.repository }}
+          REVISADO: ${{ inputs.revisado }}
+        run: |
+          curl -sf -m 30 "https://raw.githubusercontent.com/$REPO/dados/estado.json" -o estado.json || echo '{}' > estado.json
+          conhecida=$(node -p 'const e=JSON.parse(require("fs").readFileSync("estado.json","utf8"));/^main-[\w-]{8}\.js$/.test(e.game||"")?e.game:""')
+          if [ "$REVISADO" = "true" ]; then conhecida=""; fi
+          node tools/dados/baixa.mjs jogo $conhecida
+          if [ -f jogo/jogo.json ]; then echo "nova=sim" >> "$GITHUB_OUTPUT"; else echo "nova=nao" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.baixa.outputs.nova == 'sim'
+        run: node tools/dados/extrai.mjs jogo saida.json
+      - if: steps.baixa.outputs.nova == 'sim'
+        uses: actions/upload-artifact@v4
+        with:
+          name: saida
+          path: saida.json
+          retention-days: 7
+
+  # Só lida com os números já extraídos.
+  publicar:
+    needs: ler
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - if: needs.ler.outputs.nova == 'sim'
+        uses: actions/download-artifact@v4
+        with:
+          name: saida
+      - name: Abrir o ramo dos dados
+        run: |
+          if git fetch -q --depth 1 origin dados; then git worktree add -q pub FETCH_HEAD; else git worktree add -q --detach pub; (cd pub && git checkout -q --orphan novo && git rm -rfq .); fi
+      - id: decide
+        env:
+          NOVA: ${{ needs.ler.outputs.nova }}
+          REVISADO: ${{ inputs.revisado && 'sim' || '' }}
+        run: |
+          if [ "$NOVA" = "sim" ]; then node tools/dados/publica.cjs saida.json pub mensagem.txt; else node tools/dados/confirma.cjs pub; fi
+      - name: Publicar
+        run: |
+          cd pub
+          git add estado.json
+          if [ -f dados.json ]; then git add dados.json; fi
+          if git diff --cached --quiet; then echo "nada novo"; exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Dados do jogo conferidos"
+          git push -q origin HEAD:refs/heads/dados
+      - name: Avisar no Discord
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: |
+          if [ -n "$DISCORD_WEBHOOK" ] && [ -s mensagem.txt ]; then
+            node -e 'process.stdout.write(JSON.stringify({content:require("fs").readFileSync("mensagem.txt","utf8"),allowed_mentions:{parse:[]}}))' > corpo.json
+            curl -sf -m 30 -H 'content-type: application/json' --data-binary @corpo.json "$DISCORD_WEBHOOK" || echo "::warning::não consegui avisar no Discord"
+          fi
+      - if: steps.decide.outputs.revisar == 'sim'
+        run: |
+          echo "::error::O jogo mudou uma regra ou mudou demais. Os dados não foram publicados: precisa de revisão."
+          exit 1

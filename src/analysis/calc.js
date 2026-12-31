@@ -1,7 +1,8 @@
 // O cálculo da análise: dano, status e uma simulação da caça, golpe a golpe. Só contas: não lê nem escreve nada fora.
 // Roda na própria janela de análise, para não ocupar o deck. Os números (espécies, golpes e hunts) ficam no data.js; as regras seguem as do jogo e são conferidas contra ele.
 (() => {
-const DATA = typeof module === 'object' ? require('./data.js') : globalThis.analysisData;
+// Na janela, o deck entrega os dados mais novos que baixou; sem eles, valem os que vieram na versão.
+let DATA = typeof module === 'object' ? require('./data.js') : globalThis.analysis?.game?.data || globalThis.analysisData;
 
 const clamp = (a, b, v) => Math.max(a, Math.min(b, v));
 const AREA = new Set(['cone', 'circle', 'area', 'beam']);
@@ -353,6 +354,6 @@ function shinies(r, vip = true) {
 
 const moveName = (id) => (DATA.moves[id] ? DATA.moves[id][0] : DATA.other[id]) || `Golpe ${id}`;
 
-const api = { moveName, usable, hurtRate, veteran, rate, shinies, canHunt, species, move, hunt, hunts, stats, damage, accuracy, critRate, gcd, packSize, realLv, typeMult, simulate, moveOptions, bestMoves, fighter };
+const api = { use: (d) => { DATA = d; }, moveName, usable, hurtRate, veteran, rate, shinies, canHunt, species, move, hunt, hunts, stats, damage, accuracy, critRate, gcd, packSize, realLv, typeMult, simulate, moveOptions, bestMoves, fighter };
 if (typeof module === 'object') module.exports = api; else globalThis.analysisCalc = api;
 })();

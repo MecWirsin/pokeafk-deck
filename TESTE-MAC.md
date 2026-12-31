@@ -43,7 +43,7 @@ selecione a área).
    (Num Mac onde o deck nunca foi aberto, o tutorial aparece sozinho.)
 
 9. Clique em **📊 Análise** e em **Ligar a Análise**: as contas recarregam e a janela abre. Com uma conta no jogo, os Pokémon dela aparecem à esquerda.
-   Clique nas abas **Golpes**, **Comparar** e **Shiny**. Depois desligue em **⋯ → Análise: ler os Pokémon das contas**: a janela fecha e o jogo continua.
+   Clique nas abas **Golpes**, **Comparar** e **Shiny**, e em **Dados do jogo**, embaixo da lista. Depois desligue em **⋯ → Análise: ler os Pokémon das contas**: a janela fecha e o jogo continua.
 
 ## 4. Lives
 

@@ -226,6 +226,10 @@ Escolha a conta em cima, o Pokémon à esquerda e uma das abas:
 
 O que tem **~** ou "estimado" é cálculo. Com 5 minutos de caça, a hunt de agora passa a usar o ritmo real da conta.
 
+**Quando o jogo muda:** os números de Pokémon, golpes e hunts se atualizam sozinhos quando você abre a Análise, sem versão nova do
+deck. Clique em **Dados do jogo**, embaixo da lista, para ver o que mudou. Se aparecer **Números podem estar desatualizados**, o jogo
+mudou uma regra que o deck ainda não acompanha. Os tiers se atualizam com o pokeAFK Tools.
+
 **O que o deck lê:** Pokémon, nível do treinador, insígnias, passes e o resumo da caça, que o jogo já manda para o seu computador.
 Ele não clica em nada, não guarda senha, dinheiro nem chat, e não envia nada para ninguém. Mesmo assim, é uma ferramenta de fã,
 sem ligação com o jogo: use por sua conta. Para desligar: **⋯ → Análise: ler os Pokémon das contas**.

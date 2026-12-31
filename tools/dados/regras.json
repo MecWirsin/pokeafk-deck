@@ -1,0 +1,79 @@
+{
+  "constantes": "7b04f6dde949d798d8d3",
+  "atlas": {
+    "shallow": "b02db332e76b58b52150",
+    "deep": "2c78e59e92e7abd630c3"
+  },
+  "bulk": {
+    "shallow": "fe34adfcc4c4c465d0ce",
+    "deep": "a25eeae9220b300fb0e4"
+  },
+  "xpKill": {
+    "shallow": "969f7e59b4f1f32e2bf6",
+    "deep": "cf8eae1885b24af805f2"
+  },
+  "loot": {
+    "shallow": "5907e29075b0fd168b7b",
+    "deep": "836a09db58daa0d1426e"
+  },
+  "wildMoves": {
+    "shallow": "05061259b6ec4d4812e4",
+    "deep": "b3991cf44e81a9f13c80"
+  },
+  "entry": {
+    "shallow": "ead5b6c0503993afe111",
+    "deep": "89b535f3835ac54614b7"
+  },
+  "capture": {
+    "shallow": "4fb763f3d98358a2dace",
+    "deep": "4debefabef58c3a481d7"
+  },
+  "hunt": {
+    "shallow": "e85bb19bb88ad93749eb",
+    "deep": "9a06710936163b319c45"
+  },
+  "skill": {
+    "shallow": "75c737e7e7456be34e63",
+    "deep": "7a7c12540f1a68e462b0"
+  },
+  "learnset": {
+    "shallow": "3a7603b94b0292474097",
+    "deep": "0f2b1f3ade32bd80c0f2"
+  },
+  "realLevel": {
+    "shallow": "4382a05c035eff4c1fb4",
+    "deep": "8584ec7707820d36ced0"
+  },
+  "pack": {
+    "shallow": "faaf0997e16d885d29bd",
+    "deep": "6c9c87965041722dba62"
+  },
+  "packDamage": {
+    "shallow": "fc365190dd9f0b7e11ea",
+    "deep": "7855e8553b974aeb9915"
+  },
+  "damage": {
+    "shallow": "a64d1f113b5f92427742",
+    "deep": "bca962b6022fb8a0e50e"
+  },
+  "crit": {
+    "shallow": "1059c2342c1d332e18ab",
+    "deep": "1ab9c887a7eb51e3734e"
+  },
+  "accuracy": {
+    "shallow": "a100e11804bb6b1c7e7d",
+    "deep": "7a631a37f9dcb576bedd"
+  },
+  "stats": {
+    "shallow": "eb3bba439d9eeae66661",
+    "deep": "f6e0ef49fdf599571781"
+  },
+  "gcd": {
+    "shallow": "c805645657ac98463f67",
+    "deep": "7311d41c46faaa04b823"
+  },
+  "cooldown": {
+    "shallow": "e97a6ceb6da48654ba01",
+    "deep": "9e2ca44531953f9d24bf"
+  }
+}
