@@ -118,7 +118,8 @@ async function attachReader(wc, { onChange = () => {}, onFrame = null, isGame = 
     }
   };
   dbg.on('message', onMessage);
-  await send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: true, flatten: true });
+  // Só os Workers: um quadro de outro site (o captcha do login) ficaria parado para sempre se entrasse aqui.
+  await send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: true, flatten: true, filter: [{ type: 'worker' }, { exclude: true }] });
   return {
     state: st,
     stop: async () => {
