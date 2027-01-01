@@ -3,6 +3,20 @@
  "game": "main-Ccefx2Kw.js",
  "changes": [
   {
+   "at": "2027-01-01",
+   "lines": [
+    "Rolling Kick: recarga de 4 s para 3 s, alcance mudou",
+    "Fire Blast: recarga de 12 s para 10 s",
+    "Sludge Bomb: recarga de 6 s para 4 s",
+    "Cross Chop: recarga de 12 s para 8 s",
+    "Heat Wave: recarga de 6 s para 4 s",
+    "Overheat: efeito próprio mudou",
+    "Psycho Boost: efeito próprio mudou",
+    "Flare Blitz: recarga de 3,5 s para 6 s, preparo de 0,5 s para 0 s",
+    "Os TMs ou quem pode aprender mudaram"
+   ]
+  },
+  {
    "at": "2026-12-31",
    "lines": [
     "Ice Beam: recarga de 6 s para 4 s",
@@ -13,9 +27,7 @@
  ],
  "rules": 1,
  "checked": "2027-01-01",
- "review": {
-  "since": "2027-01-01"
- },
- "at": "2026-12-31",
- "sha": "92c0fb9292dfe3760a6b4ba7a0ddbb00adc8529f3287b508ba8501fcdcf2fc74"
+ "review": null,
+ "at": "2027-01-01",
+ "sha": "2c9fe2a98c64e45b63f377ebcfb31c8b6ede96baed0846dca0321b7a23508a94"
 }
