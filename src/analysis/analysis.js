@@ -272,8 +272,9 @@ function context(m, a) {
   let boost = 1;
   const b = a.boost;
   const h = b && K.hunt(b.where);
-  if (h && h.xpKill && b.kills > 0) boost = (b.xp / b.kills / h.xpKill / (1 + K.veteran(a.trainer, b.lv))) * (1 + K.veteran(a.trainer, m.lv));
-  return { gap, known, boost, boosted: !!h };
+  if (h && h.xpKill && b.kills > 0 && b.xp > 0) boost = (b.xp / b.kills / h.xpKill / (1 + K.veteran(a.trainer, b.lv))) * (1 + K.veteran(a.trainer, m.lv));
+  const capped = m.lv >= K.maxLv(m);
+  return { gap, known, boost: capped ? 0 : boost, full: boost, capped, boosted: !!h && b.xp > 0 };
 }
 const paceKey = (id, m) => `${id}|${m.uid}|${m.lv}|${[...m.moves].sort((x, y) => x - y).join('-')}`;
 
@@ -302,11 +303,11 @@ function ranking(m, a, out, mine, then) {
     const until = performance.now() + 25;
     while (i < open.length && performance.now() < until) { const r = K.rate(m, open[i], opts(open[i], 180)); i++; if (r) res.push(r); }
     if (i < open.length) { setTimeout(step, 0); return; }
-    res.sort((x, y) => y.xpHour - x.xpHour);
+    res.sort(byCol('xpHour'));
     // As primeiras ganham uma simulação mais longa, que é a que decide a ordem entre elas.
     const safe = res.filter((x) => x.hurt <= 0.25);
     const near = new Set([...Object.keys(COLS).flatMap((k) => [...safe].sort(byCol(k)).slice(0, 25)), ...res.slice(0, 15), ...res.filter((x) => x.h.id === a.where)]);
-    const all = res.map((x) => (near.has(x) ? K.rate(m, x.h, opts(x.h, 1500)) || x : x)).sort((x, y) => y.xpHour - x.xpHour);
+    const all = res.map((x) => (near.has(x) ? K.rate(m, x.h, opts(x.h, 1500)) || x : x)).sort(byCol('xpHour'));
     if (cache.size > 30) cache.clear();
     cache.set(key, all);
     then(all, ctx);
@@ -322,7 +323,7 @@ const COLS = {
   perHour: ['Abates/h', (v) => num(v), 'Selvagens derrotados por hora', (v) => `${num(v)} abates por hora`],
   shinyHour: ['Shiny/h', (v) => (v >= 100 ? 'todos' : num(v, 1)), 'Quantos shinies aparecem por hora, em média (aparecer não é capturar)', (v) => `${num(v, 1)} shiny por hora aparecendo`],
 };
-const byCol = (k) => (x, y) => y[k] - x[k] || y.xpHour - x.xpHour;
+const byCol = (k) => (x, y) => y[k] - x[k] || y.xpHour - x.xpHour || y.moneyHour - x.moneyHour;
 
 function choice(text, value, options, set) {
   const s = el('select', '', ...options.map(([v, t]) => { const o = el('option', '', t); o.value = v; return o; }));
@@ -336,9 +337,10 @@ function choice(text, value, options, set) {
 function showRank(m, a, ctx, all, out) {
   const again = () => { rows = 12; showRank(m, a, ctx, all, out); };
   const here = all.find((x) => x.h.id === a.where);
+  const by = ctx.capped && sort === 'xpHour' ? 'moneyHour' : sort; // no nível máximo não há XP para comparar
   const list = all.filter((x) => (risky || x.hurt <= 0.25) && (!region || x.h.region === region)
     && (!tierQ || bestTier(x.h) <= (tierQ === 'S' ? 0 : 1))
-    && (!wildQ || x.h.slots.some((s) => (K.species(s[0])?.name || '').toLowerCase().includes(wildQ.toLowerCase())))).sort(byCol(sort));
+    && (!wildQ || x.h.slots.some((s) => (K.species(s[0])?.name || '').toLowerCase().includes(wildQ.toLowerCase())))).sort(byCol(by));
 
   const wild = el('input');
   wild.type = 'text';
@@ -353,7 +355,7 @@ function showRank(m, a, ctx, all, out) {
   chk.checked = risky;
   chk.addEventListener('change', () => { risky = chk.checked; again(); });
 
-  const top = Math.max(1, ...list.slice(0, 1).map((x) => x[sort]), here ? here[sort] : 0);
+  const top = Math.max(1, ...list.slice(0, 1).map((x) => x[by]), here ? here[by] : 0);
   const row = (x) => {
     const [risk, cls] = riskOf(x.hurt);
     const isHere = x === here;
@@ -363,8 +365,8 @@ function showRank(m, a, ctx, all, out) {
         el('small', '', [place.slice(1).join(' · '), REGIONS[x.h.region] || x.h.region, `nv. ${x.h.recLv}`].filter(Boolean).join(' · '),
           x.real ? el('em', 'real', 'medido') : null, K.canHunt(x.h, a.access, a.trainer) === 'talvez' && a.access ? el('em', 'warn', 'confira o acesso') : null)),
       ...Object.keys(COLS).map((k) => {
-        const cell = el('span', `num${k === sort ? ' by' : ''}${k === 'moneyHour' && x[k] < 0 ? ' neg' : ''}`, `${x.real ? '' : '~'}${COLS[k][1](x[k])}`);
-        if (k === sort) { const bar = el('i', 'fill'); bar.style.setProperty('--w', `${Math.max(0, Math.min(100, (x[k] / top) * 100))}%`); cell.append(bar); }
+        const cell = el('span', `num${k === by ? ' by' : ''}${k === 'moneyHour' && x[k] < 0 ? ' neg' : ''}`, ctx.capped && k === 'xpHour' ? '—' : `${x.real ? '' : '~'}${COLS[k][1](x[k])}`);
+        if (k === by) { const bar = el('i', 'fill'); bar.style.setProperty('--w', `${Math.max(0, Math.min(100, (x[k] / top) * 100))}%`); cell.append(bar); }
         return cell;
       }),
       el('span', `num ${cls}`, el('b', '', risk)));
@@ -373,25 +375,26 @@ function showRank(m, a, ctx, all, out) {
     return b;
   };
   const head = el('div', 'hunt thead', el('span'), el('span', '', 'Hunt'), ...Object.entries(COLS).map(([k, [t, , tip]]) => {
-    const b = el('button', k === sort ? 'on' : '', `${t}${k === sort ? ' ↓' : ''}`);
-    b.title = `${tip}. Clique para ordenar.`;
+    const b = el('button', k === by ? 'on' : '', `${t}${k === by ? ' ↓' : ''}`);
+    b.disabled = ctx.capped && k === 'xpHour';
+    b.title = b.disabled ? 'Ele está no nível máximo e não ganha XP.' : `${tip}. Clique para ordenar.`;
     b.addEventListener('click', () => { sort = k; try { localStorage.setItem('ordem', k); } catch { /* vale só agora */ } again(); });
     return b;
   }), el('span', 'num', 'Risco'));
 
   const best = list[0];
-  const say = COLS[sort][3];
-  const more1 = best && here && best !== here && here[sort] > 0 ? best[sort] / here[sort] - 1 : null;
+  const say = COLS[by][3];
+  const more1 = best && here && best !== here && here[by] > 0 ? best[by] / here[by] - 1 : null;
   const tip = !best ? 'Nenhuma hunt com esse filtro. Ela pode não estar liberada para a conta, ou ter risco alto.'
     : best === here || (more1 !== null && more1 < 0.05 && !wildQ && !tierQ && !region) ? 'A hunt em que a conta está já é uma das melhores para ele.'
-      : `Melhor: ${best.h.name}, uns ${say(best[sort])}${more1 > 0.05 ? ` (${more1 >= 1 ? `${num(more1 + 1, 1)} vezes a` : `${num(more1 * 100)}% a mais que a`} de agora)` : ''}.`;
+      : `Melhor: ${best.h.name}, uns ${say(best[by])}${more1 > 0.05 ? ` (${more1 >= 1 ? `${num(more1 + 1, 1)} vezes a` : `${num(more1 * 100)}% a mais que a`} de agora)` : ''}.`;
   const shown = list.filter((x) => x !== here).slice(0, rows);
   const left = list.length - (list.includes(here) ? 1 : 0) - shown.length;
   const more = left > 0 ? el('button', 'more', `Mostrar mais ${Math.min(20, left)}`) : null;
   if (more) more.addEventListener('click', () => { rows += 20; showRank(m, a, ctx, all, out); });
   const how = el('details', 'notes', el('summary', '', 'Como ler esta tabela'),
     el('p', '', a.access ? 'Só entram as hunts que as insígnias e os passes da conta liberam.' : 'As insígnias da conta ainda não foram lidas: confira se a hunt está liberada.'),
-    el('p', '', ctx.boosted ? `O XP já conta o bônus medido na conta (${num(ctx.boost, 1)} vezes).` : 'XP sem os bônus da conta: eles entram depois de alguns minutos caçando.'),
+    el('p', '', ctx.capped ? 'No nível máximo o Pokémon não ganha XP. Doce Dourado leva o limite de 100 para 300.' : ctx.boosted ? `O XP já conta o bônus medido na conta (${num(ctx.boost, 1)} vezes).` : 'XP sem os bônus da conta: eles entram depois de alguns minutos caçando.'),
     el('p', '', 'O ~ marca o que é estimado. Com 5 minutos de caça na hunt, o ritmo passa a ser o medido.'),
     el('p', '', '₽/h é a venda dos drops na loja menos a cura, sem os bônus de drop da conta e sem as bolas gastas em captura.'),
     el('p', '', 'Shiny/h é quantos aparecem, pela chance normal do jogo. Risco é a vida perdida por selvagem: baixo até 10%, médio até 25%.'),
@@ -401,6 +404,7 @@ function showRank(m, a, ctx, all, out) {
       choice('Região', region, [['', 'Todas as regiões'], ...Object.entries(REGIONS)], (v) => { region = v; again(); }),
       tiers ? choice('Tier', tierQ, [['', 'Todos os tiers'], ['S', 'Só tier S'], ['A', 'Tier S e A']], (v) => { tierQ = v; again(); }) : null,
       el('label', 'check', chk, 'Risco alto')),
+    ctx.capped ? el('p', 'tip', `${nameOf(m)} está no nível máximo (${K.maxLv(m)}) e não ganha mais XP. ${by === 'moneyHour' ? 'As hunts estão por dinheiro.' : ''}`.trim()) : null,
     el('p', 'tip', tip),
     el('div', 'table', head, here ? row(here) : null, ...shown.map(row)),
     more, how,
@@ -498,9 +502,9 @@ function compare(m, hunt, a, out) {
     const sides = two.map((x) => {
       const ctx = context(x, a);
       const b = K.bestMoves(x, hunt, { extra: ctx.gap });
-      const opts = { gap: ctx.gap, boost: ctx.boost, seconds: 1500, trainerLv: a.trainer || 40 };
+      const opts = { gap: ctx.gap, boost: level ? ctx.full : ctx.boost, seconds: 1500, trainerLv: a.trainer || 40 };
       const ids = b && b.best.length ? b.best[0].moves.map((y) => y.id) : null;
-      return { m: x, stats: K.fighter(x).stats, now: K.rate(x, hunt, opts), best: ids && K.rate({ ...x, moves: ids }, hunt, opts), moves: ids ? b.best[0].moves.map((y) => y.name) : [] };
+      return { m: x, capped: ctx.capped && !level, stats: K.fighter(x).stats, now: K.rate(x, hunt, opts), best: ids && K.rate({ ...x, moves: ids }, hunt, opts), moves: ids ? b.best[0].moves.map((y) => y.name) : [] };
     });
     showCompare(sides, hunt, out);
     // A melhor hunt de cada um vem depois: testa todas as liberadas.
@@ -524,21 +528,22 @@ function showCompare(sides, hunt, out) {
   };
   const words = (name, get) => el('div', 'vs', el('span', 'muted', name), ...sides.map((s) => el('span', '', get(s))));
   const who = (s) => `${nameOf(s.m)} nv. ${s.m.lv}`;
-  const [x, y] = sides.map((s) => (s.best ? s.best.xpHour : 0));
+  const full = sides.some((s) => s.capped); // no nível máximo não há XP: compara os abates
+  const [x, y] = sides.map((s) => (s.best ? s.best[full ? 'perHour' : 'xpHour'] : 0));
   const [w, l] = x >= y ? [A, B] : [B, A];
   const more = Math.max(x, y) / Math.max(1, Math.min(x, y)) - 1;
   const tip = !x && !y ? 'Nenhum dos dois derruba os selvagens desta hunt.' : !Math.min(x, y) ? `Nesta hunt só ${who(w)} dá conta.`
-    : more < 0.03 ? 'Nesta hunt os dois rendem praticamente o mesmo XP.'
-      : `Nesta hunt, ${who(w)} rende ${more >= 1 ? `${num(more + 1, 1)} vezes o XP de` : `${num(more * 100)}% mais XP que`} ${who(l)}, cada um com seus melhores golpes.`;
+    : more < 0.03 ? `Nesta hunt os dois ${full ? 'derrubam praticamente a mesma quantidade' : 'rendem praticamente o mesmo XP'}.`
+      : `Nesta hunt, ${who(w)} ${full ? 'derruba' : 'rende'} ${more >= 1 ? `${num(more + 1, 1)} vezes ${full ? 'os selvagens' : 'o XP'} de` : `${num(more * 100)}% mais ${full ? 'selvagens' : 'XP'} que`} ${who(l)}, cada um com seus melhores golpes.`;
   const cell = (s) => el('span', 'l1', sprite(s.m), el('b', '', nameOf(s.m)), el('small', '', `Nv. ${s.m.lv}`));
-  const best = (s) => (s.top === undefined ? 'calculando…' : s.top ? `${s.top.h.name}: ${xp(s.top.xpHour)} de XP/h` : 'nenhuma segura');
+  const best = (s) => (s.top === undefined ? 'calculando…' : s.top ? `${s.top.h.name}: ${s.top.xpHour > 0 ? `${xp(s.top.xpHour)} de XP/h` : `${money(s.top.moneyHour)}/h (nível máximo, sem XP)`}` : 'nenhuma segura');
   out.replaceChildren(
     el('p', 'tip', tip),
     el('div', 'table', el('div', 'vs thead', el('span'), cell(A), cell(B)),
       el('div', 'vs sub', `Nesta hunt: ${hunt.name}`),
       line('Abates/h, golpes de agora', (s) => s.now && s.now.perHour, (v) => num(v)),
       line('Abates/h, melhores golpes', (s) => s.best && s.best.perHour, (v) => num(v)),
-      line('XP/h, melhores golpes', (s) => s.best && s.best.xpHour, xp),
+      line('XP/h, melhores golpes', (s) => (s.capped ? null : s.best && s.best.xpHour), xp),
       line('₽/h, melhores golpes', (s) => s.best && s.best.moneyHour, money),
       line('Vida perdida por selvagem', (s) => s.best && s.best.hurt * 100, (v) => `${num(v, 1)}%`, false),
       words('Melhores golpes', (s) => s.moves.join(', ') || '—'),

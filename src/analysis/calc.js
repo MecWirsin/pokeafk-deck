@@ -298,6 +298,9 @@ function bestMoves(mon, h, { tms = false, real = null, extra = null, top = 3 } =
   return { now: now && row(mon.moves, now), best: list.map((x) => row(x.moves, x.r)), measured: !!(real && now), tried: combos(pool).length };
 }
 
+/** O nível em que o Pokémon para de ganhar XP: 100, ou mais com Doce Dourado ou Semente de Arceus. */
+const maxLv = (mon) => (mon.arceusSeed ? 1000 : mon.goldenCandy ? 300 : 100);
+
 /** Bônus de XP de Pokémon com nível abaixo do treinador: 10% a cada 10 níveis, até 200%. */
 const veteran = (trainerLv, lv) => Math.min(2, Math.floor(Math.max(0, trainerLv - lv) / 10) * 0.1);
 
@@ -354,6 +357,6 @@ function shinies(r, vip = true) {
 
 const moveName = (id) => (DATA.moves[id] ? DATA.moves[id][0] : DATA.other[id]) || `Golpe ${id}`;
 
-const api = { use: (d) => { DATA = d; }, moveName, usable, hurtRate, veteran, rate, shinies, canHunt, species, move, hunt, hunts, stats, damage, accuracy, critRate, gcd, packSize, realLv, typeMult, simulate, moveOptions, bestMoves, fighter };
+const api = { use: (d) => { DATA = d; }, maxLv, moveName, usable, hurtRate, veteran, rate, shinies, canHunt, species, move, hunt, hunts, stats, damage, accuracy, critRate, gcd, packSize, realLv, typeMult, simulate, moveOptions, bestMoves, fighter };
 if (typeof module === 'object') module.exports = api; else globalThis.analysisCalc = api;
 })();

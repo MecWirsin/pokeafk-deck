@@ -9,6 +9,7 @@ const { problem, RULES } = require('./analysis/valid');
 
 const BASE = 'https://raw.githubusercontent.com/MecWirsin/pokeafk-deck/dados/';
 const EVERY = 6 * 3600000;
+const SOON = 30 * 60000; // com o aviso de "desatualizados" na tela, procura antes: a revisão costuma sair logo
 const file = () => path.join(app.getPath('userData'), 'analise-dados.json');
 const DAY = /^\d{4}-\d\d-\d\d$/;
 
@@ -81,7 +82,7 @@ async function look() {
 /** Confere se há dados mais novos. Se chegaram, devolve os golpes que mudaram; se não, null. Sem internet, a Análise segue com os que tem. */
 function refresh() {
   const s = load();
-  if (s.seen && Math.abs(Date.now() - s.seen) < EVERY) return Promise.resolve(null);
+  if (s.seen && Math.abs(Date.now() - s.seen) < (s.state?.review ? SOON : EVERY)) return Promise.resolve(null);
   busy ||= look().catch((e) => { console.error('dados do jogo:', e.message); return null; }).finally(() => { busy = null; });
   return busy;
 }

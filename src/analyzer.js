@@ -56,7 +56,7 @@ function measure(i, st) {
   paceDirty = true;
   // O bônus muda (VIP, eventos): vale só o que é recente. A cada 400 selvagens o peso do antigo cai à metade.
   const xp = s.monExp - was.xp;
-  if (!(xp >= 0)) return;
+  if (!(xp > 0)) return; // no nível máximo ele não ganha XP: isso não diz nada do bônus da conta
   let b = boosts.get(i);
   if (!b || b.where !== s.where || b.lv !== lead.lv) b = { where: s.where, lv: lead.lv, kills: 0, xp: 0, before: b && b.kills >= 30 ? { ...b, before: null } : b && b.before };
   if (b.kills > 400) { b.kills /= 2; b.xp /= 2; }
